@@ -57,10 +57,18 @@ export default function useDragScroll({ shouldIgnore } = {}) {
     }
   }
 
+  // Every new press forgets the last drag. In the capture phase, because events
+  // on the timeline keep their presses from reaching onPointerDown.
+  const onPointerDownCapture = () => {
+    dragState.current.active = false
+    dragState.current.moved = false
+  }
+
   const onPointerDown = (e) => {
     if (shouldIgnore?.(e)) return
     const el = containerRef.current
-    if (!el) return
+    // React also passes on presses from menus rendered outside the container
+    if (!el?.contains(e.target)) return
     stopMomentum()
     dragState.current = {
       active: true,
@@ -69,7 +77,6 @@ export default function useDragScroll({ shouldIgnore } = {}) {
       moved: false,
     }
     velocityState.current = { lastX: e.clientX, lastTime: performance.now(), velocity: 0 }
-    el.setPointerCapture(e.pointerId)
     setIsDragging(true)
   }
 
@@ -78,9 +85,20 @@ export default function useDragScroll({ shouldIgnore } = {}) {
     if (!state.active) return
     const el = containerRef.current
     if (!el) return
+    // Let go outside the container before the press became a drag
+    if (e.buttons === 0) {
+      state.active = false
+      setIsDragging(false)
+      return
+    }
     e.preventDefault()
     const walk = e.clientX - state.startX
-    if (Math.abs(walk) > 4) state.moved = true
+    if (!state.moved && Math.abs(walk) > 4) {
+      state.moved = true
+      // Only now, not on press: a captured pointer sends its click to the
+      // container, so buttons on a card inside it would never get theirs
+      el.setPointerCapture(e.pointerId)
+    }
     el.scrollLeft = state.scrollLeft - walk
 
     // Track velocity from recent movement
@@ -119,7 +137,7 @@ export default function useDragScroll({ shouldIgnore } = {}) {
   const onPointerUp = (e) => {
     if (!dragState.current.active) return
     dragState.current.active = false
-    containerRef.current?.releasePointerCapture(e.pointerId)
+    if (dragState.current.moved) containerRef.current?.releasePointerCapture(e.pointerId)
     setIsDragging(false)
     applyMomentum()
   }
@@ -156,6 +174,7 @@ export default function useDragScroll({ shouldIgnore } = {}) {
   }
 
   const scrollProps = {
+    onPointerDownCapture,
     onPointerDown,
     onPointerMove,
     onPointerUp,
