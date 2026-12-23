@@ -34,10 +34,10 @@ function Kbd({ children }) {
   )
 }
 
-function TagMenuContent({ allTags, pendingTags, onToggle, onApply, actionLabel, actionColor }) {
+function TagMenuContent({ allTags, pendingTags, onToggle, onApply, actionLabel, actionColor, usage, total }) {
   return (
     <>
-      <div className="max-h-48 overflow-y-auto app-scroll py-1.5">
+      <div className="max-h-[15.5rem] overflow-y-auto app-scroll p-1.5">
         {allTags.map((tag) => {
           const selected = pendingTags.includes(tag)
           return (
@@ -45,14 +45,14 @@ function TagMenuContent({ allTags, pendingTags, onToggle, onApply, actionLabel, 
               key={tag}
               onClick={() => onToggle(tag)}
               className={clsx(
-                'w-full flex items-center gap-2 px-3 py-1.5 text-xs capitalize transition-colors duration-150 cursor-pointer',
+                'w-full flex items-center gap-2.5 rounded-md h-10 sm:h-8 px-2 text-[13px] capitalize transition-colors duration-150 cursor-pointer',
                 selected ? 'text-text-strong bg-soft-accent' : 'text-text-default hover:bg-soft-accent'
               )}
               type="button"
               aria-pressed={selected}
             >
               <span className={clsx(
-                'w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0',
+                'size-4 rounded border flex items-center justify-center shrink-0',
                 selected
                   ? [actionColor === 'add' ? 'bg-primary border-primary text-white dark:text-gray-50' : 'bg-error border-error text-white']
                   : 'border-gray-300'
@@ -64,25 +64,29 @@ function TagMenuContent({ allTags, pendingTags, onToggle, onApply, actionLabel, 
                 style={{ backgroundColor: getTagPalette(tag).activeBg }}
                 aria-hidden="true"
               />
-              {tag}
+              <span className="min-w-0 flex-1 truncate text-left">{tag}</span>
+              {usage[tag] > 0 && (
+                <span className="text-xs normal-case text-text-muted">{usage[tag] === total ? 'on all' : `on ${usage[tag]}`}</span>
+              )}
             </button>
           )
         })}
       </div>
-      {pendingTags.length > 0 && (
-        <div className="border-t border-gray-100 px-3 py-2">
-          <button
-            type="button"
-            onClick={onApply}
-            className={clsx(
-              'w-full rounded-lg py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer',
-              actionColor === 'add' ? 'bg-primary text-white dark:text-gray-50 hover:bg-primary-hover' : 'bg-error text-white hover:bg-red-700'
-            )}
-          >
-            {actionLabel} {pendingTags.length} tag{pendingTags.length > 1 ? 's' : ''}
-          </button>
-        </div>
-      )}
+      <div className="border-t border-gray-100 p-2">
+        <button
+          type="button"
+          onClick={onApply}
+          disabled={pendingTags.length === 0}
+          className={clsx(
+            'w-full rounded-lg h-10 sm:h-8 text-xs font-medium disabled:bg-soft-accent disabled:text-text-muted disabled:cursor-default transition-colors duration-150 cursor-pointer',
+            actionColor === 'add' ? 'bg-primary text-white dark:text-gray-50 hover:bg-primary-hover' : 'bg-error text-white hover:bg-red-700'
+          )}
+        >
+          {pendingTags.length === 0
+            ? `Pick tags to ${actionLabel.toLowerCase()}`
+            : `${actionLabel} ${pendingTags.length} tag${pendingTags.length > 1 ? 's' : ''}`}
+        </button>
+      </div>
     </>
   )
 }
@@ -119,7 +123,13 @@ export default function BatchActionBar() {
     return summarizeSelection(events.filter((e) => selectedSet.has(e.id)))
   })()
 
-  const allTags = [...TAG_OPTIONS, ...customTags]
+  const selectedIds = new Set(selectedEventIds)
+  const tagUsage = {}
+  for (const e of events) {
+    if (selectedIds.has(e.id)) for (const t of e.tags || []) tagUsage[t] = (tagUsage[t] || 0) + 1
+  }
+  // Tags already on the selection come first
+  const allTags = [...TAG_OPTIONS, ...customTags].sort((a, b) => (tagUsage[b] || 0) - (tagUsage[a] || 0))
 
   const menuProps = (name, onOpenChange) => ({
     open: openMenu === name,
@@ -241,14 +251,14 @@ export default function BatchActionBar() {
               <Kbd>T</Kbd>
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} className="w-48 p-0">
-            <div className="flex border-b border-gray-100">
+          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} className="w-60 p-0">
+            <div className="m-2 mb-0.5 flex rounded-[9px] bg-soft-accent p-[3px]">
               <button
                 type="button"
                 onClick={() => { setTagMode('add'); setPendingRemoveTags([]) }}
                 className={clsx(
-                  'flex-1 text-xs font-medium py-2 transition-colors duration-150 cursor-pointer',
-                  tagMode === 'add' ? 'text-text-strong bg-soft-accent' : 'text-text-muted hover:bg-soft-accent'
+                  'flex-1 h-9 sm:h-7 rounded-[6px] text-xs transition-colors duration-150 cursor-pointer',
+                  tagMode === 'add' ? 'bg-surface font-semibold text-text-strong shadow-sm' : 'text-text-default'
                 )}
                 aria-pressed={tagMode === 'add'}
               >
@@ -258,8 +268,8 @@ export default function BatchActionBar() {
                 type="button"
                 onClick={() => { setTagMode('remove'); setPendingTags([]) }}
                 className={clsx(
-                  'flex-1 text-xs font-medium py-2 transition-colors duration-150 cursor-pointer',
-                  tagMode === 'remove' ? 'text-text-strong bg-soft-accent' : 'text-text-muted hover:bg-soft-accent'
+                  'flex-1 h-9 sm:h-7 rounded-[6px] text-xs transition-colors duration-150 cursor-pointer',
+                  tagMode === 'remove' ? 'bg-surface font-semibold text-text-strong shadow-sm' : 'text-text-default'
                 )}
                 aria-pressed={tagMode === 'remove'}
               >
@@ -271,6 +281,8 @@ export default function BatchActionBar() {
               pendingTags={tagMode === 'add' ? pendingTags : pendingRemoveTags}
               onToggle={tagMode === 'add' ? togglePendingTag : togglePendingRemoveTag}
               onApply={tagMode === 'add' ? applyAddTags : applyRemoveTags}
+              usage={tagUsage}
+              total={count}
               actionLabel={tagMode === 'add' ? 'Add' : 'Remove'}
               actionColor={tagMode === 'add' ? 'add' : 'remove'}
             />

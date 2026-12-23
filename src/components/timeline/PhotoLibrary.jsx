@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Link2, Unlink, ImagePlus, Trash2, RefreshCw, Search, Upload } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
+import { Button } from '@/components/ui/Button'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import PhotoLightbox from '@/components/shared/PhotoLightbox'
 import { formatEventDate } from '@/utils/dateUtils'
@@ -194,15 +195,15 @@ export default function PhotoLibrary({ open, onClose }) {
       className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 max-h-[85vh] flex flex-col overflow-hidden modal-surface"
     >
       {/* ─── Header ─── */}
-      <div className="shrink-0 border-b border-gray-100 px-6 pt-5 pb-0">
+      <div className={`shrink-0 px-5 sm:px-6 pt-5 ${allPhotos.length ? 'border-b border-gray-200' : ''}`}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-display text-lg font-semibold text-gray-900">Photo Library</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h2 className="font-serif text-2xl font-semibold text-text-strong">Photo library</h2>
+            <p className="text-[13px] text-text-default mt-1">
               {uploadProgress
                 ? `Processing ${uploadProgress.loaded} of ${uploadProgress.total} photo${uploadProgress.total !== 1 ? 's' : ''}…`
                 : <>
-                    {allPhotos.length} photo{allPhotos.length !== 1 ? 's' : ''}
+                    {allPhotos.length ? `${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''}` : 'No photos yet'}
                     {unlinked.length > 0 && (
                       <span className="text-amber-500"> · {unlinked.length} unlinked</span>
                     )}
@@ -219,30 +220,16 @@ export default function PhotoLibrary({ open, onClose }) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white bg-secondary hover:bg-secondary/90 transition-colors cursor-pointer">
-              <ImagePlus size={15} />
-              Upload
-              <input
-                ref={uploadRef}
-                type="file"
-                multiple
-                accept="image/*"
-                className="hidden"
-                onChange={handleUpload}
-              />
-            </label>
-            <button
-              onClick={onClose}
-              className="rounded-lg p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
-              aria-label="Close"
-            >
-              <X size={18} />
-            </button>
+            <input ref={uploadRef} type="file" multiple accept="image/*" className="hidden" aria-label="Choose photos" onChange={handleUpload} />
+            {allPhotos.length > 0 && (
+              <Button onClick={() => uploadRef.current?.click()}><ImagePlus size={15} />Upload</Button>
+            )}
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2"><X size={16} /></Button>
           </div>
         </div>
 
         {/* ─── Tabs + Search row ─── */}
-        <div className="flex items-end justify-between gap-4">
+        <div className={allPhotos.length ? 'flex items-end justify-between gap-4' : 'hidden'}>
           <div className="flex gap-0.5">
             {TABS.map((tab) => (
               <button
@@ -294,7 +281,7 @@ export default function PhotoLibrary({ open, onClose }) {
 
       {/* ─── Body ─── */}
       <div
-        className="flex-1 overflow-y-auto p-6 relative"
+        className={`flex-1 overflow-y-auto px-5 sm:px-6 pb-6 relative ${allPhotos.length ? 'pt-6' : ''}`}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
@@ -312,21 +299,13 @@ export default function PhotoLibrary({ open, onClose }) {
 
         {allPhotos.length === 0 ? (
           /* ─── Empty state ─── */
-          <div
-            className="flex flex-col items-center justify-center py-16 cursor-pointer"
-            onClick={() => uploadRef.current?.click()}
-          >
-            <div className="rounded-xl bg-gray-50 p-6 mb-4">
-              <ImagePlus size={40} className="text-gray-300" />
-            </div>
-            <p className="text-base font-medium text-gray-600 mb-1">No photos yet</p>
-            <p className="text-sm text-gray-400 mb-4">
-              Upload images to attach them to your timeline events
-            </p>
-            <span className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white bg-secondary hover:bg-secondary/90 transition-colors">
-              <ImagePlus size={15} />
-              Upload photos
+          <div className="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-surface-raised px-6 py-12 text-center">
+            <span className="mb-4 flex size-11 items-center justify-center rounded-[10px] bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300">
+              <ImagePlus size={20} aria-hidden="true" />
             </span>
+            <p className="text-[15px] font-semibold text-text-strong">Drop photos here</p>
+            <p className="mb-5 mt-1 text-sm text-text-muted">Then link each one to an event on your timeline.</p>
+            <Button onClick={() => uploadRef.current?.click()}><ImagePlus size={15} />Choose photos</Button>
           </div>
         ) : displayPhotos.length === 0 ? (
           /* ─── No results state ─── */

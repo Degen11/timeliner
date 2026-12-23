@@ -325,19 +325,24 @@ export default function ExportModal({ open, onClose }) {
           <section aria-labelledby="export-data" className="flex flex-col gap-0.5">
             <h3 id="export-data" className="mb-1.5 text-xs font-semibold text-text-default">To use in other apps</h3>
             {dataItems.map((item) => <ExportRow key={item.key} item={item} exportingKey={exportingKey} />)}
-            <p className="flex items-center gap-3 pl-7 pt-1.5 text-[13px] text-text-default">
-              <FileText size={13} className="-ml-5 text-text-muted" aria-hidden="true" />
-              {minorItems.map((item) => (
-                <button
-                  key={item.key}
-                  onClick={item.action}
-                  disabled={!!exportingKey}
-                  className="underline underline-offset-2 hover:text-text-strong disabled:opacity-50 cursor-pointer"
-                >
-                  {exportingKey === item.key ? 'Exporting…' : item.label}
-                </button>
-              ))}
-            </p>
+            <div className="flex items-center gap-3 py-2">
+              <FileText size={16} className="shrink-0 text-text-default" aria-hidden="true" />
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium text-text-strong">Text</span>
+                <span className="flex gap-2.5 text-xs text-text-default">
+                  {minorItems.map((item) => (
+                    <button
+                      key={item.key}
+                      onClick={item.action}
+                      disabled={!!exportingKey}
+                      className="underline underline-offset-2 hover:text-text-strong disabled:opacity-50 cursor-pointer"
+                    >
+                      {exportingKey === item.key ? 'Exporting…' : item.label}
+                    </button>
+                  ))}
+                </span>
+              </span>
+            </div>
           </section>
         </div>
       </div>

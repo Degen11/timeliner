@@ -368,6 +368,12 @@ describe('getDateChoices', () => {
     expect(getDateChoices('1915', 'year').map((c) => c.key)).toEqual(['keep', 'decade'])
   })
 
+  it('saves the decade choice as the start of the decade', () => {
+    const decade = getDateChoices('1894', 'year')[1]
+    expect(decade).toMatchObject({ dateStart: '1890', datePrecision: 'decade' })
+    expect(formatEventDate(decade)).toBe('1890s')
+  })
+
   it('only keeps for decade or approximate dates, and is empty without a date', () => {
     expect(getDateChoices('1910', 'decade').map((c) => c.key)).toEqual(['keep'])
     expect(getDateChoices(null, 'day')).toEqual([])

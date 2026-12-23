@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
-import { AlertTriangle, MapPin, Pencil, Repeat, Link, FileText, Music, ExternalLink, Copy, Check, Flag, Trash2, MoreHorizontal, User } from 'lucide-react'
-import Badge from '@/components/shared/Badge'
+import { MapPin, Pencil, Repeat, Link, FileText, Music, ExternalLink, Copy, Check, Flag, Trash2, MoreHorizontal, User } from 'lucide-react'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/DropdownMenu'
 import { formatEventDateShort, getDateParts, getRelativeDate } from '@/utils/dateUtils'
@@ -23,7 +22,7 @@ function EventDateColumn({ event }) {
   const { main, sub, precisionLabel, approximate, end, duration } = getDateParts(event)
   const relative = getRelativeDate(event.dateStart)
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 pt-4 @md:flex-col @md:flex-nowrap @md:items-start @md:gap-1.5 @md:border-r @md:border-gray-100 @md:py-5 @md:pl-5 @md:pr-3">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 pl-4 pr-20 pt-4 @md:flex-col @md:flex-nowrap @md:items-start @md:gap-1.5 @md:border-r @md:border-gray-100 @md:py-5 @md:pl-5 @md:pr-3">
       {main ? (
         <span
           className={`font-serif text-xl leading-tight font-medium text-text-strong tabular-nums ${
@@ -45,7 +44,7 @@ function EventDateColumn({ event }) {
       {duration && <span className="text-[11px] text-text-muted">{duration}</span>}
       {relative && (
         // Keep every card quiet: reveal the relative date on hover (always visible on touch devices)
-        <span className="text-[11px] text-text-muted [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-150">
+        <span className="text-[11px] text-text-muted [@media(hover:hover)]:@max-md:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-150">
           {relative}
         </span>
       )}
@@ -111,7 +110,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
   // that marks hover with its border instead of lifting
   const cardCls = compact
     ? `group ${CARD_STYLE.base} ${CARD_STYLE.hover} ${CARD_STYLE.transition} px-3 py-2.5 sm:px-4 active:scale-[0.995] sm:active:scale-100${selectedCls}`
-    : `group @container rounded-xl border border-gray-200 bg-surface transition-[border-color,box-shadow] duration-200 hover:border-gray-300 hover:shadow-[0_2px_12px_-4px_rgba(60,45,20,0.18)] active:scale-[0.995] sm:active:scale-100${selectedCls}`
+    : `group @container relative rounded-xl border border-gray-200 bg-surface transition-[border-color,box-shadow] duration-200 hover:border-gray-300 hover:shadow-[0_2px_12px_-4px_rgba(60,45,20,0.18)] active:scale-[0.995] sm:active:scale-100${selectedCls}`
 
   // Card click opens the read-only detail view; editing is the pencil (or the
   // Edit button inside the detail view)
@@ -191,66 +190,55 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
       })}
     >
       {compact ? (
-        <div className="flex justify-between items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              {(() => {
-                const shortDate = formatEventDateShort(event)
-                if (!shortDate) return null
-                return (
-                  <span className="font-serif text-sm font-medium text-secondary tabular-nums whitespace-nowrap shrink-0">
-                    {shortDate}
-                  </span>
-                )
-              })()}
-              <h3 className="text-sm font-semibold text-text-strong truncate" title={event.title}>
-                <SearchHighlight text={event.title} query={searchQuery} />
-              </h3>
-              {event.flagged && (
-                <Tooltip label={event.flagReason ? `${event.flagReason} — click to review` : 'Click to review'}>
-                  <button
-                    type="button"
-                    data-no-edit
-                    onClick={openReview}
-                    className="flex-shrink-0 text-flag hover:text-flag/80 transition-colors cursor-pointer"
-                    aria-label={`Flagged: ${event.flagReason || 'ambiguous date'}. Click to review.`}
-                  >
-                    <AlertTriangle size={12} />
-                  </button>
-                </Tooltip>
-              )}
-              {event.people?.map((person) => (
-                <button
-                  key={person}
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); togglePersonFilter(person) }}
-                  className={badgeCls(filterPeople.includes(person), true)}
-                  aria-label={`Filter by ${person}`}
-                  aria-pressed={filterPeople.includes(person)}
-                >
-                  <Badge variant="accent" small>{person}</Badge>
-                </button>
-              ))}
-              {event.tags?.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); toggleTagFilter(tag) }}
-                  className={badgeCls(filterTags.includes(tag), false)}
-                  aria-label={`Filter by ${tag}`}
-                  aria-pressed={filterTags.includes(tag)}
-                >
-                  <Badge variant={tag} small>{tag}</Badge>
-                </button>
-              ))}
-              {event.location && (
-                <span className="flex items-center gap-0.5 text-xs text-text-muted truncate max-w-[120px]" title={event.location}>
-                  <MapPin size={12} className="shrink-0" />
-                  {event.location}
-                </span>
-              )}
-            </div>
-          </div>
+        <div className="flex items-center gap-3">
+          <span className="min-w-12 max-w-32 shrink-0 truncate font-serif text-sm font-medium text-secondary tabular-nums">
+            {formatEventDateShort(event)}
+          </span>
+          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-text-strong" title={event.title}>
+            <SearchHighlight text={event.title} query={searchQuery} />
+          </h3>
+          {event.flagged && (
+            <Tooltip label={event.flagReason ? `${event.flagReason}. Click to review` : 'Click to review'}>
+              <button
+                type="button"
+                data-no-edit
+                onClick={openReview}
+                className="shrink-0 text-flag hover:text-flag/80 transition-colors cursor-pointer"
+                aria-label={`Flagged: ${event.flagReason || 'ambiguous date'}. Click to review.`}
+              >
+                <Flag size={13} />
+              </button>
+            </Tooltip>
+          )}
+          {event.people?.length > 0 && (
+            <span className="hidden sm:flex shrink-0 items-center gap-1 text-xs text-text-muted" title={event.people.join(', ')}>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); togglePersonFilter(event.people[0]) }}
+                className={`max-w-32 truncate ${badgeCls(filterPeople.includes(event.people[0]), true)}`}
+                aria-label={`Filter by ${event.people[0]}`}
+                aria-pressed={filterPeople.includes(event.people[0])}
+              >
+                {event.people[0]}
+              </button>
+              {event.people.length > 1 && <span>+{event.people.length - 1}</span>}
+            </span>
+          )}
+          {event.tags?.length > 0 && (
+            <span className="hidden sm:flex w-[6.5rem] shrink-0 items-center gap-1.5 text-xs capitalize text-text-default" title={event.tags.join(', ')}>
+              <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: getTagPalette(event.tags[0]).activeBg }} aria-hidden="true" />
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); toggleTagFilter(event.tags[0]) }}
+                className={`truncate capitalize ${badgeCls(filterTags.includes(event.tags[0]), false)}`}
+                aria-label={`Filter by ${event.tags[0]}`}
+                aria-pressed={filterTags.includes(event.tags[0])}
+              >
+                {event.tags[0]}
+              </button>
+              {event.tags.length > 1 && <span className="text-text-muted">+{event.tags.length - 1}</span>}
+            </span>
+          )}
           {event.photos?.length > 0 && (
             <div data-no-edit>
               <CompactPhotoPreview
@@ -417,9 +405,9 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                 )}
               </div>
 
-              <div className="flex flex-col items-end gap-2">
+              <div className="absolute right-3 top-3 flex items-center gap-0.5 @md:static @md:flex-col @md:items-end @md:gap-2">
                 {/* Phones: one actions menu instead of stacked edit/copy icons */}
-                <div className="sm:hidden -mr-2.5 -mt-2" data-no-edit onClick={(e) => e.stopPropagation()}>
+                <div className="sm:hidden -mr-2 -mt-1.5" data-no-edit onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button

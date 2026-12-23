@@ -4,6 +4,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 import useConfirmAction from '@/hooks/useConfirmAction'
 import useScrollReveal from '@/hooks/useScrollReveal'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/Popover'
+import { Button } from '@/components/ui/Button'
 import { Separator } from '@/components/ui/Separator'
 import { Tooltip } from '@/components/ui/Tooltip'
 import AnimatedCount from '@/components/shared/AnimatedCount'
@@ -34,7 +35,7 @@ function TimelineRow({
       style={{ transitionDelay: `${Math.min(index, 6) * 40}ms` }}
     >
       <div
-        className={`flex items-center gap-2 px-2 py-1.5 mx-1 rounded-lg group ${
+        className={`flex items-center gap-2 h-9 pl-2 pr-1.5 mx-2 rounded-lg group ${
           isActive
             ? dark
               ? 'bg-sidebar-active'
@@ -77,32 +78,34 @@ function TimelineRow({
           <>
             <button
               onClick={onLoad}
-              className={`flex-1 text-left text-sm truncate cursor-pointer ${dark ? 'text-sidebar-text' : 'text-text-default'}`}
+              aria-current={isActive || undefined}
+              className={`flex min-w-0 flex-1 items-center gap-2 text-left text-sm cursor-pointer ${dark ? 'text-sidebar-text' : isActive ? 'font-semibold text-text-strong' : 'text-text-default'}`}
             >
-              {tl.name}
+              <Check size={14} className={`shrink-0 ${isActive ? 'text-text-strong' : 'invisible'}`} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{tl.name}</span>
               <span
-                className={`text-xs ml-1.5 ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
+                className={`shrink-0 text-xs font-normal tabular-nums [@media(hover:hover)]:group-hover:hidden [@media(hover:hover)]:group-focus-within:hidden ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
               >
-                (<AnimatedCount value={tl.events.length} /> event{tl.events.length !== 1 ? 's' : ''})
+                <AnimatedCount value={tl.events.length} /> event{tl.events.length !== 1 ? 's' : ''}
               </span>
             </button>
-            <div className="flex items-center gap-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity">
+            <div className="flex items-center gap-0.5 [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex [@media(hover:hover)]:group-focus-within:flex">
               <Tooltip label="Rename">
                 <button
                   onClick={() => onStartRename(tl)}
-                  className={`p-1 cursor-pointer transition-colors duration-150 ${dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-text-muted hover:text-text-default'}`}
+                  className={`p-1.5 cursor-pointer transition-colors duration-150 ${dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-text-muted hover:text-text-default'}`}
                   aria-label={`Rename ${tl.name}`}
                 >
-                  <Pencil size={12} />
+                  <Pencil size={14} />
                 </button>
               </Tooltip>
               <Tooltip label={deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'Click again to confirm' : 'Delete'}>
                 <button
                   onClick={() => onDelete(tl.id)}
-                  className={`p-1 cursor-pointer transition-colors duration-150 ${deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'text-error' : dark ? 'text-sidebar-muted hover:text-error' : 'text-text-muted hover:text-error'}`}
+                  className={`p-1.5 cursor-pointer transition-colors duration-150 ${deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'text-error' : dark ? 'text-sidebar-muted hover:text-error' : 'text-text-muted hover:text-error'}`}
                   aria-label={deleteConfirm.isArmed && pendingDeleteId === tl.id ? `Click again to confirm deleting ${tl.name}` : `Delete ${tl.name}`}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={14} />
                 </button>
               </Tooltip>
             </div>
@@ -224,21 +227,21 @@ export default function TimelineManager({ dark = false, children }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={`min-w-[240px] p-0 ${
+        className={`min-w-[272px] p-0 ${
           dark ? 'border-sidebar-input-border bg-sidebar-surface' : ''
         }`}
       >
-        <div className={`p-2 border-b ${dark ? 'border-sidebar-border' : 'border-gray-200'}`}>
+        <div className="px-2 pt-2">
           <div
-            className={`text-xs font-medium uppercase tracking-wider px-2 py-1 ${
-              dark ? 'text-sidebar-heading' : 'text-text-muted'
+            className={`text-xs font-semibold px-2 py-1 ${
+              dark ? 'text-sidebar-heading' : 'text-text-default'
             }`}
           >
             Timelines
           </div>
         </div>
 
-        <div className="max-h-60 overflow-y-auto app-scroll py-1">
+        <div className="max-h-60 overflow-y-auto app-scroll space-y-0.5 pt-0.5 pb-1.5">
           {timelines.length === 0 && (
             <p className={`px-3 py-2 text-xs ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}>
               No saved timelines yet
@@ -290,7 +293,7 @@ export default function TimelineManager({ dark = false, children }) {
           )}
 
           {showNewInput ? (
-            <div className="flex items-center gap-1 px-2">
+            <div className="flex items-center gap-1.5">
               <input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -298,17 +301,16 @@ export default function TimelineManager({ dark = false, children }) {
                   if (e.key === 'Enter') handleCreateNew()
                   if (e.key === 'Escape') setShowNewInput(false)
                 }}
-                placeholder="Timeline name\u2026"
-                className={`flex-1 text-base sm:text-sm border rounded-lg px-2 py-1 focus:outline-none focus:border-secondary transition-colors ${
+                placeholder="Timeline name…"
+                aria-label="Timeline name"
+                className={`min-w-0 flex-1 h-9 text-base sm:text-sm border rounded-lg px-2.5 focus:outline-none focus:border-secondary transition-colors ${
                   dark
                     ? 'border-sidebar-input-border bg-sidebar-input text-sidebar-text placeholder:text-sidebar-muted'
                     : 'border-gray-200 bg-canvas'
                 }`}
                 autoFocus
               />
-              <button onClick={handleCreateNew} className="p-1 text-success cursor-pointer">
-                <Check size={14} />
-              </button>
+              <Button size="sm" onClick={handleCreateNew} className="sm:h-9">Create</Button>
             </div>
           ) : (
             <button

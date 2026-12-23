@@ -1,4 +1,4 @@
-import { X, Filter, AlertTriangle } from 'lucide-react'
+import { X, Filter, Flag } from 'lucide-react'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import { Button } from '@/components/ui/Button'
 import { Tooltip } from '@/components/ui/Tooltip'
@@ -50,7 +50,7 @@ function computeStats(events) {
 
 function HeroNumber({ value, label }) {
   return (
-    <div className="flex flex-col gap-0.5 py-3 sm:py-3.5 pl-4 first:pl-0 border-l border-gray-200 first:border-l-0">
+    <div className="flex flex-col gap-0.5 min-w-0 py-3 sm:py-3.5 pl-3 sm:pl-4 first:pl-0 border-l border-gray-200 first:border-l-0">
       <span className="font-serif text-2xl sm:text-[28px] font-semibold leading-none tabular-nums text-text-strong">{value}</span>
       <span className="text-xs text-text-default">{label}</span>
     </div>
@@ -137,7 +137,7 @@ function BarList({ title, rows, onPick, showColors = false, extra }) {
         >
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-text-strong">
             {showColors && (
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getTagPalette(name).activeBg }} aria-hidden="true" />
+              <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: getTagPalette(name).activeBg }} aria-hidden="true" />
             )}
             <span className="truncate">{name}</span>
           </span>
@@ -198,7 +198,7 @@ export default function StatsModal({ open, onClose, events, photoCount }) {
       {stats && (
         <>
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 sm:px-6 pb-6 app-scroll">
-            <div className="grid grid-cols-3 sm:grid-cols-5 border-y border-gray-200">
+            <div className="grid auto-cols-fr grid-flow-col border-y border-gray-200">
               <HeroNumber value={events.length} label={events.length === 1 ? 'event' : 'events'} />
               {years != null && <HeroNumber value={years} label={years === 1 ? 'year' : 'years'} />}
               <HeroNumber value={stats.peopleTotal} label={stats.peopleTotal === 1 ? 'person' : 'people'} />
@@ -261,15 +261,15 @@ export default function StatsModal({ open, onClose, events, photoCount }) {
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-gray-200 bg-surface-raised px-5 sm:px-6 py-3 text-xs text-text-default">
             <Filter size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
-            <span className="min-w-0 flex-1">Click any bar, person or tag to filter the timeline</span>
+            <span className="min-w-0 flex-1">Pick any row to filter the timeline</span>
             {stats.flaggedCount > 0 ? (
               <button
                 type="button"
                 onClick={openReview}
-                className="-mr-2 inline-flex h-9 sm:h-7 items-center gap-1.5 rounded-lg px-2 font-semibold text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-500/15 transition-colors duration-150 cursor-pointer"
+                className="-mr-2 inline-flex h-9 sm:h-7 items-center gap-1.5 rounded-lg px-2 font-semibold text-rose-700 hover:bg-flag-light dark:text-rose-300 transition-colors duration-150 cursor-pointer"
               >
-                <AlertTriangle size={13} aria-hidden="true" />
-                {pluralize(stats.flaggedCount, 'date')} flagged
+                <Flag size={13} className="text-flag" aria-hidden="true" />
+                {pluralize(stats.flaggedCount, 'date')} to check
               </button>
             ) : (
               <span className="text-text-muted">{photoCount > 0 ? pluralize(photoCount, 'photo') : 'No photos yet'}</span>

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { X, CopyCheck, GitMerge, Check } from 'lucide-react'
+import { X, GitMerge, Check } from 'lucide-react'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import { Button } from '@/components/ui/Button'
-import Badge from '@/components/shared/Badge'
 import EmptyState from '@/components/shared/EmptyState'
 import { findDuplicatesWithin } from '@/utils/dedupeHelpers'
 import { formatEventDate, safeDateCompare } from '@/utils/dateUtils'
+import { getTagPalette } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
 
 /** Stable key for an unordered pair, independent of scan order. */
@@ -29,27 +29,24 @@ function pickTarget(a, b) {
 
 function EventSummary({ event, isTarget }) {
   return (
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-1.5">
-        <p className="text-sm font-semibold text-text-strong truncate">{event.title || 'Untitled'}</p>
-        {isTarget && (
-          <span className="shrink-0 rounded-full bg-secondary/10 text-secondary text-[10px] font-medium px-1.5 py-0.5">
-            Kept
-          </span>
-        )}
+    <div className="min-w-0 space-y-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="truncate text-sm font-semibold text-text-strong">{event.title || 'Untitled'}</p>
+        <span className="shrink-0 font-serif text-[13px] tabular-nums text-text-default">{formatEventDate(event) || 'No date'}</span>
       </div>
-      <p className="text-xs text-text-muted tabular-nums">{formatEventDate(event) || 'No date'}</p>
       {event.description && (
-        <p className="text-xs text-text-muted mt-0.5 line-clamp-2">{event.description}</p>
+        <p className="line-clamp-2 text-[13px] leading-relaxed text-text-default">{event.description}</p>
       )}
-      {(event.tags?.length > 0 || event.people?.length > 0) && (
-        <div className="flex flex-wrap gap-1 mt-1.5">
-          {event.people?.map((p) => (
-            <Badge key={`p-${p}`} variant="accent" small>{p}</Badge>
-          ))}
+      {event.people?.length > 0 && <p className="text-xs text-text-muted">{event.people.join(', ')}</p>}
+      {(event.tags?.length > 0 || isTarget) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
           {event.tags?.map((t) => (
-            <Badge key={`t-${t}`} variant={t} small>{t}</Badge>
+            <span key={t} className="inline-flex items-center gap-1.5 text-xs capitalize text-text-default">
+              <span className="size-2 rounded-[2px]" style={{ backgroundColor: getTagPalette(t).activeBg }} aria-hidden="true" />
+              {t}
+            </span>
           ))}
+          {isTarget && <span className="ml-auto text-xs font-medium text-text-default">Keeps this title</span>}
         </div>
       )}
     </div>
@@ -93,21 +90,16 @@ export default function DuplicatesModal({ open, onClose, events }) {
       onClose={handleClose}
       className="bg-surface rounded-xl shadow-2xl max-w-xl w-full mx-4 max-h-[85vh] flex flex-col overflow-hidden modal-surface"
     >
-      <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center">
-            <CopyCheck size={16} className="text-secondary" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-text-strong">Find duplicates</h3>
-            {pairs.length > 0 && (
-              <p className="text-xs text-text-muted">
-                {pairs.length} possible duplicate{pairs.length !== 1 ? 's' : ''}
-              </p>
-            )}
-          </div>
+      <div className="flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-4">
+        <div className="min-w-0 space-y-1">
+          <h2 className="font-serif text-2xl font-semibold text-text-strong">Find duplicates</h2>
+          {pairs.length > 0 && (
+            <p className="text-[13px] text-text-default">
+              {pairs.length} possible duplicate{pairs.length !== 1 ? 's' : ''}. Merging keeps everyone, every tag and every photo.
+            </p>
+          )}
         </div>
-        <Button variant="ghost" size="icon" onClick={handleClose} aria-label="Close">
+        <Button variant="ghost" size="icon" onClick={handleClose} aria-label="Close" className="-mr-2">
           <X size={16} />
         </Button>
       </div>
@@ -121,27 +113,24 @@ export default function DuplicatesModal({ open, onClose, events }) {
           />
         </div>
       ) : (
-        <div className="px-5 py-4 overflow-y-auto app-scroll flex-1 min-h-0 space-y-3">
+        <div className="px-5 sm:px-6 pb-6 overflow-y-auto app-scroll flex-1 min-h-0 space-y-3">
           {pairs.map(({ a, b }) => {
             const target = pickTarget(a, b)
             return (
               <div
                 key={pairKey(a, b)}
-                className="rounded-xl border border-gray-200/60 bg-surface-raised/40 p-3 space-y-3"
+                className="rounded-xl border border-gray-200 bg-surface overflow-hidden"
               >
-                <div className="space-y-2">
+                <div className="space-y-3 p-4">
                   <EventSummary event={a} isTarget={target === a} />
-                  <div className="border-t border-gray-200/60" />
+                  <div className="border-t border-gray-100" />
                   <EventSummary event={b} isTarget={target === b} />
                 </div>
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    onClick={() => handleKeepBoth(a, b)}
-                    className="text-xs text-text-muted hover:text-text-default transition-colors duration-150 cursor-pointer px-2 py-1.5"
-                  >
+                <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-surface-raised px-4 py-2.5">
+                  <Button variant="secondary" size="sm" onClick={() => handleKeepBoth(a, b)}>
                     Keep both
-                  </button>
-                  <Button variant="secondary" size="sm" onClick={() => handleMerge(a, b)}>
+                  </Button>
+                  <Button size="sm" onClick={() => handleMerge(a, b)}>
                     <GitMerge size={14} />
                     Merge
                   </Button>
