@@ -82,7 +82,7 @@ function FilmCard({ event, x, rotation, editable, onEdit, onSelect, isSelected, 
               className="w-full h-[140px] rounded-sm flex flex-col items-center justify-center gap-2 px-4"
               style={{ backgroundColor: `${color.light}` }}
             >
-              <span className="font-serif text-3xl font-semibold tabular-nums" style={{ color: color.dot }}>
+              <span className="font-display text-4xl font-medium tabular-nums" style={{ color: color.dot }}>
                 {getDateParts(event).main ?? '\u2014'}
               </span>
             </div>

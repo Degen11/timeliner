@@ -58,7 +58,7 @@ function RangeHistogram({ events, filters, matches }) {
       </div>
       <div className="-mt-2 h-px bg-gray-200" aria-hidden="true" />
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-text-muted">
-        <span className="font-serif text-[13px] tabular-nums">{histogram.min}</span>
+        <span className="text-[13px]">{histogram.min}</span>
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-[2px] border-[1.5px] border-highlight bg-highlight/[0.07]" aria-hidden="true" />
@@ -71,7 +71,7 @@ function RangeHistogram({ events, filters, matches }) {
             </span>
           )}
         </span>
-        <span className="font-serif text-[13px] tabular-nums">{histogram.max}</span>
+        <span className="text-[13px]">{histogram.max}</span>
       </figcaption>
     </figure>
   )
@@ -109,7 +109,7 @@ export default function FilterEmptyState({ events, filters, setFilters, clearFil
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-1 py-10 sm:py-14" aria-labelledby="filter-empty-title">
       <div className="flex flex-col gap-1.5">
-        <h2 id="filter-empty-title" className="font-serif text-2xl sm:text-[28px] font-medium leading-tight text-text-strong text-balance">
+        <h2 id="filter-empty-title" className="font-display text-3xl sm:text-[34px] font-medium leading-tight text-text-strong text-balance">
           {title}
         </h2>
         <p className="text-sm text-text-muted">{summary} {hint}</p>

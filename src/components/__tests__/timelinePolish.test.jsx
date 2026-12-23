@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render as rtlRender, screen, fireEvent, within } from '@testing-library/react'
 import { TooltipProvider } from '@/components/ui/Tooltip'
@@ -20,7 +22,8 @@ import StatsModal from '../timeline/StatsModal'
 import DuplicatesModal from '../timeline/DuplicatesModal'
 import EventDetailView from '../timeline/EventDetailView'
 import SidebarContent from '../layout/SidebarContent'
-import LandingContent from '../timeline/LandingContent'
+import Landing from '../landing/Landing'
+import { LANDING_FAQ } from '../landing/data'
 
 let n = 0
 const ev = (over = {}) => ({
@@ -32,7 +35,7 @@ beforeEach(() => {
   n = 0
   state = {
     events: [], timelines: [], activeTimelineId: 'tl_1', photoMap: {}, customTags: [], filters: NO_FILTERS,
-    sortOrder: 'date-asc', yearJumpCounter: 0, detailEvent: null, draftText: '', isParsing: false, parseError: null,
+    sortOrder: 'date-asc', yearJumpCounter: 0, detailEvent: null, draftText: '',
     setFilters: vi.fn(), clearFilters: vi.fn(), setSortOrder: vi.fn(), openEventDetail: vi.fn(),
     closeEventDetail: vi.fn(), mergeEvents: vi.fn(), toggleReviewMode: vi.fn(), setDraftText: vi.fn(),
   }
@@ -172,12 +175,31 @@ describe('SidebarContent', () => {
 })
 
 describe('Landing page', () => {
-  it('has one import box, which "Get started" focuses without it stealing focus on load', () => {
-    Element.prototype.scrollIntoView = vi.fn()
-    render(<LandingContent onActivate={() => {}} />)
-    const box = screen.getByRole('textbox', { name: 'Text to import' })
-    expect(box).not.toHaveFocus()
-    fireEvent.click(screen.getByRole('button', { name: /Get started/ }))
-    expect(box).toHaveFocus()
+  const renderLanding = () => {
+    const onPaste = vi.fn()
+    const onUpload = vi.fn()
+    render(<MemoryRouter><Landing onPaste={onPaste} onUpload={onUpload} /></MemoryRouter>)
+    return { onPaste, onUpload }
+  }
+
+  it('opens the import screens from its buttons', () => {
+    const { onPaste, onUpload } = renderLanding()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Paste your own text' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Paste your text' }))
+    expect(onPaste).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Upload a file' })[0])
+    expect(onUpload).toHaveBeenCalledTimes(1)
+  })
+
+  it('never says how the reading is done', () => {
+    renderLanding()
+    expect(document.body.textContent).not.toMatch(/Claude|Anthropic|\bAI\b|API/)
+  })
+
+  it('shows the same questions as the structured data in index.html', () => {
+    const html = readFileSync('index.html', 'utf8')
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])
+    const faq = data['@graph'].find((n) => n['@type'] === 'FAQPage').mainEntity
+    expect(faq.map((q) => ({ question: q.name, answer: q.acceptedAnswer.text }))).toEqual(LANDING_FAQ)
   })
 })

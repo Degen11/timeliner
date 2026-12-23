@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  LayoutTemplate,
   List,
   GripHorizontal,
   LayoutGrid,
@@ -193,8 +194,8 @@ function UndoRedoButtons() {
   )
 }
 
-function ViewSelector({ variant = 'segment' }) {
-  const [open, setOpen] = useState(false)
+// The active view + variant, and a setter that takes a VIEW_MENU item
+function useViewSelection() {
   const activeView = useTimelineStore((s) => s.activeView)
   const setActiveView = useTimelineStore((s) => s.setActiveView)
   const verticalDesign = useTimelineStore((s) => s.verticalDesign)
@@ -223,6 +224,96 @@ function ViewSelector({ variant = 'segment' }) {
     if (item.view === VIEWS.VERTICAL && item.design) setVerticalDesign(item.design)
     if (item.view === VIEWS.HORIZONTAL && item.design) setHorizontalDesign(item.design)
     if (item.compact !== undefined) setVerticalCompact(item.compact)
+  }
+
+  return { activeView, setActiveView, isItemActive, selectItem }
+}
+
+const VIEW_TABS = [
+  { view: VIEWS.VERTICAL, label: 'Vertical', shortcut: '1' },
+  { view: VIEWS.HORIZONTAL, label: 'Horizontal', shortcut: '2' },
+  { view: VIEWS.GRID, label: 'Grid', shortcut: '3' },
+  { view: VIEWS.MAP, label: 'Map', shortcut: '4' },
+  { view: VIEWS.GRAPH, label: 'Graph', shortcut: '5' },
+]
+
+// Wide screens: one tap per view. Narrower toolbars use the ViewSelector menu.
+function ViewTabs() {
+  const { activeView, setActiveView } = useViewSelection()
+  return (
+    <div role="group" aria-label="View" className="hidden xl:flex h-[42px] items-center gap-0.5 rounded-[13px] bg-peach p-1">
+      {VIEW_TABS.map(({ view, label, shortcut }) => {
+        const active = activeView === view
+        return (
+          <Tooltip key={view} label={`${label} view`} shortcut={shortcut}>
+            <button
+              type="button"
+              onClick={() => setActiveView(view)}
+              aria-pressed={active}
+              className={`h-full rounded-[10px] px-3 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                active ? 'bg-highlight text-ink' : 'text-text-strong hover:bg-highlight/20'
+              }`}
+            >
+              {label}
+            </button>
+          </Tooltip>
+        )
+      })}
+    </div>
+  )
+}
+
+// Beside the tabs: the styles of the current view and how events are grouped
+function LayoutMenu({ showGroupBy }) {
+  const { activeView, isItemActive, selectItem } = useViewSelection()
+  const groupZoom = useTimelineStore((s) => s.groupZoom)
+  const setGroupZoom = useTimelineStore((s) => s.setGroupZoom)
+  const styles = VIEW_MENU.find((g) => g.items.length > 1 && g.items.every((i) => i.view === activeView))?.items || []
+  if (styles.length === 0 && !showGroupBy) return null
+  return (
+    <DropdownMenu>
+      <Tooltip label="Style and grouping">
+        <DropdownMenuTrigger asChild>
+          <Button variant="secondary" size="icon" aria-label="Style and grouping" className="hidden xl:inline-flex sm:h-[42px] sm:w-[42px] rounded-[11px]">
+            <LayoutTemplate size={17} />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="min-w-[190px]">
+        {styles.length > 0 && (
+          <>
+            <DropdownMenuLabel>Style</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={styles.find(isItemActive)?.label} onValueChange={(label) => selectItem(styles.find((i) => i.label === label))}>
+              {styles.map((item) => (
+                <DropdownMenuRadioItem key={item.label} value={item.label}>
+                  <span className="flex-1">{item.label}</span>
+                  {VIEW_THUMBS[`${item.view}-${item.design || ''}-${item.compact ?? ''}`]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
+        {styles.length > 0 && showGroupBy && <DropdownMenuSeparator />}
+        {showGroupBy && (
+          <>
+            <DropdownMenuLabel>Group by</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={groupZoom} onValueChange={setGroupZoom}>
+              {Object.entries(GROUP_LABELS).map(([value, label]) => (
+                <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function ViewSelector({ variant = 'segment' }) {
+  const [open, setOpen] = useState(false)
+  const { activeView, isItemActive, selectItem: select } = useViewSelection()
+  const selectItem = (item) => {
+    select(item)
     setOpen(false)
   }
 
@@ -340,23 +431,23 @@ function GroupBySelect() {
 
 function AddSplitButton({ onAddEvent, onImportText, onPhotoLib }) {
   return (
-    <div className="hidden sm:flex h-9 shrink-0 overflow-hidden rounded-[10px] bg-text-strong text-canvas shadow-sm">
+    <div className="hidden sm:flex h-[42px] shrink-0 overflow-hidden rounded-[11px] bg-highlight text-ink">
       <Tooltip label="Add event" shortcut="N">
         <button
           onClick={onAddEvent}
           aria-label="Add event"
-          className="flex items-center gap-1.5 px-3 text-[13px] font-semibold transition-colors duration-150 cursor-pointer hover:bg-white/10 dark:hover:bg-black/10"
+          className="flex items-center gap-1.5 px-3.5 text-sm font-bold transition-colors duration-150 cursor-pointer hover:bg-highlight-hover"
         >
-          <Plus size={15} strokeWidth={2.5} className="text-orange-400 dark:text-orange-600" />
+          <Plus size={15} strokeWidth={2.5} />
           <span className="hidden lg:inline">Add event</span>
         </button>
       </Tooltip>
-      <span className="my-2 w-px bg-white/20 dark:bg-black/15" aria-hidden="true" />
+      <span className="my-2 w-px bg-ink/20" aria-hidden="true" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             aria-label="More ways to add: import text, photos, files"
-            className="flex w-8 items-center justify-center transition-colors duration-150 cursor-pointer hover:bg-white/10 dark:hover:bg-black/10"
+            className="flex w-8 items-center justify-center transition-colors duration-150 cursor-pointer hover:bg-highlight-hover"
           >
             <ChevronDown size={14} />
           </button>
@@ -385,7 +476,7 @@ function DesktopToolsMenu({ onShowStats, onFindDuplicates }) {
       <DropdownMenu>
         <Tooltip label="More tools">
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="icon" aria-label="More tools" className="sm:h-9 sm:w-9 rounded-[10px]">
+            <Button variant="secondary" size="icon" aria-label="More tools" className="sm:h-[42px] sm:w-[42px] rounded-[11px]">
               <MoreHorizontal size={16} />
             </Button>
           </DropdownMenuTrigger>
@@ -465,7 +556,6 @@ function MoreMenu({ onOpenInsights, onShowStats, onFindDuplicates }) {
 
 export default function ToolbarContent({
   setAddEventOpen,
-  showImport,
   setShowImport,
   setPhotoLibOpen,
   setDrawerOpen,
@@ -564,7 +654,7 @@ export default function ToolbarContent({
       {yearSpanLabel && (
         <>
           <span aria-hidden="true">·</span>
-          <span className="whitespace-nowrap tabular-nums">{yearSpanLabel}</span>
+          <span className="whitespace-nowrap">{yearSpanLabel}</span>
         </>
       )}
       <SaveStatus />
@@ -585,7 +675,7 @@ export default function ToolbarContent({
               className="flex flex-1 min-w-0 flex-col items-start rounded-lg py-0.5 text-left cursor-pointer active:bg-surface-raised"
             >
               <span className="flex max-w-full items-center gap-1">
-                <span className="truncate font-serif text-xl font-semibold leading-tight text-text-strong">
+                <span className="truncate font-display text-[25px] font-medium leading-tight text-text-strong">
                   {timelineName}
                 </span>
                 <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
@@ -616,7 +706,7 @@ export default function ToolbarContent({
           >
             <SlidersHorizontal size={16} />
             {drawerFilterCount > 0 && (
-              <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-text-strong px-1 text-[11px] font-semibold text-canvas">
+              <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-highlight px-1 text-[11px] font-semibold text-ink">
                 {drawerFilterCount}
               </span>
             )}
@@ -626,7 +716,7 @@ export default function ToolbarContent({
       </div>
 
       {/* ── Tablet / desktop ── */}
-      <div className="hidden sm:flex items-center justify-between gap-3 min-h-16">
+      <div className="hidden sm:flex items-center justify-between gap-3 min-h-[72px]">
         <div className="flex flex-1 items-center gap-3 min-w-0">
           <Tooltip label="Filters">
             <button
@@ -639,7 +729,7 @@ export default function ToolbarContent({
             </button>
           </Tooltip>
 
-          <div className="flex flex-1 min-w-0 flex-col items-start gap-0.5">
+          <div className="flex flex-1 min-w-0 flex-col items-start">
             {isRenaming ? (
               <div ref={renameContainerRef} className="flex items-center gap-1">
                 <input
@@ -649,7 +739,7 @@ export default function ToolbarContent({
                   onKeyDown={handleNameKeyDown}
                   onBlur={handleNameBlur}
                   aria-label="Timeline name"
-                  className="font-serif text-lg font-semibold text-text-strong leading-tight bg-surface border border-secondary rounded-lg px-2 py-0.5 w-full max-w-[220px] lg:max-w-[320px] focus:outline-none focus:ring-2 focus:ring-secondary/15"
+                  className="font-display text-[22px] font-medium text-text-strong leading-tight bg-surface border border-secondary rounded-lg px-2 py-0.5 w-full max-w-[220px] lg:max-w-[320px] focus:outline-none focus:ring-2 focus:ring-secondary/15"
                 />
                 <button
                   onClick={handleSaveName}
@@ -673,7 +763,7 @@ export default function ToolbarContent({
                   className="group flex items-center gap-1.5 cursor-pointer rounded-lg px-1 -mx-1 hover:bg-surface-raised active:bg-surface-raised transition-colors duration-150 max-w-full"
                   aria-label={`Rename timeline ${timelineName}`}
                 >
-                  <h1 className="font-serif text-lg lg:text-[22px] font-semibold text-text-strong leading-tight truncate">
+                  <h1 className="font-display text-[28px] lg:text-[34px] font-medium text-text-strong leading-tight truncate">
                     {timelineName}
                   </h1>
                   <Pencil
@@ -688,7 +778,9 @@ export default function ToolbarContent({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex h-9 items-center rounded-[10px] border border-gray-200 bg-surface shadow-sm">
+          <ViewTabs />
+          <LayoutMenu showGroupBy={showGroupBy} />
+          <div className="flex xl:hidden h-[42px] items-center rounded-[11px] border border-gray-200 bg-surface">
             <ViewSelector />
             {showGroupBy && (
               <>
@@ -706,10 +798,10 @@ export default function ToolbarContent({
               size="sm"
               onClick={onOpenInsights}
               aria-label="Insights"
-              className="sm:h-9 rounded-[10px] px-2.5 lg:px-3 text-[13px] text-text-strong"
+              className="sm:h-[42px] rounded-[11px] px-2.5 2xl:px-3.5 text-sm font-semibold text-text-strong"
             >
               <Sparkles size={15} className="text-highlight" />
-              <span className="hidden lg:inline">Insights</span>
+              <span className="hidden 2xl:inline">Insights</span>
             </Button>
           </Tooltip>
 
@@ -720,7 +812,7 @@ export default function ToolbarContent({
 
           <AddSplitButton
             onAddEvent={() => setAddEventOpen(true)}
-            onImportText={() => setShowImport(!showImport)}
+            onImportText={() => setShowImport('paste')}
             onPhotoLib={() => setPhotoLibOpen(true)}
           />
         </div>

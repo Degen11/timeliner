@@ -27,8 +27,8 @@ function BottomTabBar({ activeTab = 'timeline', onTabChange }) {
                 className="flex flex-1 flex-col items-center justify-center gap-1 h-full cursor-pointer touch-target group"
                 aria-label="Add event"
               >
-                <span className="flex h-8 w-11 items-center justify-center rounded-[10px] bg-text-strong shadow-sm group-active:scale-[0.92] transition-transform duration-150">
-                  <Icon size={18} strokeWidth={2.5} className="text-orange-400 dark:text-orange-600" />
+                <span className="flex h-8 w-11 items-center justify-center rounded-[10px] bg-highlight group-active:scale-[0.92] transition-transform duration-150">
+                  <Icon size={18} strokeWidth={2.5} className="text-ink" />
                 </span>
                 <span className="text-[10px] font-semibold leading-none text-text-strong">{label}</span>
               </button>
@@ -41,14 +41,14 @@ function BottomTabBar({ activeTab = 'timeline', onTabChange }) {
               onClick={() => onTabChange(key)}
               className={clsx(
                 'relative flex flex-col items-center justify-center gap-1 flex-1 h-full cursor-pointer transition-colors duration-150 touch-target active:opacity-70',
-                isActive ? 'text-secondary' : 'text-text-muted'
+                isActive ? 'text-text-strong' : 'text-text-muted'
               )}
               aria-label={label}
             >
               {isActive && (
                 <motion.div
                   layoutId="tab-indicator"
-                  className="absolute top-0 left-4 right-4 h-0.5 rounded-full bg-secondary"
+                  className="absolute top-0 left-4 right-4 h-0.5 rounded-full bg-highlight"
                   transition={SPRING.SNAPPY}
                 />
               )}

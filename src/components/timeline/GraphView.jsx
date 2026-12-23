@@ -254,7 +254,7 @@ function ConnectionsWeb({ events }) {
             <Maximize2 size={16} />
           </button>
         </Tooltip>
-        <span className="ml-2 text-xs text-text-muted tabular-nums">
+        <span className="ml-2 text-xs text-text-muted">
           {Math.round(transform.scale * 100)}%
         </span>
         <span className="mx-1 text-text-muted">·</span>

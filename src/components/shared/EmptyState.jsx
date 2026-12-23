@@ -20,7 +20,7 @@ export default function EmptyState({ icon: Icon, title, description, children, h
         </motion.div>
       )}
       <motion.h3
-        className="mb-1.5 font-serif text-2xl font-semibold text-text-strong text-balance"
+        className="mb-1.5 font-display text-3xl font-medium text-text-strong text-balance"
         {...staggerItem(0.08)}
       >
         {title}

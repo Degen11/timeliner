@@ -18,6 +18,12 @@ function validateDates(dateStart, dateEnd) {
   return { dateInvalid, endInvalid, anyInvalid, reasons }
 }
 
+// A file that only gives a year means the year, not January 1
+function precisionOf(date) {
+  if (/^\d{4}$/.test(date)) return 'year'
+  return /^\d{4}-\d{2}$/.test(date) ? 'month' : 'day'
+}
+
 export function normalizeCSVEvent(row) {
   const rawDate = row.dateStart || row.date || null
   const rawEnd = row.dateEnd || null
@@ -30,7 +36,7 @@ export function normalizeCSVEvent(row) {
     dateStart: dateInvalid ? null : rawDate,
     dateEnd: endInvalid ? null : rawEnd,
     dateRaw: row.dateRaw || row.dateStart || row.date || '',
-    datePrecision: row.datePrecision || 'day',
+    datePrecision: row.datePrecision || precisionOf(rawDate),
     flagged: anyInvalid || row.flagged === 'Yes' || row.flagged === 'true' || row.flagged === true,
     flagReason: anyInvalid ? reasons.join('; ') : row.flagReason || null,
     people:
@@ -69,7 +75,7 @@ export function normalizeJSONEvents(data) {
       dateStart: dateInvalid ? null : rawDate,
       dateEnd: endInvalid ? null : rawEnd,
       dateRaw: e.dateRaw || e.dateStart || '',
-      datePrecision: e.datePrecision || 'day',
+      datePrecision: e.datePrecision || precisionOf(rawDate),
       flagged: anyInvalid || e.flagged || false,
       flagReason: anyInvalid ? reasons.join('; ') : e.flagReason || null,
       people: Array.isArray(e.people) ? e.people : [],
@@ -210,7 +216,7 @@ export function normalizeMarkdownEvents(text) {
         dateStart,
         dateEnd: null,
         dateRaw: currentEvent.dateRaw || '',
-        datePrecision: dateStart?.length === 4 ? 'year' : dateStart?.length === 7 ? 'month' : 'day',
+        datePrecision: precisionOf(dateStart),
         flagged: !dateStart,
         flagReason: !dateStart ? 'Could not extract date' : null,
         people: [],

@@ -58,7 +58,25 @@ export const TOAST_DURATION = {
   SYNC_ERROR: 10000,
 }
 export const UNDO_WINDOW_MS = 6000
-export const SUCCESS_DISPLAY_MS = 2500
+
+// ─── Import screens ─────────────────────────────────────────
+// Pause between the last event arriving and the check screen
+export const IMPORT_SETTLE_MS = 700
+// Check screen: events drawn at once, with a "Show more" button for the rest
+export const IMPORT_CHECK_PAGE = 60
+export const IMPORT_DATE_CHIPS_MAX = 14
+export const IMPORT_DATE_CHOICES_MAX = 3
+export const IMPORT_DONE_CARDS_MAX = 10
+export const SHARE_LINK_DAYS = 90
+
+// ─── Landing page (ms) ──────────────────────────────────────
+// Length of the entrance (the .intro-* keyframes in landing.css add up to this)
+export const LANDING_INTRO_MS = 2200
+// Hero demo: a date flies over in FLIGHT and its event shows at LAND, one event
+// every STEP; the finished timeline rests for REST before the next sample
+export const LANDING_DEMO = { BEGIN: 700, STEP: 950, LAND: 430, FLIGHT: 560, REST: 5000 }
+export const LANDING_VIEW_MS = 3000
+export const LANDING_PEOPLE_VIEW_MS = 5500
 
 // ─── API Constants ───────────────────────────────────────────
 export const PHOTO_CACHE_TTL = '31536000' // 1 year in seconds (immutable content)
@@ -84,8 +102,8 @@ export const EASE_OUT = [0.16, 1, 0.3, 1]
 
 // ─── Shared card visual language ─────────────────────────
 export const CARD_STYLE = {
-  base: 'rounded-xl bg-white/70 backdrop-blur-md border border-gray-200 shadow-sm',
-  hover: 'hover:bg-white/90 hover:shadow-lg hover:-translate-y-1',
+  base: 'rounded-[14px] bg-surface border border-gray-300',
+  hover: 'hover:border-gray-400 hover:shadow-[0_10px_24px_-14px_rgba(24,48,104,0.35)] hover:-translate-y-0.5',
   transition: 'transition-all duration-250 ease-out',
 }
 
@@ -137,12 +155,14 @@ export const PERSON_SUGGESTIONS_MAX = 5
 export const YEAR_RANGE_COMMIT_MS = 150
 
 // Browser chrome theme color (<meta name="theme-color">), kept in sync with dark mode
-export const THEME_COLOR = { LIGHT: '#f7f5f1', DARK: '#0e0c0a' }
+export const THEME_COLOR = { LIGHT: '#f2f6fd', DARK: '#0f1216', LANDING_LIGHT: '#dbe6fa', LANDING_DARK: '#131a28' }
 
 /** Sync the browser chrome color with the current theme. */
 export function applyThemeColor(darkMode) {
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', darkMode ? THEME_COLOR.DARK : THEME_COLOR.LIGHT)
+  // The landing page's header is a deeper blue than the app's frame
+  const page = document.querySelector('.landing') ? 'LANDING_' : ''
+  if (meta) meta.setAttribute('content', THEME_COLOR[`${page}${darkMode ? 'DARK' : 'LIGHT'}`])
 }
 
 // Touch-only devices (phones, tablets without a trackpad) can't hover.

@@ -101,7 +101,7 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
                 }}
               >
                 <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
-                <h3 className="font-display text-base font-bold leading-snug text-text-strong">{event.title}</h3>
+                <h3 className="font-display text-[21px] font-medium leading-snug text-text-strong">{event.title}</h3>
                 {event.description && (
                   <p className="mt-1 text-sm leading-relaxed text-text-default line-clamp-2">
                     {event.description}
@@ -122,7 +122,7 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
               }}
             >
               <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
-              <h3 className="font-display text-base font-bold leading-snug text-text-strong">{event.title}</h3>
+              <h3 className="font-display text-[21px] font-medium leading-snug text-text-strong">{event.title}</h3>
               {event.description && (
                 <p className="mt-1 text-sm leading-relaxed text-text-default line-clamp-3">
                   {event.description}
@@ -159,12 +159,12 @@ function VerticalNarrative({
         {groups.map(({ year, events: yearEvents }) => (
           <div key={year} className="relative pb-2">
             {/* Year marker — sticky */}
-            <div className="sticky top-14 z-10 -mx-4 px-4 py-1 mb-4 pointer-events-none" style={{ backgroundColor: 'var(--color-canvas)' }}>
+            <div className="sticky top-(--sticky-top) z-10 -mx-4 px-4 py-1 mb-4 pointer-events-none" style={{ backgroundColor: 'var(--color-canvas)' }}>
               <div className="pointer-events-auto relative inline-flex items-center gap-3 pl-16 py-1.5">
                 <div className="absolute left-[18px] w-6 h-6 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-center">
                   <div className="w-2 h-2 rounded-sm bg-secondary" />
                 </div>
-                <h2 className="font-display text-2xl font-black text-text-strong/80 tracking-tight">
+                <h2 className="font-display text-3xl font-medium text-text-strong/80">
                   {year}
                 </h2>
                 <span className="text-[11px] font-medium text-text-muted">

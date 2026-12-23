@@ -36,7 +36,7 @@ function computeStats(events) {
 function HeroNumber({ value, label }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0 py-3 sm:py-3.5 pl-3 sm:pl-4 first:pl-0 border-l border-gray-200 first:border-l-0">
-      <span className="font-serif text-2xl sm:text-[28px] font-semibold leading-none tabular-nums text-text-strong">{value}</span>
+      <span className="font-display text-3xl sm:text-[34px] font-medium leading-none tabular-nums text-text-strong">{value}</span>
       <span className="text-xs text-text-default">{label}</span>
     </div>
   )
@@ -78,7 +78,7 @@ function PeriodChart({ histogram, onPick }) {
                 className="group flex h-full flex-col items-center justify-end gap-1 rounded-t-md px-0.5 outline-none focus-visible:ring-2 focus-visible:ring-focus-ring enabled:cursor-pointer"
               >
                 {showValue && (
-                  <span className={`text-xs tabular-nums ${bin.count === max ? 'font-semibold text-text-strong' : 'text-text-default'}`}>
+                  <span className={`text-xs ${bin.count === max ? 'font-semibold text-text-strong' : 'text-text-default'}`}>
                     {bin.count}
                   </span>
                 )}
@@ -92,7 +92,7 @@ function PeriodChart({ histogram, onPick }) {
         })}
       </div>
       <div
-        className="grid text-center font-serif text-[13px] text-text-default"
+        className="grid text-center text-[13px] text-text-default"
         style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }}
         aria-hidden="true"
       >
@@ -136,7 +136,7 @@ function BarList({ title, rows, onPick, total, showColors = false }) {
               }}
             />
           </span>
-          <span className="text-right text-xs tabular-nums text-text-default">{count}</span>
+          <span className="text-right text-xs text-text-default">{count}</span>
         </button>
       ))}
     </section>
@@ -179,7 +179,7 @@ export default function StatsModal({ open, onClose, events, photoCount }) {
       <div className="flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-3">
         <div className="min-w-0 space-y-1">
           <span className="text-xs font-medium text-text-muted">Stats</span>
-          <h2 className="truncate font-serif text-2xl font-semibold text-text-strong">
+          <h2 className="truncate font-display text-3xl font-medium text-text-strong">
             {timelineName}
             {spanLabel && <span className="text-text-default">, {spanLabel}</span>}
           </h2>

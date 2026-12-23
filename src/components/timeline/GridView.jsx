@@ -132,13 +132,13 @@ function GridView({
         {groups.map(({ year, events: groupEvents }) => (
           <div key={year} className="pb-2">
             <div
-              className="sticky top-14 z-10 -mx-3 px-3 sm:-mx-4 sm:px-4 py-2 sm:py-2.5 mb-3 sm:mb-4"
+              className="sticky top-(--sticky-top) z-10 -mx-3 px-3 sm:-mx-4 sm:px-4 py-2 sm:py-2.5 mb-3 sm:mb-4"
               style={stickyHeaderStyle}
             >
               <div className="flex items-center gap-3">
-                <h2 className="font-display font-bold text-text-strong text-lg">{year}</h2>
+                <h2 className="font-display font-medium text-text-strong text-[22px]">{year}</h2>
                 {groupEvents.length > 1 && (
-                  <span className="text-[11px] font-medium text-text-muted tabular-nums shrink-0">
+                  <span className="text-[11px] font-medium text-text-muted shrink-0">
                     {groupEvents.length} events
                   </span>
                 )}
@@ -202,9 +202,9 @@ function GridView({
               >
                 <div className="py-2.5 mb-2">
                   <div className="flex items-center gap-3">
-                    <h2 className="font-display font-bold text-text-strong text-lg">{item.year}</h2>
+                    <h2 className="font-display font-medium text-text-strong text-[22px]">{item.year}</h2>
                     {item.count > 1 && (
-                      <span className="text-[11px] font-medium text-text-muted tabular-nums shrink-0">
+                      <span className="text-[11px] font-medium text-text-muted shrink-0">
                         {item.count} events
                       </span>
                     )}

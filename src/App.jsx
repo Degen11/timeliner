@@ -1,11 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
 import { Analytics } from '@vercel/analytics/react'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 import Shell from '@/components/layout/Shell'
-import TimelinePage from '@/components/timeline/TimelinePage'
-import SharedViewPage from '@/components/shared/SharedViewPage'
+import HomePage from '@/components/landing/HomePage'
 import PrivacyPolicyPage from '@/components/shared/PrivacyPolicyPage'
 import NotFoundPage from '@/components/shared/NotFoundPage'
 import ErrorBoundary from '@/components/shared/ErrorBoundary'
@@ -13,6 +12,8 @@ import useKeyboardShortcuts from '@/hooks/useKeyboardShortcuts'
 import useTimelineStore from '@/store/useTimelineStore'
 import { revokeAllObjectUrls } from '@/lib/photoStore'
 import { applyDarkMode } from '@/utils/constants'
+
+const SharedViewPage = lazy(() => import('@/components/shared/SharedViewPage'))
 
 function AppContent() {
   useKeyboardShortcuts()
@@ -51,9 +52,9 @@ function AppContent() {
   return (
     <Shell>
       <Routes>
-        <Route path="/" element={<TimelinePage />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/timeline" element={<Navigate to="/" replace />} />
-        <Route path="/s" element={<SharedViewPage />} />
+        <Route path="/s" element={<Suspense fallback={null}><SharedViewPage /></Suspense>} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

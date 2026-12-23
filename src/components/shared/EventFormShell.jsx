@@ -60,7 +60,7 @@ export default function EventFormShell({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex h-11 sm:h-9 items-center gap-2 rounded-[10px] bg-text-strong px-4 text-sm font-semibold text-canvas shadow-sm transition-opacity duration-150 hover:opacity-90 disabled:opacity-60 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+            className="inline-flex h-11 sm:h-9 items-center gap-2 rounded-[10px] bg-highlight px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover disabled:opacity-60 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             {isSubmitting ? (
               <>

@@ -125,7 +125,7 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
       {/* Caption: the event when there is one, else the filename */}
       {event ? (
         <div className="absolute inset-x-0 bottom-5 z-10 px-6 text-center text-white">
-          <p className="truncate font-serif text-lg font-medium leading-snug">{event.title}</p>
+          <p className="truncate font-display text-[22px] font-medium leading-snug">{event.title}</p>
           <p className="text-[13px] text-white/75">
             {[formatEventDate(event), event.location].filter(Boolean).join(' · ')}
           </p>

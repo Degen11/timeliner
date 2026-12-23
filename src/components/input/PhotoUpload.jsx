@@ -49,8 +49,8 @@ export default function PhotoUpload({ photos, onPhotosChange }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-sm font-medium text-gray-900">
-        Photos <span className="text-gray-400 font-normal">(optional)</span>
+      <label className="text-base font-semibold text-text-strong">
+        Photos <span className="text-text-muted font-normal">(optional)</span>
       </label>
 
       <div
@@ -60,25 +60,25 @@ export default function PhotoUpload({ photos, onPhotosChange }) {
         className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 text-center transition-all ${
           isDragging
             ? 'border-secondary bg-soft-accent/50'
-            : 'border-gray-200 bg-gray-50 hover:bg-gray-100/50'
+            : 'border-sky-line bg-surface-raised'
         }`}
       >
-        <ImagePlus size={24} className="text-gray-400 mb-2" />
-        <p className="text-sm text-gray-500">
-          Drag & drop photos here, or{' '}
-          <label className="text-secondary cursor-pointer hover:underline">
-            browse
+        <ImagePlus size={24} className="text-text-muted mb-2" />
+        <p className="text-base text-text-default">
+          <span className="[@media(hover:none)]:hidden">Drag photos here, or </span>
+          <label className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-text-strong underline underline-offset-[3px] rounded-lg focus-within:ring-2 focus-within:ring-highlight/50">
+            choose photos
             <input
               type="file"
               multiple
               accept="image/*"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => handleFiles(e.target.files)}
             />
           </label>
         </p>
-        <p className="text-xs text-gray-400 mt-1">
-          Filenames with dates or names help with matching
+        <p className="text-sm text-text-muted mt-1">
+          Dates or names in the file names help match them to events
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export default function PhotoUpload({ photos, onPhotosChange }) {
               <img src={photo.objectUrl} alt={photo.name} className="h-16 w-16 object-cover" />
               <button
                 onClick={() => removePhoto(i)}
-                className="absolute top-0.5 right-0.5 rounded-full bg-gray-900/60 p-0.5 text-white [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
+                className="absolute top-0.5 right-0.5 rounded-full bg-gray-900/60 p-1.5 text-white [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
                 aria-label={`Remove ${photo.name}`}
               >
                 <X size={12} />

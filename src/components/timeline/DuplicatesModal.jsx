@@ -44,7 +44,7 @@ function PairOption({ event, other, name, checked, onPick }) {
         <span className="text-sm font-semibold leading-snug text-text-strong">{event.title || 'Untitled'}</span>
       </span>
       <span className="flex flex-col gap-2 pl-[26px]">
-        <span className="font-serif text-[13px] tabular-nums text-text-default">{formatEventDate(event) || 'No date'}</span>
+        <span className="text-[13px] text-text-default">{formatEventDate(event) || 'No date'}</span>
         {event.description && <span className="line-clamp-4 text-[13px] leading-relaxed text-text-default">{event.description}</span>}
         {event.people?.length > 0 && (
           <span className="text-xs leading-relaxed text-text-muted">
@@ -145,7 +145,7 @@ export default function DuplicatesModal({ open, onClose, events }) {
     >
       <div className="flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-4">
         <div className="min-w-0 space-y-1">
-          <h2 className="font-serif text-2xl font-semibold text-text-strong">Find duplicates</h2>
+          <h2 className="font-display text-3xl font-medium text-text-strong">Find duplicates</h2>
           {pairs.length > 0 && (
             <p className="text-[13px] text-text-default">
               {pairs.length} possible duplicate{pairs.length !== 1 ? 's' : ''}. Pick the title to keep. People, tags, photos and notes from both stay.

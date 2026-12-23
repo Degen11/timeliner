@@ -130,8 +130,8 @@ function PopupContent({ events: popupEvents }) {
         <MapPin size={12} className="shrink-0 text-text-muted" aria-hidden="true" />
         <span className="truncate">{evt.location}</span>
       </div>
-      <div className="mt-2 font-serif text-[13px] tabular-nums text-text-default">{formatEventDate(evt)}</div>
-      <div className="font-display text-[15px] font-bold leading-snug text-text-strong">{evt.title}</div>
+      <div className="mt-2 text-[13px] text-text-default">{formatEventDate(evt)}</div>
+      <div className="font-display text-xl font-medium leading-snug text-text-strong">{evt.title}</div>
       {evt.description && (
         <div className="mt-1 text-[13px] leading-relaxed text-text-default line-clamp-2">{evt.description}</div>
       )}
@@ -151,7 +151,7 @@ function PopupContent({ events: popupEvents }) {
             <button type="button" onClick={step(-1)} disabled={idx === 0} aria-label="Previous event here" className={popupArrowCls}>
               <ChevronLeft size={16} />
             </button>
-            <span className="text-xs text-text-default tabular-nums">{idx + 1} of {total}</span>
+            <span className="text-xs text-text-default">{idx + 1} of {total}</span>
             <button type="button" onClick={step(1)} disabled={idx === total - 1} aria-label="Next event here" className={popupArrowCls}>
               <ChevronRight size={16} />
             </button>

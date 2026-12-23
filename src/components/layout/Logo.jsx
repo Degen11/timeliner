@@ -31,7 +31,7 @@ export default function Logo({ size = 'md', textClassName = 'text-text-strong' }
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoIcon size={s.icon} />
-      <span className={`font-display font-bold tracking-tight ${textClassName} ${s.text}`}>
+      <span className={`font-bold tracking-tight ${textClassName} ${s.text}`}>
         timeliner
       </span>
     </span>

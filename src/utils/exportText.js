@@ -56,7 +56,7 @@ function buildPrintHTML(events) {
   <title>Timeline</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Inter, system-ui, -apple-system, sans-serif; color: #3F3F46; line-height: 1.6; padding: 1.5rem; max-width: 720px; margin: 0 auto; }
+    body { font-family: system-ui, -apple-system, sans-serif; color: #3F3F46; line-height: 1.6; padding: 1.5rem; max-width: 720px; margin: 0 auto; }
     h1 { font-size: 1.5rem; font-weight: 600; color: #18181B; margin-bottom: 0.25rem; }
     .meta { font-size: 0.8rem; color: #71717A; margin-bottom: 1.5rem; border-bottom: 1px solid #E4E4E7; padding-bottom: 1rem; }
     .year { font-size: 1rem; font-weight: 700; color: #171717; margin: 1.25rem 0 0.4rem; border-bottom: 2px solid #171717; padding-bottom: 0.2rem; }

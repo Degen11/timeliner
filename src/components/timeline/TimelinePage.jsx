@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
 import { Plus, Type, CheckSquare, Loader2, X, SlidersHorizontal } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
-import { loadLocal } from '@/lib/dataService'
+import { IS_FIRST_VISIT } from '@/lib/dataService'
 import { getFilteredEvents, getSortedEvents } from '@/store/selectors'
 import { VIEWS, MOTION_DURATION, EASE_OUT as EASE, prefersReducedMotion } from '@/utils/constants'
 import { printTimeline } from '@/utils/exportText'
@@ -15,7 +15,6 @@ import TimelineModals from './TimelineModals'
 import EventDetailView from './EventDetailView'
 import CommandPalette from '@/components/shared/CommandPalette'
 import AnimatedCount from '@/components/shared/AnimatedCount'
-import WelcomeBanner from './WelcomeBanner'
 import FilterEmptyState from './FilterEmptyState'
 import SortBar from './SortBar'
 import useKeyboardShortcutsTimeline from '@/hooks/useKeyboardShortcutsTimeline'
@@ -23,14 +22,9 @@ import useFilterParams from '@/hooks/useFilterParams'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
 import useTimelineSelection from '@/hooks/useTimelineSelection'
 import useTimelineShell from '@/hooks/useTimelineShell'
-import LandingContent from './LandingContent'
+import Landing from '@/components/landing/Landing'
 
 const PAGE_SIZE = 50
-
-// Every save writes settings to localStorage, so none means a first visit: there's
-// nothing in IndexedDB worth waiting for. Those visitors get the landing page on
-// first paint instead of the hydration skeleton (it's the page's LCP element).
-const IS_FIRST_VISIT = loadLocal() === null
 
 function ActiveFilterBar({ filters, setFilters, clearFilters, filteredCount, totalCount }) {
   return (
@@ -108,7 +102,7 @@ function ActiveFilterBar({ filters, setFilters, clearFilters, filteredCount, tot
   )
 }
 
-export default function TimelinePage() {
+export default function TimelinePage({ openImport = false }) {
   const hydrating = useTimelineStore((s) => s._hydrating)
   const events = useTimelineStore((s) => s.events)
   const activeView = useTimelineStore((s) => s.activeView)
@@ -123,7 +117,6 @@ export default function TimelinePage() {
   const timelineName = useTimelineStore(
     (s) => s.timelines.find((t) => t.id === s.activeTimelineId)?.name || 'Timeline'
   )
-  const activeTimelineId = useTimelineStore((s) => s.activeTimelineId)
   const updateTimelineName = useTimelineStore((s) => s.updateTimelineName)
   const saveCurrentAsTimeline = useTimelineStore((s) => s.saveCurrentAsTimeline)
   const verticalCompact = useTimelineStore((s) => s.verticalCompact)
@@ -139,22 +132,23 @@ export default function TimelinePage() {
   const [photoLibOpen, setPhotoLibOpen] = useState(false)
   const [addEventOpen, setAddEventOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const [showImport, setShowImport] = useState(false)
+  // false, or the tab the import screens open on: 'paste' | 'file'
+  const [showImport, setShowImport] = useState(openImport)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [timelineActive, setTimelineActive] = useState(events.length > 0)
-  const [showWelcome, setShowWelcome] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
   const [isFirstLoad, setIsFirstLoad] = useState(true)
   const [isLoadingMore, startLoadMore] = useTransition()
-  const prevEventCount = useRef(events.length)
   const loadMorePrevCount = useRef(null)
   const photoCount = Object.keys(photoMap).length
   const hasEvents = events.length > 0
 
   const handleRenameTimeline = (name) => {
-    if (activeTimelineId) {
-      updateTimelineName(activeTimelineId, name)
+    // Read at call time: the import screens rename right after creating one
+    const { activeTimelineId: id } = useTimelineStore.getState()
+    if (id) {
+      updateTimelineName(id, name)
     } else {
       saveCurrentAsTimeline(name)
     }
@@ -172,7 +166,10 @@ export default function TimelinePage() {
     setSelectionMode(false)
   }, [filters, clearSelection, setSelectionMode])
 
+  const shownView = useRef(activeView)
   useEffect(() => {
+    if (shownView.current === activeView) return
+    shownView.current = activeView
     clearSelection()
     setSelectionMode(false)
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
@@ -185,7 +182,6 @@ export default function TimelinePage() {
     photoCount,
     timelineName,
     onRenameTimeline: handleRenameTimeline,
-    showImport,
     setShowImport,
     setAddEventOpen,
     setPhotoLibOpen,
@@ -204,16 +200,6 @@ export default function TimelinePage() {
       setTimelineActive(true)
     }
   }, [events.length, timelineActive, hydrating])
-
-  // Show welcome banner when timeline first gets events
-  useEffect(() => {
-    if (timelineActive && events.length > 0 && prevEventCount.current === 0) {
-      setShowWelcome(true)
-      const timer = setTimeout(() => setShowWelcome(false), 4000)
-      return () => clearTimeout(timer)
-    }
-    prevEventCount.current = events.length
-  }, [timelineActive, events.length])
 
   // Map, Graph, and Horizontal are aggregate visualizations — paginating them
   // silently truncates the picture, so they get the full sorted set. Their own
@@ -248,21 +234,23 @@ export default function TimelinePage() {
   const hasFilters =
     !!filters.search || filters.people.length > 0 || filters.tags.length > 0 || !!filters.dateFrom || !!filters.dateTo
 
+  const showSkeleton = hydrating && !IS_FIRST_VISIT
+  const showLanding = !showSkeleton && !timelineActive
+
   return (
     <>
-      <div className="flex-1 px-3 sm:px-6 py-4 sm:py-6 bg-canvas min-h-[calc(100dvh-3.5rem)] relative overflow-x-clip no-overscroll">
-        {/* Subtle ambient glow for timeline area */}
-        {timelineActive && hasEvents && (
-          <>
-            <div className="absolute top-0 left-0 w-96 h-96 bg-[radial-gradient(circle,rgba(37,99,235,0.04),transparent_70%)] pointer-events-none" />
-            <div className="absolute top-32 right-0 w-80 h-80 bg-[radial-gradient(circle,rgba(14,165,233,0.03),transparent_70%)] pointer-events-none" />
-          </>
+      <div
+        className={clsx(
+          'flex-1 relative overflow-x-clip no-overscroll',
+          // The landing page runs edge to edge
+          showLanding ? 'min-h-dvh' : 'px-3 sm:px-6 py-4 min-h-[calc(100dvh-3.5rem)]'
         )}
+      >
         {/* initial={false}: whatever renders first (landing for first visits) appears
             without an entrance fade, so it paints immediately and matches the
             prerendered HTML (scripts/prerender.mjs). */}
         <AnimatePresence mode="wait" initial={false}>
-        {hydrating && !IS_FIRST_VISIT ? (
+        {showSkeleton ? (
           <motion.div
             key="skeleton"
             initial={{ opacity: 0 }}
@@ -291,7 +279,7 @@ export default function TimelinePage() {
               </div>
             ))}
           </motion.div>
-        ) : !timelineActive ? (
+        ) : showLanding ? (
           <motion.div
             key="landing"
             initial={{ opacity: 0 }}
@@ -299,12 +287,7 @@ export default function TimelinePage() {
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION_DURATION.NORMAL, ease: EASE }}
           >
-            <LandingContent
-              onActivate={() => {
-                setTimelineActive(true)
-                window.scrollTo(0, 0)
-              }}
-            />
+            <Landing onPaste={() => setShowImport('paste')} onUpload={() => setShowImport('file')} />
           </motion.div>
         ) : hasEvents ? (
           <motion.div
@@ -320,11 +303,7 @@ export default function TimelinePage() {
               if (isFirstLoad) setIsFirstLoad(false)
             }}
           >
-            <AnimatePresence>
-              {showWelcome && <WelcomeBanner events={events} />}
-            </AnimatePresence>
-
-            {!showImport && !showWelcome && <div className="mb-2" />}
+            <div className="mb-2" />
 
             <AnimatePresence>
               {hasFilters && filtered.length > 0 && (
@@ -358,7 +337,7 @@ export default function TimelinePage() {
                     className={clsx(
                       'flex items-center justify-between mb-1 -mr-1 sm:hidden',
                       // Tuck into the page's top padding unless a banner sits above
-                      !hasFilters && !showWelcome && '-mt-6'
+                      !hasFilters && '-mt-6'
                     )}
                   >
                     <SortBar />
@@ -451,7 +430,7 @@ export default function TimelinePage() {
                   <Plus size={16} />
                   Add Event
                 </Button>
-                <Button variant="secondary" onClick={() => setShowImport(true)} className="w-full sm:w-auto">
+                <Button variant="secondary" onClick={() => setShowImport('paste')} className="w-full sm:w-auto">
                   <Type size={16} />
                   Import Text
                 </Button>
@@ -485,7 +464,7 @@ export default function TimelinePage() {
         onClose={() => setPaletteOpen(false)}
         events={events}
         onAddEvent={() => setAddEventOpen(true)}
-        onImportText={() => setShowImport(true)}
+        onImportText={() => setShowImport('paste')}
         onOpenPhotos={() => setPhotoLibOpen(true)}
         onOpenInsights={() => setInsightsPanelOpen(true)}
         onShowShortcuts={() => setShowShortcuts(true)}
@@ -494,6 +473,8 @@ export default function TimelinePage() {
       <TimelineModals
         showImport={showImport}
         setShowImport={setShowImport}
+        timelineName={timelineName}
+        onRenameTimeline={handleRenameTimeline}
         addEventOpen={addEventOpen}
         setAddEventOpen={setAddEventOpen}
         photoLibOpen={photoLibOpen}

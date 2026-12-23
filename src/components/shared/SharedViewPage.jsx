@@ -161,7 +161,7 @@ export default function SharedViewPage() {
       <div className="mb-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-text-strong tracking-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-medium text-text-strong">
               {meta?.title || 'Shared Timeline'}
             </h1>
             <p className="text-sm text-text-default mt-0.5">
@@ -173,7 +173,7 @@ export default function SharedViewPage() {
           <Button
             onClick={handleCopyToTimelines}
             disabled={copied}
-            className="rounded-[10px] bg-text-strong text-canvas dark:text-canvas font-semibold hover:bg-text-strong hover:opacity-90"
+            className="rounded-[10px] font-semibold"
           >
             <Copy size={14} />
             {copied ? 'Copied' : 'Copy to my timelines'}

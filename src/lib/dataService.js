@@ -50,6 +50,11 @@ export function loadLocal() {
   }
 }
 
+// Every save writes settings to localStorage, so none means a first visit: there's
+// nothing in IndexedDB worth waiting for. Those visitors get the landing page on
+// first paint instead of the hydration skeleton (it's the page's LCP element).
+export const IS_FIRST_VISIT = loadLocal() === null
+
 /**
  * Load heavy data (events, timelines) from IndexedDB.
  * Falls back to localStorage data if IndexedDB is empty (migration case).

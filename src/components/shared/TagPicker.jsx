@@ -132,7 +132,7 @@ export default function TagPicker({
                   <ColorDot tag={tag} />
                   <span className="truncate">{tag}</span>
                   {tagCounts[tag] != null && (
-                    <span className="ml-auto shrink-0 text-xs tabular-nums text-text-muted">{tagCounts[tag]}</span>
+                    <span className="ml-auto shrink-0 text-xs text-text-muted">{tagCounts[tag]}</span>
                   )}
                 </button>
               )

@@ -291,7 +291,7 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                   <text
                     x={x}
                     y={yearLabelY}
-                    className="font-serif text-[13px] font-semibold"
+                    className="text-[13px] font-semibold"
                     fill="var(--color-gray-500)"
                     textAnchor="middle"
                   >
@@ -485,7 +485,7 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                   {event.title.length > LABEL_CHARS && <title>{event.title}</title>}
                   {event.title.length > LABEL_CHARS ? event.title.slice(0, LABEL_CHARS).trimEnd() + '\u2026' : event.title}
                 </text>
-                <text x={x + 20} y={labelY + 35} className="font-serif text-xs pointer-events-none" fill="var(--color-gray-600)">
+                <text x={x + 20} y={labelY + 35} className="text-xs pointer-events-none" fill="var(--color-gray-600)">
                   {formatEventDateWithYear(event)}
                 </text>
               </g>

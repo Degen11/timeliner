@@ -51,7 +51,7 @@ function YearInput({ value, label, onCommit }) {
           commit(e)
         }
       }}
-      className="h-9 sm:h-8 w-[3.75rem] min-w-0 rounded-lg border border-gray-200 bg-surface px-2 font-serif text-base sm:text-[15px] tabular-nums text-text-strong focus:border-text-strong focus:ring-2 focus:ring-text-strong/10 transition-colors duration-150"
+      className="h-9 sm:h-8 w-[3.75rem] min-w-0 rounded-lg border border-gray-200 bg-surface px-2 font-display text-xl font-medium text-text-strong focus:border-text-strong focus:ring-2 focus:ring-text-strong/10 transition-colors duration-150"
     />
   )
 }
@@ -168,7 +168,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
               const inRange = bin.to >= from && bin.from <= to
               const tone = bin.count === 0
                 ? inRange && narrowed ? 'bg-gray-300' : 'bg-gray-200'
-                : !narrowed ? 'bg-gray-400' : inRange ? 'bg-text-strong' : 'bg-gray-200'
+                : !narrowed || inRange ? 'bg-highlight' : 'bg-gray-300'
               return (
                 <div
                   key={bin.from}
@@ -180,9 +180,9 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
           </div>
 
           <div className="dual-range relative h-5 mx-0">
-            <div className="absolute left-[5px] right-[5px] top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-gray-200" />
+            <div className="absolute left-[5px] right-[5px] top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-gray-300" />
             <div
-              className="absolute top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-text-strong"
+              className="absolute top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-highlight"
               style={{
                 left: `calc(5px + (100% - 10px) * ${pct(from) / 100})`,
                 right: `calc(5px + (100% - 10px) * ${1 - pct(to) / 100})`,
@@ -217,7 +217,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
 
       <div className="flex items-center justify-between gap-2">
         {singleYear ? (
-          <span className="font-serif text-[13px] tabular-nums text-text-default">{from}</span>
+          <span className="text-[13px] text-text-default">{from}</span>
         ) : (
           <span className="flex items-center gap-1.5">
             <YearInput value={from} label="From year" onCommit={(y) => setRange(y, to)} />
@@ -277,7 +277,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
                 type="button"
                 onClick={() => (active ? handleReset() : setRange(start, start + 9))}
                 aria-pressed={active}
-                className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition-colors duration-150 cursor-pointer ${
+                className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs transition-colors duration-150 cursor-pointer ${
                   active
                     ? 'border-text-strong bg-text-strong text-canvas'
                     : 'border-gray-200 bg-surface text-text-default hover:border-gray-300 hover:text-text-strong'

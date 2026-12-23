@@ -13,7 +13,7 @@ function ReviewCard({ flagged, onReview }) {
   const first = flagged[0]
   const count = flagged.length
   return (
-    <div className="shrink-0 rounded-xl bg-flag-light px-3 py-2.5 sidebar-short:flex sidebar-short:items-center sidebar-short:justify-between sidebar-short:py-1.5">
+    <div className="shrink-0 rounded-[13px] border border-flag/15 bg-surface px-3 py-2.5 sidebar-short:flex sidebar-short:items-center sidebar-short:justify-between sidebar-short:py-1.5">
       <p className="flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
         <Flag size={13} className="shrink-0 text-flag" aria-hidden="true" />
         {count === 1 ? '1 date to check' : `${count} dates to check`}
@@ -102,7 +102,7 @@ export default function SidebarContent() {
         {events.length > 0 && (
           <section
             aria-labelledby="sidebar-filters-heading"
-            className="flex flex-1 min-h-0 flex-col border-t border-gray-100 dark:border-sidebar-border pt-3"
+            className="flex flex-1 min-h-0 flex-col border-t border-gray-200 pt-3"
           >
             {/* Scrolls only on windows too short for even the fully folded filters */}
             <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto app-scroll [container:filters/size]">
@@ -111,7 +111,7 @@ export default function SidebarContent() {
                   <h2 id="sidebar-filters-heading" className="flex items-center gap-1.5 text-xs font-semibold text-text-strong">
                     Filters
                     {activeFilterCount > 0 && (
-                      <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-text-strong px-1 text-[11px] font-semibold text-canvas">
+                      <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-highlight px-1 text-[11px] font-semibold text-ink">
                         <AnimatedCount value={activeFilterCount} />
                       </span>
                     )}

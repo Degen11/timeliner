@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import clsx from 'clsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CloudOff, Check, Loader2 } from 'lucide-react'
 import Logo from './Logo'
@@ -95,24 +96,27 @@ export function SaveStatus() {
   )
 }
 
-function Header({ toolbarContent, hideLogoOnDesktop = false }) {
+// `inPage`: on desktop the bar is the rounded top of the white page, with a
+// strip of the frame showing above it; on phones it stays on the frame
+function Header({ toolbarContent, inPage = false }) {
   const isScrolled = useIsScrolled()
 
   return (
     <header
-      className="border-b sticky top-0 z-30 header-surface safe-area-top transition-[backdrop-filter,box-shadow] duration-300"
-      style={{
-        backgroundColor: 'var(--color-header-bg)',
-        borderColor: isScrolled ? 'var(--color-header-border)' : 'transparent',
-        backdropFilter: isScrolled ? 'blur(12px)' : 'blur(0px)',
-        boxShadow: isScrolled ? '0 1px 3px 0 rgba(0,0,0,0.04)' : 'none',
-      }}
+      className="sticky top-0 z-30 header-surface safe-area-top"
+      style={{ backgroundColor: 'var(--color-header-bg)' }}
     >
-      <div className="flex min-h-14 items-center px-4 gap-3">
+      <div
+        className={clsx(
+          'flex min-h-14 items-center gap-3 border-b px-4 transition-colors duration-300',
+          isScrolled ? 'border-gray-200' : 'border-transparent',
+          inPage && 'lg:mt-3 lg:rounded-t-[22px] lg:bg-canvas lg:px-6'
+        )}
+      >
         {/* With a toolbar, phones get the compact logo inside the toolbar's own first row */}
         <Link
           to="/"
-          className={`no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${hideLogoOnDesktop ? 'lg:hidden' : ''}`}
+          className={`no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${inPage ? 'lg:hidden' : ''}`}
           aria-label="Home"
         >
           <Logo size="sm" />

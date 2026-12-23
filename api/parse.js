@@ -143,13 +143,13 @@ async function callClaude(apiKey, userMessage) {
   if (!response.ok) {
     const errBody = await response.text()
     console.error('Anthropic API error:', response.status, errBody)
-    return { error: 'AI service error. Please try again.', status: 502 }
+    return { error: 'Timeliner couldn’t get an answer. Please try again.', status: 502 }
   }
 
   const result = await response.json()
   const content = result.content?.find?.((b) => b.type === 'text')?.text ?? result.content?.[0]?.text
   if (!content) {
-    return { error: 'No response from AI', status: 502 }
+    return { error: 'Timeliner got no answer back. Please try again.', status: 502 }
   }
 
   // stop_reason === 'max_tokens' means the JSON was cut off mid-array; the
@@ -350,12 +350,12 @@ async function streamParse(req, res, apiKey, userMessage) {
     upstream = await claudeRequest(apiKey, userMessage, { stream: true, signal: controller.signal })
   } catch (err) {
     console.error('Anthropic stream request failed:', err.message)
-    return res.status(502).json({ error: 'AI service error. Please try again.' })
+    return res.status(502).json({ error: 'Timeliner couldn’t get an answer. Please try again.' })
   }
   if (!upstream.ok || !upstream.body) {
     const errBody = await upstream.text?.().catch(() => '')
     console.error('Anthropic API error:', upstream.status, errBody)
-    return res.status(502).json({ error: 'AI service error. Please try again.' })
+    return res.status(502).json({ error: 'Timeliner couldn’t get an answer. Please try again.' })
   }
 
   res.status(200)
@@ -385,7 +385,7 @@ async function streamParse(req, res, apiKey, userMessage) {
         emit(Array.isArray(parsed) ? parsed : parsed?.events || [])
       } catch { /* nothing usable */ }
       if (count === 0 && stopReason !== 'max_tokens') {
-        write({ type: 'error', error: 'The AI returned an unreadable response. Please try again.' })
+        write({ type: 'error', error: 'The answer came back garbled. Please try again.' })
         return res.end()
       }
     }
@@ -393,7 +393,7 @@ async function streamParse(req, res, apiKey, userMessage) {
   } catch (err) {
     if (controller.signal.aborted) return res.end()
     console.error('Parse stream error:', err.message)
-    write({ type: 'error', error: 'The AI stopped partway through. Please try again.' })
+    write({ type: 'error', error: 'Reading stopped partway through. Please try again.' })
   }
   return res.end()
 }
@@ -415,7 +415,7 @@ export default async function handler(req, res) {
 
   if (!rl.allowed) {
     res.setHeader('Retry-After', rl.retryAfter)
-    return res.status(429).json({ error: `Rate limit exceeded. Try again in ${rl.retryAfter} seconds.` })
+    return res.status(429).json({ error: `That’s a lot in a short time. Try again in ${rl.retryAfter} seconds.` })
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY
@@ -440,7 +440,7 @@ export default async function handler(req, res) {
       if (aiResult.truncated) parsed = salvageTruncatedEvents(aiResult.content)
       if (!parsed) {
         console.error('Parse JSON extraction failed:', _jsonErr.message)
-        return res.status(502).json({ error: 'The AI returned an unreadable response. Please try again.' })
+        return res.status(502).json({ error: 'The answer came back garbled. Please try again.' })
       }
     }
 
@@ -449,6 +449,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ events, truncated: Boolean(aiResult.truncated) })
   } catch (err) {
     console.error('Parse handler error:', err.message, err.stack)
-    return res.status(500).json({ error: 'Something went wrong on our end. Please try again shortly.' })
+    return res.status(500).json({ error: 'Something went wrong. Please try again shortly.' })
   }
 }

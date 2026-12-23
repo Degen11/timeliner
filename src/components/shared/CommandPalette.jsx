@@ -150,7 +150,7 @@ export default function CommandPalette({
         kind: 'row',
         icon: CalendarDays,
         label: String(year),
-        serif: true,
+        tabular: true,
         run: () => {
           store.setActiveView(VIEWS.VERTICAL)
           store.requestYearJump(year)
@@ -278,7 +278,7 @@ export default function CommandPalette({
               </span>
             )}
           </span>
-          {item.sub && <span className="shrink-0 font-serif text-[13px] tabular-nums text-text-default">{item.sub}</span>}
+          {item.sub && <span className="shrink-0 text-[13px] text-text-default">{item.sub}</span>}
           {active && <Kbd>↵</Kbd>}
         </button>
       )
@@ -302,7 +302,7 @@ export default function CommandPalette({
     return (
       <button key={item.key} {...rowProps(item, index)} className={`${rowCls(index)} h-10`}>
         <Icon size={15} className={`shrink-0 ${active ? 'text-highlight' : 'text-text-muted'}`} aria-hidden="true" />
-        <span className={`min-w-0 flex-1 truncate text-sm text-text-strong ${item.serif ? 'font-serif tabular-nums' : ''}`}>
+        <span className={`min-w-0 flex-1 truncate text-sm text-text-strong ${item.tabular ? 'tabular-nums' : ''}`}>
           <Highlight text={item.label} query={query} />
         </span>
         {item.sub && <span className="shrink-0 text-xs text-text-default">{item.sub}</span>}
