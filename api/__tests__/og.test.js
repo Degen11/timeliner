@@ -33,7 +33,7 @@ vi.mock('@vercel/og', () => ({
   }),
 }))
 
-import handler, { formatEventDate, pickCardEvents, getDateSpan, buildShareImageTree } from '../og.js'
+import handler, { describeDates, pickCardEvents, getDateSpan, buildShareImageTree } from '../og.js'
 import { limitRequest } from '../rateLimit.js'
 import { ImageResponse } from '@vercel/og'
 
@@ -59,14 +59,32 @@ function collectText(node) {
 }
 
 describe('og helpers', () => {
-  it('formats year, month and day precision dates', () => {
-    expect(formatEventDate('1962')).toBe('1962')
-    expect(formatEventDate('1984-08')).toBe('August 1984')
-    expect(formatEventDate('2019-09-07')).toBe('September 7, 2019')
-    expect(formatEventDate(null)).toBe('')
+  it('leads with the year and keeps the rest for the card', () => {
+    expect(describeDates([
+      { dateStart: '1962' },
+      { dateStart: '1984-08' },
+      { dateStart: '2019-09-07' },
+      { dateStart: null },
+      { dateStart: '1950', datePrecision: 'decade' },
+      { dateStart: '1946', datePrecision: 'approximate' },
+    ])).toEqual([
+      { lead: '1962', detail: '' },
+      { lead: '1984', detail: 'August' },
+      { lead: '2019', detail: 'September 7' },
+      { lead: '', detail: '' },
+      { lead: '1950s', detail: '' },
+      { lead: '1946', detail: 'About 1946' },
+    ])
   })
 
-  it('picks the first, middle and last dated events', () => {
+  it('leads with months when every card is in the same year', () => {
+    expect(describeDates([{ dateStart: '2024-01-09' }, { dateStart: '2024-04' }])).toEqual([
+      { lead: 'Jan', detail: 'January 9' },
+      { lead: 'Apr', detail: 'April' },
+    ])
+  })
+
+  it('picks the first, last and evenly spaced dated events between', () => {
     const events = [
       { title: 'C', dateStart: '2000' },
       { title: 'A', dateStart: '1950' },
@@ -75,7 +93,7 @@ describe('og helpers', () => {
       { title: 'D', dateStart: '2010' },
       { title: 'Undated' },
     ]
-    expect(pickCardEvents(events).map((e) => e.title)).toEqual(['A', 'C', 'E'])
+    expect(pickCardEvents(events).map((e) => e.title)).toEqual(['A', 'B', 'D', 'E'])
   })
 
   it('fills with undated events when there are too few dated ones', () => {
@@ -91,7 +109,7 @@ describe('og helpers', () => {
   })
 
   it('never leaves an empty children array on a node (Satori rejects it)', () => {
-    const tree = buildShareImageTree({ title: 'T', eventCount: 1, span: '', cards: [{ date: '', title: 'x' }] })
+    const tree = buildShareImageTree({ title: 'T', eventCount: 1, span: '', cards: [{ lead: '', detail: '', title: 'x' }] })
     const walk = (n) => {
       if (!n || typeof n !== 'object') return
       expect(Array.isArray(n.props.children) && n.props.children.length === 0).toBe(false)
@@ -176,7 +194,7 @@ describe('GET /api/og', () => {
     const text = collectText(tree)
     expect(text).toContain('A Reporter’s Life')
     expect(text).toContain('2 events · 1962 – 1984')
-    expect(text).toContain('August 1984')
+    expect(text).toContain('August')
     expect(text).toContain('Joins the paper')
   })
 })

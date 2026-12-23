@@ -52,7 +52,7 @@ api/                      # Vercel serverless functions
 │                         #        truncated JSON. Errors before the first byte stay JSON status codes.
 ├── analyze.js            # POST — timeline insights (same model, thinking off)
 ├── share.js              # POST create / GET fetch + crawler OG HTML — share links via Supabase
-├── og.js                 # GET per-share 1200x630 OG image (@vercel/og 0.8.x, fonts in api/_fonts/),
+├── og.js                 # GET per-share 1200x630 OG image (@vercel/og, fonts in api/_fonts/),
 │                         #     served at /og/:id; missing/expired shares 302 to /og-image.png
 └── rateLimit.js          # Shared IP-based rate limiting (burst/daily)
 ```
@@ -258,7 +258,7 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 - Per-route `<head>` tags go through `useDocumentMeta({ title, description, canonical, ogImage, noindex })`; its defaults mirror the static tags in `index.html` — change both together. Pass `noindex: true` for user content and error pages.
 - `scripts/prerender.mjs` renders `/` and `/privacy` in jsdom after `vite build`. Anything rendered on the landing page's first paint must work without IndexedDB/Supabase, and `TimelinePage`'s `AnimatePresence initial={false}` keeps first-paint content visible (no opacity-0 entrance) — don't remove it.
 - The FAQPage JSON-LD in `index.html` must match `LANDING_FAQ` in `components/landing/data.js` (a test compares them). New public routes go in `public/sitemap.xml` and the prerender `ROUTES`.
-- `public/og-image.png` is generated from `scripts/og-image.html`; bump the `?v=` cache-buster in `index.html`, `useDocumentMeta.js` and `api/og.js` (`FALLBACK_IMAGE`) when it changes.
+- `public/og-image.png` is generated from `scripts/og-image.html`, and `buildShareImageTree` in `api/og.js` draws shared timelines the same way (change both together); bump the `?v=` cache-buster in `index.html`, `useDocumentMeta.js` and `api/og.js` (`FALLBACK_IMAGE`) when it changes.
 
 ### API endpoints
 - Each endpoint is decomposed into focused helpers (validate → build prompt → call API → normalize) with a thin handler. All rate-limit through `await limitRequest(key, opts)` from `rateLimit.js` (Redis-backed when configured, in-memory otherwise; limits evaluated before counters increment, so rejected requests don't consume budget).
