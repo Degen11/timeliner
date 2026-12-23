@@ -10,7 +10,7 @@ import { haptic } from '@/utils/haptics'
 
 const TABS = [
   { key: 'all', label: 'All' },
-  { key: 'unlinked', label: 'Unlinked' },
+  { key: 'unlinked', label: 'Not linked' },
   { key: 'linked', label: 'Linked' },
 ]
 
@@ -205,7 +205,7 @@ export default function PhotoLibrary({ open, onClose }) {
                 : <>
                     {allPhotos.length ? `${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''}` : 'No photos yet'}
                     {unlinked.length > 0 && (
-                      <span className="text-amber-500"> · {unlinked.length} unlinked</span>
+                      <span> · {unlinked.length} not linked to an event</span>
                     )}
                   </>
               }
@@ -235,17 +235,15 @@ export default function PhotoLibrary({ open, onClose }) {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`px-3 py-2 text-sm font-medium rounded-t-lg transition-colors cursor-pointer ${
+                className={`-mb-px px-3 pb-2.5 pt-2 text-sm font-medium transition-colors cursor-pointer ${
                   activeTab === tab.key
-                    ? 'text-secondary border-b-2 border-secondary bg-secondary/5'
-                    : 'text-gray-400 hover:text-gray-600 border-b-2 border-transparent'
+                    ? 'text-text-strong border-b-2 border-text-strong'
+                    : 'text-text-default hover:text-text-strong border-b-2 border-transparent'
                 }`}
               >
                 {tab.label}
                 <span
-                  className={`ml-1.5 text-xs ${
-                    activeTab === tab.key ? 'text-secondary/70' : 'text-gray-300'
-                  }`}
+                  className="ml-1.5 text-xs tabular-nums text-text-muted"
                 >
                   {tabCounts[tab.key]}
                 </span>
@@ -254,17 +252,17 @@ export default function PhotoLibrary({ open, onClose }) {
           </div>
 
           {allPhotos.length > 0 && (
-            <div className="relative mb-1">
+            <div className="relative mb-2.5">
               <Search
                 size={14}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search photos…"
-                className="w-48 rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-base sm:text-sm text-gray-700 placeholder:text-gray-400 focus:border-secondary focus:ring-2 focus:ring-secondary/10 focus:outline-none transition-all"
+                className="w-48 rounded-[9px] border border-transparent bg-soft-accent dark:bg-surface-raised py-1.5 pl-8 pr-3 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:border-secondary focus:ring-2 focus:ring-secondary/10 focus:outline-none transition-all"
               />
               {searchQuery && (
                 <button
@@ -324,7 +322,7 @@ export default function PhotoLibrary({ open, onClose }) {
           </div>
         ) : (
           /* ─── Photo grid ─── */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {displayPhotos.map((photo) => {
               const evts = getAttachedEvents(photo.name)
               const isLinked = evts.length > 0
@@ -335,7 +333,7 @@ export default function PhotoLibrary({ open, onClose }) {
                       return date ? `${e.title} · ${date}` : e.title
                     })
                     .join(', ')
-                : 'Unlinked'
+                : 'Not linked yet'
 
               return (
                 <PhotoTile
@@ -343,6 +341,7 @@ export default function PhotoLibrary({ open, onClose }) {
                   photo={photo}
                   isLinked={isLinked}
                   linkedLabel={linkedLabel}
+                  linkedTitles={evts.map((e) => e.title).join(', ')}
                   isDragTarget={overName === photo.name && dragName !== photo.name}
                   isDragging={dragName === photo.name}
                   onDragStart={(e) => handlePhotoDragStart(e, photo.name)}
@@ -396,6 +395,7 @@ function PhotoTile({
   photo,
   isLinked,
   linkedLabel,
+  linkedTitles,
   isDragTarget,
   isDragging,
   onDragStart,
@@ -439,17 +439,16 @@ function PhotoTile({
       </button>
 
       {/* Info bar */}
-      <div className="px-2.5 py-2">
-        <p className="text-xs text-gray-700 font-medium truncate" title={photo.name}>
+      <div className="px-3 py-2.5">
+        <p className="text-[13px] text-text-strong font-medium truncate" title={photo.name}>
           {photo.name}
         </p>
         <p
-          className={`text-[11px] truncate mt-0.5 ${
-            isLinked ? 'text-secondary' : 'text-gray-400 italic'
-          }`}
+          className={`mt-0.5 flex items-center gap-1.5 text-xs ${isLinked ? 'text-text-default' : 'text-text-muted'}`}
           title={linkedLabel}
         >
-          {linkedLabel}
+          {isLinked && <Link2 size={12} className="shrink-0 text-text-muted" aria-hidden="true" />}
+          <span className="truncate">{linkedTitles || linkedLabel}</span>
         </p>
       </div>
 

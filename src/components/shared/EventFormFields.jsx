@@ -365,7 +365,7 @@ export default function EventFormFields({
             value={form.location}
             onChange={(loc) => setForm((prev) => ({ ...prev, location: loc }))}
             placeholder="City, country or place"
-            className="h-11 sm:h-10 rounded-[10px] bg-surface"
+            className="h-11 sm:h-10 rounded-[10px]!"
           />
         </div>
       </div>

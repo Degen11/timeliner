@@ -20,7 +20,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import { searchTimeline } from '@/store/selectors'
 import { VIEWS, PALETTE_GROUP_MAX, getEventColor } from '@/utils/constants'
-import { formatEventDateShort, getISOYear } from '@/utils/dateUtils'
+import { formatEventDateWithYear, getISOYear } from '@/utils/dateUtils'
 import { pluralize } from '@/utils/ui'
 
 const RECENT_SHOWN = 3
@@ -129,7 +129,7 @@ export default function CommandPalette({
       kind: 'event',
       event: e,
       label: e.title,
-      sub: formatEventDateShort(e),
+      sub: formatEventDateWithYear(e),
       run: () => store.openEventDetail(e),
       ...extra,
     })

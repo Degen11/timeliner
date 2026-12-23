@@ -11,23 +11,23 @@ export default function EmptyState({ icon: Icon, title, description, children, h
     <div className="flex flex-col items-center justify-center py-12 text-center">
       {Icon && (
         <motion.div
-          className="mb-5 rounded-xl bg-gray-100 dark:bg-white/5 p-4"
+          className="mb-4 flex size-11 items-center justify-center rounded-[10px] bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300"
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.4, ease: EASE_OUT }}
         >
-          <Icon size={32} className="text-gray-400 dark:text-gray-500" />
+          <Icon size={20} aria-hidden="true" />
         </motion.div>
       )}
       <motion.h3
-        className="font-display text-base font-semibold text-gray-900 dark:text-gray-100 mb-1"
+        className="mb-1.5 font-serif text-2xl font-semibold text-text-strong text-balance"
         {...staggerItem(0.08)}
       >
         {title}
       </motion.h3>
       {description && (
         <motion.p
-          className="text-sm text-gray-500 dark:text-gray-400 max-w-md leading-relaxed"
+          className="max-w-sm text-sm leading-relaxed text-text-default text-pretty"
           {...staggerItem(0.14)}
         >
           {description}

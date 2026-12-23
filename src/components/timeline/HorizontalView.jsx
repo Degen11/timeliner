@@ -16,11 +16,13 @@ import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
 
 const YEAR_WIDTH = 200
 const MIN_YEAR_WIDTH = 44
-const AXIS_Y = 260
+const MIN_AXIS_Y = 260
+const TOP_PADDING = 24 // clear space above the highest label card
 const DOT_RADIUS = 5
 const PHOTO_DOT_R = 14
 const LABEL_HEIGHT = 28
 const LABEL_WIDTH = 160
+const LABEL_CHARS = 20 // what fits LABEL_WIDTH at 12px
 const PADDING = 60
 const ROW_SPACING = 36
 const RANGE_BAR_HEIGHT = 8
@@ -185,35 +187,36 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
     return { laneMap, count: lanes.length }
   })()
 
+  // Give each event a row on its side of the axis; sides alternate
+  const { rows, rowsAbove } = (() => {
+    const aboveRows = []
+    const belowRows = []
+    const rows = sorted.map((event, i) => {
+      const x = getX(event)
+      const lanes = i % 2 === 0 ? aboveRows : belowRows
+      let row = lanes.findIndex((end) => x - 8 > end)
+      if (row === -1) row = lanes.push(0) - 1
+      lanes[row] = x + LABEL_WIDTH + 8
+      return row
+    })
+    return { rows, rowsAbove: aboveRows.length }
+  })()
+
+  // Drop the axis when the rows above it need more room than the default
+  const AXIS_Y = Math.max(MIN_AXIS_Y, rowsAbove * (LABEL_HEIGHT + ROW_SPACING) + TOP_PADDING)
+
   // Vertical zone sizes derived from range lane count
   const rangeZoneHeight = rangeLanes.count * (RANGE_BAR_HEIGHT + RANGE_BAR_GAP)
   const belowAxisExtra = rangeZoneHeight > 0 ? rangeZoneHeight + 24 : 0
   const yearLabelY = AXIS_Y + DOT_RADIUS + 8 + rangeZoneHeight + 14
   const tickBottom = AXIS_Y + DOT_RADIUS + 4 + rangeZoneHeight + 4
 
-  // Assign events to lanes alternating above/below the axis
-  const eventPositions = (() => {
-    const aboveLanes = []
-    const belowLanes = []
-
-    return sorted.map((event, i) => {
-      const x = getX(event)
-      const isAbove = i % 2 === 0
-      const lanes = isAbove ? aboveLanes : belowLanes
-
-      let lane = 0
-      for (lane = 0; lane < lanes.length; lane++) {
-        if (x - 8 > lanes[lane]) break
-      }
-      if (lane === lanes.length) lanes.push(0)
-      lanes[lane] = x + LABEL_WIDTH + 8
-
-      const distance = (lane + 1) * (LABEL_HEIGHT + ROW_SPACING)
-      const labelY = isAbove ? AXIS_Y - distance : AXIS_Y + belowAxisExtra + distance - LABEL_HEIGHT
-
-      return { event, x, endX: getEndX(event), labelY, isAbove, color: getEventColor(event) }
-    })
-  })()
+  const eventPositions = sorted.map((event, i) => {
+    const isAbove = i % 2 === 0
+    const distance = (rows[i] + 1) * (LABEL_HEIGHT + ROW_SPACING)
+    const labelY = isAbove ? AXIS_Y - distance : AXIS_Y + belowAxisExtra + distance - LABEL_HEIGHT
+    return { event, x: getX(event), endX: getEndX(event), labelY, isAbove, color: getEventColor(event) }
+  })
 
   // Compute SVG height
   const svgHeight = (() => {
@@ -365,10 +368,30 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
             })}
           </defs>
 
-          {/* Events */}
-          {eventPositions.map(({ event, x, labelY, isAbove, color }, i) => {
+          {/* Connectors sit under every card, so none of them runs through a title */}
+          {eventPositions.map(({ event, x, labelY, isAbove, color }) => {
             const isSelected = selectedId === event.id
-            const connectorEndY = isAbove ? labelY + LABEL_HEIGHT : labelY
+            const dragOffset = redate.offsetFor(event.id)
+            return (
+              <line
+                key={`connector-${event.id}`}
+                x1={x}
+                y1={AXIS_Y}
+                x2={x}
+                y2={isAbove ? labelY + LABEL_HEIGHT : labelY}
+                stroke={isSelected ? color.dot : color.stroke}
+                strokeWidth={isSelected ? 2 : 1}
+                strokeDasharray={isSelected ? undefined : '3 3'}
+                transform={dragOffset ? `translate(${dragOffset} 0)` : undefined}
+                opacity={redate.draggingId && redate.draggingId !== event.id ? 0.45 : undefined}
+                className="pointer-events-none"
+              />
+            )
+          })}
+
+          {/* Events */}
+          {eventPositions.map(({ event, x, labelY, color }, i) => {
+            const isSelected = selectedId === event.id
             const dotColor = color.dot
             const dotRadius = isSelected ? DOT_RADIUS + 3 : DOT_RADIUS
             const photoUrl = eventPhotoUrls.get(event.id)
@@ -386,17 +409,6 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                 opacity={redate.draggingId && !isRedating ? 0.45 : undefined}
                 className={isRedating ? 'cursor-grabbing' : editable && event.dateStart ? 'cursor-ew-resize' : 'cursor-pointer'}
               >
-                {/* Connector line */}
-                <line
-                  x1={x}
-                  y1={AXIS_Y}
-                  x2={x}
-                  y2={connectorEndY}
-                  stroke={isSelected ? dotColor : color.stroke}
-                  strokeWidth={isSelected ? 2 : 1}
-                  strokeDasharray={isSelected ? undefined : '3 3'}
-                />
-
                 {photoUrl ? (
                   <>
                     {isSelected && (
@@ -458,8 +470,7 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                   rx={6}
                   fill={isSelected ? color.light : 'var(--color-surface)'}
                   stroke={isSelected ? dotColor : color.stroke}
-                  strokeWidth={isSelected ? 1.5 : 0.5}
-                  opacity={isSelected ? 1 : 0.9}
+                  strokeWidth={isSelected ? 1.5 : 1}
                 />
 
                 {/* Color accent bar */}
@@ -479,8 +490,8 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                   className="text-xs font-medium pointer-events-none"
                   fill={isSelected ? dotColor : 'var(--color-gray-700)'}
                 >
-                  {event.title.length > 20 && <title>{event.title}</title>}
-                  {event.title.length > 20 ? event.title.slice(0, 20) + '\u2026' : event.title}
+                  {event.title.length > LABEL_CHARS && <title>{event.title}</title>}
+                  {event.title.length > LABEL_CHARS ? event.title.slice(0, LABEL_CHARS).trimEnd() + '\u2026' : event.title}
                 </text>
               </g>
             )

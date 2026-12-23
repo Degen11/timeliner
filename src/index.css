@@ -363,16 +363,6 @@ body {
 .edit-modal-divide > * + * {
   border-color: var(--color-gray-200);
 }
-.edit-field-input {
-  background-color: var(--color-surface);
-}
-.dark .edit-field-input {
-  background-color: var(--color-canvas);
-  border-color: var(--color-gray-200);
-}
-.dark .edit-field-input:focus {
-  border-color: var(--color-secondary);
-}
 
 /* Pill container backgrounds — subtle in dark mode */
 .dark .bg-gray-100\/80 {

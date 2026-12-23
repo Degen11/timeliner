@@ -11,6 +11,7 @@ import {
   groupByYear,
   getDateRangeDuration,
   formatEventDateShort,
+  formatEventDateWithYear,
   getRelativeDate,
   expandISOToStart,
   expandISOToEnd,
@@ -300,6 +301,21 @@ describe('getDateRangeDuration', () => {
 
   it('returns singular forms correctly', () => {
     expect(getDateRangeDuration('2024-01-01', '2024-01-02')).toBe('1 day')
+  })
+})
+
+describe('formatEventDateWithYear', () => {
+  it('always includes the year', () => {
+    expect(formatEventDateWithYear({ dateStart: '1898-12-26', datePrecision: 'day' })).toBe('Dec 26, 1898')
+    expect(formatEventDateWithYear({ dateStart: '1898-07', datePrecision: 'month' })).toBe('July 1898')
+    expect(formatEventDateWithYear({ dateStart: '1894', datePrecision: 'year' })).toBe('1894')
+    expect(formatEventDateWithYear({ dateStart: '1930', datePrecision: 'decade' })).toBe('1930s')
+    expect(formatEventDateWithYear({ dateStart: '1950', datePrecision: 'approximate' })).toBe('c.\u00A01950')
+  })
+
+  it('falls back to the source text, then a dash', () => {
+    expect(formatEventDateWithYear({ dateRaw: 'long ago' })).toBe('long ago')
+    expect(formatEventDateWithYear({})).toBe('\u2014')
   })
 })
 
