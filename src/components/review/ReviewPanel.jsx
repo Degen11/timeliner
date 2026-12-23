@@ -109,10 +109,10 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
       <div className="flex-1 space-y-4 overflow-y-auto px-5 sm:px-6 pb-5 app-scroll">
         <h3 className="font-serif text-2xl font-semibold leading-tight text-text-strong">{event.title}</h3>
 
-        <figure className="m-0 space-y-1.5 rounded-xl bg-flag-light px-4 py-3.5">
+        <figure className="space-y-1.5 rounded-xl bg-flag-light px-4 py-3.5">
           {quote ? (
             <>
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              <span className="block text-xs font-semibold text-rose-700 dark:text-rose-300">
                 Your text says
               </span>
               <blockquote className="m-0 font-serif text-lg italic leading-snug text-rose-900 dark:text-rose-100">
@@ -127,12 +127,12 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
           )}
           <figcaption className="text-xs leading-relaxed text-rose-800 dark:text-rose-200">
             {event.flagReason || 'The date may be ambiguous.'}
-            {context && <span className="block text-rose-800/80 dark:text-rose-200/80">{context}</span>}
+            {context && <span className="mt-0.5 block">{context}</span>}
           </figcaption>
         </figure>
 
         <fieldset className="space-y-1.5">
-          <legend className="mb-2 text-xs font-semibold text-text-default">Which date is right?</legend>
+          <legend className="mb-2 text-sm font-semibold text-text-strong">Which date is right?</legend>
           {choices.map((choice, i) => (
             <label key={choice.key} className={choiceCls(picked === choice.key)}>
               <input

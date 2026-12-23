@@ -448,7 +448,7 @@ export function getDateChoices(dateStart, datePrecision) {
       { key: 'year', dateStart: dateStart.slice(0, 4), datePrecision: 'year' },
     ],
     month: [{ key: 'year', dateStart: dateStart.slice(0, 4), datePrecision: 'year' }],
-    year: [{ key: 'decade', dateStart: dateStart.slice(0, 4), datePrecision: 'decade' }],
+    year: [{ key: 'decade', dateStart: `${dateStart.slice(0, 3)}0`, datePrecision: 'decade' }],
   }[p] || []
   return [keep, ...coarser.map((c) => ({ ...c, hint: COARSER_HINTS[c.key] }))]
 }

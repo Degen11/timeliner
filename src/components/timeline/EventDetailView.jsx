@@ -40,15 +40,15 @@ function NeighborCard({ event, direction, from, onOpen }) {
       type="button"
       onClick={() => onOpen(event)}
       aria-label={`${isBefore ? 'Previous' : 'Next'} event: ${event.title}`}
-      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-gray-200 bg-surface-raised px-3.5 py-3 text-left transition-colors duration-150 hover:border-gray-300 hover:bg-soft-accent cursor-pointer"
+      className={`flex min-w-0 flex-col gap-1 rounded-xl border border-gray-200 bg-surface-raised px-3.5 py-3 ${isBefore ? 'items-start text-left' : 'items-end text-right'} transition-colors duration-150 hover:border-gray-300 hover:bg-soft-accent cursor-pointer`}
     >
-      <span className={`flex items-center gap-1.5 text-xs text-text-default ${isBefore ? '' : 'justify-end'}`}>
+      <span className="flex items-center gap-1.5 text-xs text-text-muted">
         {isBefore && <ArrowLeft size={12} aria-hidden="true" />}
         {gap ? (gap.startsWith('same') ? gap : `${gap} ${isBefore ? 'earlier' : 'later'}`) : isBefore ? 'Before' : 'After'}
         {!isBefore && <ArrowRight size={12} aria-hidden="true" />}
       </span>
-      <span className="truncate font-serif text-[13px] text-text-default">{formatEventDate(event)}</span>
-      <span className="truncate text-sm font-semibold text-text-strong">{event.title}</span>
+      <span className="line-clamp-2 text-sm font-semibold leading-snug text-text-strong">{event.title}</span>
+      <span className="font-serif text-[13px] text-text-default">{formatEventDate(event)}</span>
     </button>
   )
 }
@@ -180,9 +180,9 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: getEventColor(event).dot }} aria-hidden="true" />
                 <span className="font-serif text-[17px] text-text-default tabular-nums">{formatEventDate(event)}</span>
-                {(precisionNote || relative) && (
+                {(precisionNote || duration || relative) && (
                   <span className="text-xs text-text-muted">
-                    {[precisionNote, relative].filter(Boolean).join(' · ')}
+                    {[duration, precisionNote, relative].filter(Boolean).join(' · ')}
                   </span>
                 )}
               </p>
@@ -208,15 +208,6 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
             )}
 
             {event.description && <p className="text-base leading-relaxed text-text-strong/90">{event.description}</p>}
-
-            {duration && (
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
-                  <div className="h-full rounded-full" style={{ backgroundColor: getEventColor(event).dot, opacity: 0.5 }} />
-                </div>
-                <span className="whitespace-nowrap text-xs font-medium text-text-default">{duration}</span>
-              </div>
-            )}
 
             {(event.location || event.people?.length > 0 || event.tags?.length > 0) && (
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-sm">
@@ -265,11 +256,11 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                       {event.tags.map((tag) => {
                         const content = (
                           <>
-                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: getTagPalette(tag).activeBg }} aria-hidden="true" />
+                            <span className="size-2 rounded-[2px]" style={{ backgroundColor: getTagPalette(tag).activeBg }} aria-hidden="true" />
                             {tag}
                           </>
                         )
-                        const cls = 'inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-2.5 text-[13px] text-text-default'
+                        const cls = 'inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-2.5 text-[13px] capitalize text-text-default'
                         return inApp ? (
                           <button key={tag} type="button" onClick={() => filterBy('tags', tag)} aria-label={`Filter timeline by ${tag}`} className={`${cls} hover:bg-surface-raised cursor-pointer`}>
                             {content}
