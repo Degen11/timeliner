@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ExternalLink, List, GripHorizontal, LayoutGrid, MapPin, GitBranch, Clock, Copy, Sun, Moon } from 'lucide-react'
+import { ExternalLink, Link2Off, List, GripHorizontal, LayoutGrid, MapPin, GitBranch, Clock, Copy, Sun, Moon } from 'lucide-react'
 import LZString from 'lz-string'
 import { VIEWS, applyDarkMode } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
@@ -8,6 +8,7 @@ import useDocumentMeta from '@/hooks/useDocumentMeta'
 import TimelineViewRenderer from '@/components/timeline/TimelineViewRenderer'
 import EventDetailView from '@/components/timeline/EventDetailView'
 import EmptyState from './EmptyState'
+import { Button } from '@/components/ui/Button'
 import { parseLooseEvents } from '@/schemas/event'
 
 const VIEW_OPTIONS = [
@@ -111,22 +112,16 @@ export default function SharedViewPage() {
 
   if (error) {
     const errorMessages = {
-      expired: { title: 'Share link expired', description: 'This shared timeline link has expired and is no longer available.' },
-      'not-found': { title: 'Timeline not found', description: 'This shared timeline could not be found. It may have been deleted.' },
-      invalid: { title: 'Invalid or missing timeline', description: "This link doesn't contain valid timeline data." },
+      expired: { title: 'This link has expired', description: 'Shared timelines are only kept for a set time. Ask the person who sent it to share it again.' },
+      'not-found': { title: 'We can\u2019t find this timeline', description: 'It may have been deleted. Ask the person who sent the link to share it again.' },
+      invalid: { title: 'This link doesn\u2019t work', description: 'Part of it may be missing. Check you copied the whole link, or ask the person who sent it for a new one.' },
     }
     const { title, description } = errorMessages[error] || errorMessages.invalid
     return (
-      <EmptyState
-        title={title}
-        description={description}
-      >
-        <Link
-          to="/"
-          className="text-sm text-secondary hover:underline inline-flex items-center gap-1"
-        >
-          Create your own timeline <ExternalLink size={12} />
-        </Link>
+      <EmptyState icon={Link2Off} title={title} description={description}>
+        <Button asChild>
+          <Link to="/">Start your own timeline</Link>
+        </Button>
       </EmptyState>
     )
   }

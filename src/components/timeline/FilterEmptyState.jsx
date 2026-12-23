@@ -1,6 +1,4 @@
-import { X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Tooltip } from '@/components/ui/Tooltip'
 import { buildYearHistogram, getBiggestBlocker, getFilterRelaxations, getYearSpan } from '@/store/selectors'
 import { getISOYear } from '@/utils/dateUtils'
 import { YEAR_HISTOGRAM_MAX_BINS, FILTER_EMPTY_REVEAL_MAX } from '@/utils/constants'
@@ -93,7 +91,7 @@ export default function FilterEmptyState({ events, filters, setFilters, clearFil
 
   const title =
     filterCount > 1
-      ? `Nothing fits all ${filterCount === 2 ? 'both' : filterCount} filters`
+      ? `Nothing fits ${filterCount === 2 ? 'both' : `all ${filterCount}`} filters`
       : 'Nothing matches this filter'
   const summary = span
     ? `Your ${plural(events.length)} run from ${span.min} to ${span.max}.`
@@ -128,7 +126,7 @@ export default function FilterEmptyState({ events, filters, setFilters, clearFil
               className={`flex items-center gap-4 border-t border-gray-100 py-3 pl-4 pr-3 first:border-t-0 ${isBlocker ? 'bg-highlight/[0.06]' : ''}`}
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className={`text-[11px] font-semibold uppercase tracking-wider ${isBlocker ? 'text-orange-700 dark:text-orange-400' : 'text-text-muted'}`}>
+                <span className={`text-xs ${isBlocker ? 'font-medium text-orange-700 dark:text-orange-400' : 'text-text-muted'}`}>
                   {KIND_LABEL[r.kind]}
                   {isBlocker && filterCount > 1 && ' · the blocker'}
                 </span>
@@ -144,19 +142,16 @@ export default function FilterEmptyState({ events, filters, setFilters, clearFil
                   Remove · {plural(r.count)}
                 </Button>
               ) : (
-                <span className="flex shrink-0 items-center gap-1 text-[13px] text-text-muted">
-                  <span className="hidden sm:inline">Removing still shows 0</span>
-                  <span className="sm:hidden">Still 0</span>
-                  <Tooltip label="Remove anyway">
-                    <button
-                      type="button"
-                      onClick={() => setFilters(r.without)}
-                      className="touch-target rounded-md p-1.5 text-text-muted hover:bg-soft-accent hover:text-text-strong transition-colors duration-150 cursor-pointer"
-                      aria-label={`Remove ${KIND_LABEL[r.kind].toLowerCase()} filter ${describeValue(r)}`}
-                    >
-                      <X size={14} />
-                    </button>
-                  </Tooltip>
+                <span className="flex shrink-0 items-center gap-3 text-[13px] text-text-muted">
+                  {blocker && <span className="hidden sm:inline">Still nothing</span>}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setFilters(r.without)}
+                    aria-label={`Remove ${KIND_LABEL[r.kind].toLowerCase()} filter ${describeValue(r)}, still shows no events`}
+                  >
+                    Remove
+                  </Button>
                 </span>
               )}
             </li>
@@ -164,36 +159,36 @@ export default function FilterEmptyState({ events, filters, setFilters, clearFil
         })}
       </ul>
 
-      <p className="text-[13px] text-text-muted">
-        {reveal.length === 1 && (
-          <>
-            {reveal[0].title}
-            {getISOYear(reveal[0].dateStart, null) != null && ` is in ${getISOYear(reveal[0].dateStart, null)}`}.{' '}
-            <button type="button" onClick={() => showEvent(reveal[0])} className="font-medium text-text-strong underline decoration-gray-300 underline-offset-[3px] hover:decoration-text-strong cursor-pointer">
-              Show it
-            </button>
-            {' or '}
-          </>
-        )}
-        {reveal.length > 1 && (
-          <>
-            {'Close by: '}
-            {reveal.map((e, i) => (
-              <span key={e.id}>
-                <button type="button" onClick={() => showEvent(e)} className="font-medium text-text-strong underline decoration-gray-300 underline-offset-[3px] hover:decoration-text-strong cursor-pointer">
-                  {e.title}
-                </button>
-                {i < reveal.length - 1 ? ', ' : '. '}
-              </span>
-            ))}
-            {'Or '}
-          </>
-        )}
-        <button type="button" onClick={() => clearFilters()} className="font-medium text-text-strong underline decoration-gray-300 underline-offset-[3px] hover:decoration-text-strong cursor-pointer">
-          {reveal.length > 0 ? 'clear all filters' : 'Clear all filters'}
-        </button>
-        .
-      </p>
+      {reveal.length > 0 && (
+        <p className="text-[13px] text-text-muted">
+          {reveal.length === 1 && (
+            <>
+              {reveal[0].title}
+              {getISOYear(reveal[0].dateStart, null) != null && ` is in ${getISOYear(reveal[0].dateStart, null)}`}.{' '}
+              <button type="button" onClick={() => showEvent(reveal[0])} className="font-medium text-text-strong underline decoration-gray-300 underline-offset-[3px] hover:decoration-text-strong cursor-pointer">
+                Show it
+              </button>
+            </>
+          )}
+          {reveal.length > 1 && (
+            <>
+              {'Close by: '}
+              {reveal.map((e, i) => (
+                <span key={e.id}>
+                  <button type="button" onClick={() => showEvent(e)} className="font-medium text-text-strong underline decoration-gray-300 underline-offset-[3px] hover:decoration-text-strong cursor-pointer">
+                    {e.title}
+                  </button>
+                  {i < reveal.length - 1 ? ', ' : '. '}
+                </span>
+              ))}
+            </>
+          )}
+        </p>
+      )}
+
+      <Button variant={blocker ? 'secondary' : 'primary'} onClick={() => clearFilters()} className="self-start">
+        Clear all filters
+      </Button>
     </section>
   )
 }

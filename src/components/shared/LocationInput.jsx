@@ -192,21 +192,19 @@ export default function LocationInput({
           ? 'border-sidebar-input-border text-sidebar-text placeholder-sidebar-muted focus:border-secondary'
           : 'border-gray-200 text-gray-700 placeholder-gray-400 focus:border-secondary'
       } ${className}`
-    : `w-full rounded-lg px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-secondary/20 edit-field-input ${
+    : `w-full rounded-lg px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-secondary/20 ${
         dark
           ? 'border-sidebar-input-border bg-sidebar-input text-sidebar-text placeholder-sidebar-muted focus:border-secondary'
-          : 'text-text-default focus:border-secondary'
+          : 'border border-gray-200 bg-surface text-text-strong placeholder:text-text-muted transition-colors focus:border-secondary'
       } ${className}`
-
-  const locationBorderStyle = dark ? {} : { border: '1px solid var(--color-gray-400)' }
 
   return (
     <div ref={containerRef} className="relative">
       <div className="relative">
         <MapPin
           size={compact ? 12 : 14}
-          className={`absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none ${
-            dark ? 'text-sidebar-muted' : 'text-gray-400'
+          className={`absolute top-1/2 -translate-y-1/2 pointer-events-none ${compact ? 'left-2' : 'left-3'} ${
+            dark ? 'text-sidebar-muted' : 'text-text-muted'
           }`}
         />
         <input
@@ -220,7 +218,7 @@ export default function LocationInput({
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           placeholder={placeholder}
           className={inputCls}
-          style={{ paddingLeft: compact ? '1.5rem' : '2rem', ...(!dark && !compact ? locationBorderStyle : {}) }}
+          style={{ paddingLeft: compact ? '1.5rem' : '2.125rem', paddingRight: '2rem' }}
           autoComplete="off"
         />
         {loading && (
@@ -236,8 +234,9 @@ export default function LocationInput({
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleClear}
-            className={`absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 cursor-pointer transition-colors ${
-              dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-gray-400 hover:text-gray-600'
+            aria-label="Clear place"
+            className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded cursor-pointer transition-colors ${
+              dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-text-muted hover:bg-gray-200 hover:text-text-strong'
             }`}
           >
             <X size={compact ? 10 : 12} />

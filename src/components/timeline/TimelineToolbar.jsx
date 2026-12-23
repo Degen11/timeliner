@@ -237,10 +237,12 @@ function ViewSelector({ variant = 'segment' }) {
     }
   }
 
+  const isPhone = variant === 'icon'
+
   const renderColumn = (group) => (
-    <div className="flex flex-col">
+    <div className={isPhone ? 'grid grid-cols-2 gap-x-1' : 'flex flex-col'}>
       {group.section && (
-        <span className="px-2.5 pt-1.5 pb-1 text-xs font-bold text-text-strong tracking-wide">
+        <span className="col-span-2 px-2.5 pt-1.5 pb-1 text-xs font-semibold text-text-muted">
           {group.section}
         </span>
       )}
@@ -251,7 +253,7 @@ function ViewSelector({ variant = 'segment' }) {
           <button
             key={thumbKey}
             onClick={() => selectItem(item)}
-            className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm cursor-pointer transition-colors duration-150 text-left ${
+            className={`flex items-center gap-2 rounded-lg px-2.5 text-sm cursor-pointer ${isPhone ? 'h-11' : 'py-1.5'} transition-colors duration-150 text-left ${
               active
                 ? 'bg-surface-raised text-text-strong font-medium'
                 : 'text-text-default hover:bg-surface-raised hover:text-text-strong'
@@ -261,8 +263,8 @@ function ViewSelector({ variant = 'segment' }) {
               {VIEW_THUMBS[thumbKey]}
             </span>
             <span className="flex-1 whitespace-nowrap">{item.label}</span>
-            {item.shortcut && !active && (
-              <kbd className="text-[10px] font-mono text-text-muted/60 ml-1">{item.shortcut}</kbd>
+            {item.shortcut && !active && !isPhone && (
+              <kbd className="ml-1 font-sans text-[11px] text-text-muted">{item.shortcut}</kbd>
             )}
             {active && <Check size={14} className="shrink-0 text-text-muted" />}
           </button>
@@ -291,10 +293,10 @@ function ViewSelector({ variant = 'segment' }) {
           )}
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent align={variant === 'icon' ? 'end' : 'start'} className="p-2 w-auto max-w-[calc(100vw-1.5rem)]">
-        <div className="grid grid-cols-3 gap-px divide-x divide-gray-200">
+      <DropdownMenuContent align={variant === 'icon' ? 'end' : 'start'} className={isPhone ? 'w-[calc(100vw-1.5rem)] max-w-sm p-2' : 'p-2 w-auto max-w-[calc(100vw-1.5rem)]'}>
+        <div className={isPhone ? 'flex flex-col gap-2 divide-y divide-gray-200' : 'grid grid-cols-3 gap-px divide-x divide-gray-200'}>
           {VIEW_MENU.map((group, gi) => (
-            <div key={gi} className={gi > 0 ? 'pl-2' : ''}>
+            <div key={gi} className={gi > 0 ? (isPhone ? 'pt-1' : 'pl-2') : ''}>
               {renderColumn(group)}
             </div>
           ))}

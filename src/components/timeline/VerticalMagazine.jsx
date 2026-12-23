@@ -1,15 +1,40 @@
-import { MapPin } from 'lucide-react'
-import Badge from '@/components/shared/Badge'
+import { MapPin, User } from 'lucide-react'
 import PhotoStrip from '@/components/shared/PhotoStrip'
 import useEventCard from '@/hooks/useEventCard'
 import renderLightbox from '@/hooks/useLightbox'
 import useScrollReveal from '@/hooks/useScrollReveal'
 import { getEventsByYear, getEventsByMonth } from '@/store/selectors'
 import { formatEventDate } from '@/utils/dateUtils'
-import { CARD_STYLE } from '@/utils/constants'
+import { CARD_STYLE, getTagPalette } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
 
 const stickyBgStyle = { backgroundColor: 'var(--color-canvas)' }
+
+const DATE_CLASS = 'mb-1 block font-serif text-[13px] tabular-nums text-text-default'
+
+function MetaLine({ icon: Icon, children }) {
+  return (
+    <div className="mt-2 flex items-center gap-2 text-[13px] text-secondary">
+      <Icon size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
+      <span className="truncate">{children}</span>
+    </div>
+  )
+}
+
+function TagSwatches({ tags }) {
+  if (!tags?.length) return null
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      {tags.map((tag) => (
+        <span key={tag} className="inline-flex items-center gap-1.5 text-xs capitalize text-text-default">
+          <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: getTagPalette(tag).activeBg }} aria-hidden="true" />
+          {tag}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 // Featured card — large, photo-dominant, spans wider
 function FeaturedCard({ event, editable, onEdit, index }) {
   const {
@@ -22,7 +47,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
     <div
       ref={ref}
       data-vt-id={event.id}
-      className={`col-span-2 group scroll-reveal-card ${revealed ? 'revealed' : ''}`}
+      className={`sm:col-span-2 group scroll-reveal-card ${revealed ? 'revealed' : ''}`}
       style={{ transitionDelay: `${index * 50}ms` }}
     >
       <div
@@ -57,80 +82,38 @@ function FeaturedCard({ event, editable, onEdit, index }) {
               />
             </div>
             {/* Content */}
-            <div className="flex-1 p-6 flex flex-col justify-center">
-              <div className="flex items-center gap-2 mb-3">
-                <span
-                  className="text-[11px] font-bold uppercase tracking-widest"
-                  style={{ color: accentColor }}
-                >
-                  {formatEventDate(event)}
-                </span>
-                {event.location && (
-                  <>
-                    <span className="text-gray-300 dark:text-gray-500">|</span>
-                    <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-400">
-                      <MapPin size={10} />
-                      {event.location}
-                    </span>
-                  </>
-                )}
-              </div>
-              <h3 className="text-xl font-display font-bold text-gray-900 dark:text-white mb-2 leading-tight">
-                {event.title}
-              </h3>
+            <div className="flex min-w-0 flex-1 flex-col justify-center p-6">
+              <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+              <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
               {event.description && (
-                <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-4 line-clamp-4">
+                <p className="text-sm leading-relaxed text-text-default line-clamp-4">
                   {event.description}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-1.5 mt-auto">
-                {event.people?.map((person) => (
-                  <Badge key={person} variant="accent">
-                    {person}
-                  </Badge>
-                ))}
-                {event.tags?.map((tag) => (
-                  <Badge key={tag} variant={tag}>
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
+              {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+              {event.people?.length > 0 && <MetaLine icon={User}>{event.people.join(', ')}</MetaLine>}
+              <TagSwatches tags={event.tags} />
             </div>
           </div>
         ) : (
-          <div className="p-8">
-            <div className="flex items-center gap-2 mb-3">
-              <div
-                className="w-1.5 h-8 rounded-full"
-                style={{ backgroundColor: accentColor }}
-              />
-              <span
-                className="text-[11px] font-bold uppercase tracking-widest"
-                style={{ color: accentColor }}
-              >
-                {formatEventDate(event)}
-              </span>
-            </div>
-            <h3 className="text-xl font-display font-bold text-gray-900 dark:text-white mb-2">{event.title}</h3>
+          <div className="p-6">
+            <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+            <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
             {event.description && (
-              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-4 line-clamp-3">
+              <p className="text-sm leading-relaxed text-text-default line-clamp-3">
                 {event.description}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {event.people?.map((person) => (
-                <Badge key={person} variant="accent">
-                  {person}
-                </Badge>
-              ))}
-              {event.tags?.map((tag) => (
-                <Badge key={tag} variant={tag}>
-                  {tag}
-                </Badge>
-              ))}
-            </div>
+            {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+            {event.people?.length > 0 && <MetaLine icon={User}>{event.people.join(', ')}</MetaLine>}
+            <TagSwatches tags={event.tags} />
           </div>
         )}
+        {/* Accent top bar */}
+        <div
+          className="absolute top-0 left-0 right-0 h-0.5"
+          style={{ backgroundColor: accentColor, opacity: 0.6 }}
+        />
       </div>
 
       {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
@@ -183,31 +166,15 @@ function StandardCard({ event, editable, onEdit, index }) {
           </div>
         )}
         <div className="p-4">
-          <span
-            className="text-[10px] font-bold uppercase tracking-widest block mb-1.5"
-            style={{ color: accentColor }}
-          >
-            {formatEventDate(event)}
-          </span>
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-1 leading-snug">{event.title}</h3>
+          <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+          <h3 className="mb-1 font-display text-[15px] font-bold leading-snug text-text-strong">{event.title}</h3>
           {event.description && (
-            <p className="text-xs text-gray-500 dark:text-gray-300 leading-relaxed mb-2 line-clamp-2">
+            <p className="text-[13px] leading-relaxed text-text-default line-clamp-2">
               {event.description}
             </p>
           )}
-          {event.location && (
-            <div className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-gray-400 mb-2">
-              <MapPin size={9} className="shrink-0" />
-              <span className="truncate">{event.location}</span>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-1">
-            {event.tags?.slice(0, 3).map((tag) => (
-              <Badge key={tag} variant={tag} small>
-                {tag}
-              </Badge>
-            ))}
-          </div>
+          {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+          <TagSwatches tags={event.tags?.slice(0, 3)} />
         </div>
         {/* Accent top bar */}
         <div
@@ -243,13 +210,12 @@ function VerticalMagazine({
             <div key={year} className="relative pb-6">
               {/* Year header — editorial style, sticky */}
               <div className="sticky top-14 z-10 -mx-4 px-4 py-1 mb-4 pointer-events-none" style={stickyBgStyle}>
-                <div className="pointer-events-auto inline-flex items-end gap-4">
-                  <h2 className="font-display text-4xl sm:text-5xl font-black text-text-strong leading-none tracking-tight select-none">
+                <div className="pointer-events-auto inline-flex items-end gap-3">
+                  <h2 className="font-serif text-4xl sm:text-[44px] font-semibold text-text-strong leading-none tabular-nums select-none">
                     {year}
                   </h2>
                   <div className="flex items-center gap-2 pb-1.5">
-                    <div className="w-8 h-0.5 bg-text-muted/40 rounded-full" />
-                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                    <span className="text-xs text-text-muted">
                       {yearEvents.length} event{yearEvents.length !== 1 ? 's' : ''}
                     </span>
                   </div>

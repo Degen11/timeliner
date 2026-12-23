@@ -30,7 +30,11 @@ export default function useKeyboardShortcutsTimeline({ onAddEvent, onTogglePrint
   }, { enableOnFormTags: false })
 
   // v5 matches on event.code, so '/' has to be spelled 'slash'
-  useHotkeys('shift+slash', () => onShowShortcuts?.(), { enableOnFormTags: false })
+  useHotkeys('shift+slash', (e) => {
+    // Without this the modal opens on keydown and its search field receives the '?'
+    e.preventDefault()
+    onShowShortcuts?.()
+  }, { enableOnFormTags: false })
 
   // Command palette opens even from inputs (standard Cmd+K behavior), but not
   // on top of another modal

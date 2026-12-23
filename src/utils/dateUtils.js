@@ -335,6 +335,18 @@ export function getDateParts(event) {
 }
 
 /**
+ * Short date that always names its year, for lists that span the whole
+ * timeline: "Dec 26, 1898", "July 1898", "1890s", "c. 1950".
+ */
+export function formatEventDateWithYear(event) {
+  const { main, sub, approximate } = getDateParts(event)
+  if (!main) return event.dateRaw || '\u2014'
+  if (approximate) return `c.\u00A0${main}`
+  if (!sub) return main
+  return /\d/.test(sub) ? `${sub}, ${main}` : `${sub} ${main}`
+}
+
+/**
  * Shift an ISO date string by a given amount and unit, preserving its original
  * precision (YYYY, YYYY-MM, or YYYY-MM-DD).
  *

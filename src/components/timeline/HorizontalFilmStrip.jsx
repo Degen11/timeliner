@@ -11,6 +11,7 @@ import {
   safeDateCompare,
   getISOYear,
   formatEventDate,
+  getDateParts,
 } from '@/utils/dateUtils'
 import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
 
@@ -53,7 +54,7 @@ function FilmCard({ event, x, rotation, editable, onEdit, onSelect, isSelected, 
               : 'shadow-lg hover:shadow-xl hover:-translate-y-1'
           }`}
           style={{
-            padding: '6px 6px 46px 6px',
+            padding: '6px 6px 62px 6px',
             ...(isSelected ? { '--tw-ring-color': color.dot, borderColor: color.dot } : {}),
           }}
         >
@@ -81,29 +82,21 @@ function FilmCard({ event, x, rotation, editable, onEdit, onSelect, isSelected, 
               className="w-full h-[140px] rounded-sm flex flex-col items-center justify-center gap-2 px-4"
               style={{ backgroundColor: `${color.light}` }}
             >
-              <h3
-                className="text-[11px] font-bold leading-tight text-center line-clamp-3"
-                style={{ color: color.dot }}
-                title={event.title}
-              >
-                {event.title}
-              </h3>
-              <div
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: color.dot, opacity: 0.5 }}
-              />
+              <span className="font-serif text-3xl font-semibold tabular-nums" style={{ color: color.dot }}>
+                {getDateParts(event).main ?? '\u2014'}
+              </span>
             </div>
           )}
 
           {/* Caption area (in the polaroid white space) */}
-          <div className="absolute bottom-0 left-0 right-0 px-2 pb-1.5 pt-0.5" style={{ minHeight: 32 }}>
+          <div className="absolute bottom-0 left-0 right-0 px-2.5 pt-2" style={{ height: 62 }}>
             <h3
-              className="text-[10px] font-bold text-gray-900 leading-tight line-clamp-2"
+              className="text-xs font-semibold text-gray-900 leading-[15px] line-clamp-2"
               title={event.title}
             >
               {event.title}
             </h3>
-            <span className="text-[8px] text-gray-400 font-medium uppercase tracking-wider block mt-0.5">
+            <span className="text-[11px] text-gray-600 block mt-0.5">
               {formatEventDate(event)}
             </span>
           </div>
