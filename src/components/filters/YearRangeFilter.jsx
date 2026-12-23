@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { buildYearHistogram } from '@/store/selectors'
-import { getISOYear } from '@/utils/dateUtils'
+import { expandISOToEnd, expandISOToStart, getISOYear, safeDateCompare } from '@/utils/dateUtils'
 import { YEAR_HISTOGRAM_MAX_BINS, YEAR_RANGE_COMMIT_MS, DECADE_SHORTCUTS_MIN, DECADE_SHORTCUTS_MAX } from '@/utils/constants'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/Popover'
 import DatePicker from '@/components/shared/DatePicker'
@@ -14,6 +14,15 @@ function toFilterDate(value, precision, key) {
   if (precision === 'year') return value.slice(0, 4)
   if (precision === 'month') return value.slice(0, 7)
   return value
+}
+
+// First and last day the events cover, so the pickers open near them
+function getEventBounds(events) {
+  const dated = events.filter((e) => e.dateStart)
+  return {
+    first: dated.map((e) => expandISOToStart(e.dateStart)).sort(safeDateCompare)[0],
+    last: dated.map((e) => expandISOToEnd(e.dateEnd || e.dateStart)).sort(safeDateCompare).at(-1),
+  }
 }
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
@@ -72,6 +81,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
   const from = draft?.from ?? committedFrom
   const to = draft?.to ?? committedTo
   const isActive = Boolean(dateFrom || dateTo)
+  const bounds = showExact ? getEventBounds(events) : null
 
   // Only the thumb that moved is written back, so an exact date set on the
   // other end isn't rounded down to its year.
@@ -238,14 +248,15 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
             <p className="text-[13px] font-semibold text-text-strong">Exact dates</p>
             <div className="mt-2.5 space-y-2">
               {[
-                ['From', 'dateFrom', dateFrom],
-                ['To', 'dateTo', dateTo],
-              ].map(([label, key, value]) => (
+                ['From', 'dateFrom', dateFrom, bounds?.first],
+                ['To', 'dateTo', dateTo, bounds?.last],
+              ].map(([label, key, value, openAt]) => (
                 <div key={key} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center">
                   <span className="text-[13px] text-text-default">{label}</span>
                   <DatePicker
                     value={value}
                     onChange={(v, p) => onChange(key, toFilterDate(v, p, key))}
+                    openAt={openAt}
                     precision="day"
                     placeholder="Any date"
                   />
