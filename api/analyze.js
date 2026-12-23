@@ -183,13 +183,13 @@ async function callClaude(apiKey, stripped) {
   if (!response.ok) {
     const errBody = await response.text()
     console.error('Anthropic API error:', response.status, errBody)
-    return { error: 'AI service error. Please try again.', status: 502 }
+    return { error: 'Timeliner couldn’t get an answer. Please try again.', status: 502 }
   }
 
   const result = await response.json()
   const content = result.content?.find?.((b) => b.type === 'text')?.text ?? result.content?.[0]?.text
   if (!content) {
-    return { error: 'No response from AI', status: 502 }
+    return { error: 'Timeliner got no answer back. Please try again.', status: 502 }
   }
 
   return { content, usage: result.usage }
@@ -238,7 +238,7 @@ export default async function handler(req, res) {
 
   if (!rl.allowed) {
     res.setHeader('Retry-After', rl.retryAfter)
-    return res.status(429).json({ error: `Rate limit exceeded. Try again in ${rl.retryAfter} seconds.` })
+    return res.status(429).json({ error: `That’s a lot in a short time. Try again in ${rl.retryAfter} seconds.` })
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY
@@ -257,7 +257,7 @@ export default async function handler(req, res) {
       parsed = extractJson(aiResult.content)
     } catch (_jsonErr) {
       console.error('Analyze JSON extraction failed:', _jsonErr.message)
-      return res.status(502).json({ error: 'The AI returned an unreadable response. Please try again.' })
+      return res.status(502).json({ error: 'The answer came back garbled. Please try again.' })
     }
 
     const insights = normalizeInsights(parsed)
@@ -272,6 +272,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ insights, usage: cacheInfo })
   } catch (err) {
     console.error('Analyze handler error:', err.message, err.stack)
-    return res.status(500).json({ error: 'Something went wrong on our end. Please try again shortly.' })
+    return res.status(500).json({ error: 'Something went wrong. Please try again shortly.' })
   }
 }

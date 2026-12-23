@@ -306,7 +306,7 @@ export default function EventFormFields({
           aria-required="true"
           aria-invalid={errors.title ? true : undefined}
           aria-describedby={errors.title ? titleErrorId : undefined}
-          className={`w-full rounded-none border-0 border-b border-dashed bg-transparent pb-1 font-serif text-2xl font-semibold text-text-strong placeholder:text-text-muted/70 focus:border-solid focus:outline-none sm:text-[26px] ${
+          className={`w-full rounded-none border-0 border-b border-dashed bg-transparent pb-1 font-display text-3xl font-medium text-text-strong placeholder:text-text-muted/70 focus:border-solid focus:outline-none sm:text-[32px] ${
             errors.title ? 'border-error' : 'border-gray-300 focus:border-text-strong'
           }`}
         />

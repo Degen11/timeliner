@@ -1,0 +1,292 @@
+@reference '../../index.css';
+
+.landing-h2 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(42px, 4.3vw, 62px);
+  line-height: 0.94;
+  color: var(--color-text-strong);
+}
+
+/* Views demo: cards and lines glide to their next box */
+.morph {
+  transition:
+    transform 0.8s cubic-bezier(0.6, 0, 0.15, 1),
+    width 0.8s cubic-bezier(0.6, 0, 0.15, 1),
+    height 0.8s cubic-bezier(0.6, 0, 0.15, 1),
+    opacity 0.4s,
+    background-color 0.4s,
+    border-radius 0.6s;
+}
+.fade-late {
+  animation: landing-fade 0.45s ease-out 0.3s backwards;
+}
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
+.gap-pulse {
+  animation: gap-pulse 2.4s ease-in-out infinite;
+}
+@keyframes gap-pulse {
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.55;
+  }
+}
+
+/* ── Entrance ──
+   A dot grows into a line, the line into the logo, and the page opens out of
+   the dot in the logo. Pure CSS so the prerendered page plays it from first
+   paint; --intro-shift (Landing.jsx) carries it on after React takes over.
+   Total length: LANDING_INTRO_MS in constants.js. */
+.intro,
+.intro-wash {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A link to a section skips it */
+  .landing-intro:not(:has(:target)) {
+    /* Half the logo at its big size (142px wide, 34px tall, x1.88) */
+    --lock-half: 133px;
+    --lock-scale: 1.88;
+    --dot-x: calc(50% - 101px);
+    --mid: min(50svh, 430px);
+    --go: cubic-bezier(0.6, 0, 0.2, 1);
+    --open: cubic-bezier(0.7, 0, 0.6, 1);
+    position: relative;
+
+    .intro {
+      display: block;
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 20;
+      height: 100svh;
+      overflow: clip;
+      pointer-events: none;
+      container-type: inline-size;
+      animation: intro-gone 0s linear calc(1960ms + var(--intro-shift, 0ms)) forwards;
+    }
+    .intro > * {
+      position: absolute;
+    }
+
+    .intro-line,
+    .intro-end,
+    .intro-dot {
+      top: var(--mid);
+      left: 50%;
+      background: var(--color-text-strong);
+      animation: 620ms var(--go) calc(200ms + var(--intro-shift, 0ms)) both;
+    }
+    .intro-line {
+      width: min(340px, 80vw);
+      height: 8px;
+      margin: -4px 0 0 calc(min(340px, 80vw) / -2);
+      border-radius: 4px;
+      animation-name: intro-line;
+    }
+    .intro-end {
+      --far: calc(min(340px, 80vw) / 2);
+      width: 30px;
+      height: 30px;
+      margin: -15px 0 0 -15px;
+      border-radius: 50%;
+    }
+    .intro-left {
+      animation-name: intro-left;
+    }
+    .intro-right {
+      animation-name: intro-right;
+    }
+    .intro-dot {
+      width: 54px;
+      height: 54px;
+      margin: -27px 0 0 -27px;
+      border-radius: 50%;
+      background: var(--color-highlight);
+      animation: intro-dot 760ms var(--go) calc(40ms + var(--intro-shift, 0ms)) both;
+    }
+
+    .intro-lock {
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 34px;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+      color: var(--color-text-strong);
+      transform-origin: 0 0;
+      animation: intro-lock 1500ms var(--go) calc(400ms + var(--intro-shift, 0ms)) both;
+    }
+    .intro-tile {
+      animation: intro-pop 260ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(610ms + var(--intro-shift, 0ms)) backwards;
+    }
+    .intro-word {
+      animation: intro-word 320ms var(--go) calc(830ms + var(--intro-shift, 0ms)) backwards;
+    }
+
+    .intro-wash {
+      display: block;
+      position: absolute;
+      inset: 0 0 auto;
+      height: 100svh;
+      background: #fb9a4b;
+      animation: intro-open 800ms var(--open) calc(1130ms + var(--intro-shift, 0ms)) both;
+    }
+    /* Only a screenful is clipped while it opens: the full page is several
+       screens tall, too much to repaint every frame on a phone */
+    .intro-page {
+      position: relative;
+      animation: intro-page 800ms var(--open) calc(1250ms + var(--intro-shift, 0ms)) backwards;
+    }
+    .intro-logo {
+      animation: intro-hidden 1900ms linear var(--intro-shift, 0ms) backwards;
+    }
+    .intro-rise {
+      animation: intro-rise 480ms cubic-bezier(0.2, 0.9, 0.3, 1) calc(1580ms + var(--intro-shift, 0ms)) backwards;
+    }
+    .intro-rise + .intro-rise {
+      animation-delay: calc(1650ms + var(--intro-shift, 0ms));
+    }
+    .intro-rise + .intro-rise + .intro-rise,
+    div + .intro-rise {
+      animation-delay: calc(1700ms + var(--intro-shift, 0ms));
+    }
+  }
+}
+
+@keyframes intro-gone {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes intro-dot {
+  0% {
+    transform: scale(0);
+  }
+  42%,
+  72% {
+    transform: scale(1);
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.558);
+    opacity: 0;
+  }
+}
+@keyframes intro-line {
+  0%,
+  100% {
+    transform: scaleX(0);
+  }
+  50%,
+  62% {
+    transform: none;
+  }
+}
+@keyframes intro-left {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+  50%,
+  62% {
+    transform: translateX(calc(-1 * var(--far)));
+  }
+}
+@keyframes intro-right {
+  0%,
+  100% {
+    transform: scale(0);
+  }
+  50%,
+  62% {
+    transform: translateX(var(--far));
+  }
+}
+@keyframes intro-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes intro-word {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% -5% -10% 0);
+  }
+}
+/* The tile sits in the middle, makes room for the word, then moves to the header */
+@keyframes intro-lock {
+  0%,
+  30% {
+    transform: translate(calc(50cqw - 32px), calc(var(--mid) - 32px)) scale(var(--lock-scale));
+  }
+  51.5%,
+  60% {
+    transform: translate(calc(50cqw - var(--lock-half)), calc(var(--mid) - 32px)) scale(var(--lock-scale));
+  }
+  100% {
+    transform: translate(calc(max(0px, 50cqw - 660px) + var(--head-x)), var(--head-y)) scale(1);
+  }
+}
+@keyframes intro-open {
+  0% {
+    clip-path: circle(0 at var(--dot-x) var(--mid));
+  }
+  6% {
+    clip-path: circle(15px at var(--dot-x) var(--mid));
+  }
+  100% {
+    clip-path: circle(150vmax at var(--dot-x) var(--mid));
+  }
+}
+@keyframes intro-page {
+  0% {
+    max-height: 100svh;
+    overflow: clip;
+    clip-path: circle(0 at var(--dot-x) var(--mid));
+  }
+  6% {
+    clip-path: circle(15px at var(--dot-x) var(--mid));
+  }
+  100% {
+    max-height: 100svh;
+    overflow: clip;
+    clip-path: circle(150vmax at var(--dot-x) var(--mid));
+  }
+}
+@keyframes intro-hidden {
+  0%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-rise {
+  from {
+    transform: translateY(46px);
+    opacity: 0;
+  }
+}
+
+/* Where the header logo ends up: its padding, matching Header in Landing.jsx */
+.landing-intro {
+  --head-x: 16px;
+  --head-y: 15px;
+}
+@media (min-width: 640px) {
+  .landing-intro {
+    --head-x: 24px;
+    --head-y: 23px;
+  }
+}

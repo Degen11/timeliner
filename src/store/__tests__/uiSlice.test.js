@@ -94,7 +94,7 @@ describe('fetchInsights errors', () => {
 
   it('never shows a status code when the server sends no message', async () => {
     const error = await run(vi.fn(async () => new Response('timeout', { status: 504 })))
-    expect(error).toBe('Claude didn’t answer this time.')
+    expect(error).toBe('Timeliner didn’t get an answer this time.')
   })
 
   it('keeps the message the API wrote', async () => {
@@ -109,6 +109,6 @@ describe('fetchInsights errors', () => {
 
   it('hides the parser error when a reply isn’t JSON', async () => {
     const error = await run(vi.fn(async () => new Response('<html>')))
-    expect(error).toBe('Claude didn’t answer this time.')
+    expect(error).toBe('Timeliner didn’t get an answer this time.')
   })
 })

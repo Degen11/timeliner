@@ -84,14 +84,14 @@ function TimelineRow({
               className={`flex min-w-0 flex-1 items-center gap-2 text-left text-sm cursor-pointer ${dark ? 'text-sidebar-text' : isActive ? 'font-semibold text-text-strong' : 'text-text-default'}`}
             >
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-serif text-[13px] font-semibold ${isActive ? 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300' : 'bg-soft-accent text-text-default'}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[13px] font-semibold ${isActive ? 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300' : 'bg-soft-accent text-text-default'}`}
                 aria-hidden="true"
               >
                 {getInitials(tl.name)}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{tl.name}</span>
-                <span className={`truncate text-xs font-normal tabular-nums ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}>
+                <span className={`truncate text-xs font-normal ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}>
                   {tl.events.length === 0 ? 'No events yet' : <><AnimatedCount value={tl.events.length} /> event{tl.events.length !== 1 ? 's' : ''}{spanLabel}</>}
                 </span>
               </span>
@@ -209,11 +209,11 @@ export default function TimelineManager({ dark = false, children }) {
       <PopoverTrigger asChild>
         {children ?? (
           <button
-            className="flex items-center gap-2.5 w-full rounded-xl border border-gray-200 bg-surface-raised px-3 py-2.5 text-left transition-colors duration-150 cursor-pointer hover:bg-soft-accent dark:bg-sidebar-surface dark:hover:bg-sidebar-hover"
+            className="flex items-center gap-2.5 w-full rounded-[13px] border border-gray-200 bg-surface px-3 py-2.5 text-left transition-colors duration-150 cursor-pointer hover:border-gray-300 dark:bg-sidebar-surface dark:hover:bg-sidebar-hover"
             aria-label={`Switch timeline (current: ${activeName || 'none'})`}
           >
             <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-orange-100 font-serif text-[15px] font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-[#ffe0c5] font-display text-[19px] font-semibold text-orange-900 dark:bg-orange-500/15 dark:text-orange-300"
               aria-hidden="true"
             >
               {activeName ? getInitials(activeName) : <Waypoints size={16} />}

@@ -107,7 +107,7 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-4 overflow-y-auto px-5 sm:px-6 pb-5 app-scroll">
-        <h3 className="font-serif text-2xl font-semibold leading-tight text-text-strong">{event.title}</h3>
+        <h3 className="font-display text-3xl font-medium leading-tight text-text-strong">{event.title}</h3>
 
         <figure className="space-y-1.5 rounded-xl bg-flag-light px-4 py-3.5">
           {quote ? (
@@ -115,7 +115,7 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
               <span className="block text-xs font-semibold text-rose-700 dark:text-rose-300">
                 Your text says
               </span>
-              <blockquote className="m-0 font-serif text-lg italic leading-snug text-rose-900 dark:text-rose-100">
+              <blockquote className="m-0 font-display text-[22px] leading-snug text-rose-900 dark:text-rose-100">
                 &ldquo;{quote}&rdquo;
               </blockquote>
             </>
@@ -146,7 +146,7 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
               />
               <ChoiceKey n={i + 1} selected={picked === choice.key} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-serif text-[17px] font-semibold text-text-strong">{formatEventDate(choice)}</span>
+                <span className="text-[17px] font-semibold text-text-strong">{formatEventDate(choice)}</span>
                 <span className="text-xs text-text-default">{choice.hint}</span>
               </span>
               {choice.badge ? (
@@ -205,7 +205,7 @@ function ReviewItem({ event, events, onConfirm, onSkip, onEditFull }) {
         <button
           type="submit"
           disabled={!pickedLabel}
-          className="inline-flex h-11 sm:h-9 max-w-full items-center gap-2 rounded-[10px] bg-text-strong px-4 text-sm font-semibold text-canvas shadow-sm transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+          className="inline-flex h-11 sm:h-9 max-w-full items-center gap-2 rounded-[10px] bg-highlight px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
         >
           <span className="truncate">{pickedLabel ? `Use ${pickedLabel}` : 'Confirm'}</span>
           <ArrowRight size={14} className="shrink-0" aria-hidden="true" />
@@ -309,7 +309,7 @@ export default function ReviewPanel({ onEditEvent }) {
           >
             <CheckCircle2 size={36} className="text-success" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="font-serif text-xl font-semibold text-text-strong">
+              <p className="font-display text-[25px] font-medium text-text-strong">
                 {skippedStillFlagged > 0 ? 'That’s everything for now' : 'All dates checked'}
               </p>
               <p className="text-sm text-text-default">

@@ -36,7 +36,7 @@ class ViewErrorBoundary extends Component {
           <div className="rounded-full bg-red-50 p-3 mb-3">
             <AlertTriangle size={24} className="text-error" />
           </div>
-          <h3 className="font-display text-base font-semibold text-text-strong mb-1">
+          <h3 className="font-display text-[21px] font-medium text-text-strong mb-1">
             View failed to render
           </h3>
           <p className="text-sm text-text-muted mb-4 max-w-sm">

@@ -164,7 +164,7 @@ export default function PeopleLanes({ events }) {
                 }`}
               >
                 {names.join(' and ')}
-                <span className="text-xs tabular-nums opacity-70">{count}</span>
+                <span className="text-xs opacity-70">{count}</span>
               </button>
             ))}
           </div>
@@ -176,7 +176,7 @@ export default function PeopleLanes({ events }) {
               {ticks.map((year) => (
                 <g key={year}>
                   <line x1={toX(year)} x2={toX(year)} y1={AXIS_HEIGHT - 6} y2={height} stroke="var(--color-gray-100)" />
-                  <text x={toX(year)} y={24} textAnchor="middle" className="font-serif text-[13px]" fill="var(--color-text-default)">
+                  <text x={toX(year)} y={24} textAnchor="middle" className="text-[13px]" fill="var(--color-text-default)">
                     {year}
                   </text>
                 </g>
@@ -252,7 +252,7 @@ export default function PeopleLanes({ events }) {
                   >
                     {!narrow && (
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-serif text-[13px] font-semibold ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[13px] font-semibold ${
                           i === 0
                             ? 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300'
                             : 'bg-soft-accent text-text-default dark:bg-surface-raised'
@@ -264,7 +264,7 @@ export default function PeopleLanes({ events }) {
                     )}
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-[13px] font-semibold text-text-strong">{name}</span>
-                      <span className="truncate text-xs tabular-nums text-text-muted">
+                      <span className="truncate text-xs text-text-muted">
                         {narrow ? '' : `${pluralize(list.length, 'event')} · `}
                         {first === last ? first : `${first}–${last}`}
                       </span>
@@ -286,7 +286,7 @@ export default function PeopleLanes({ events }) {
                   top: Math.max(0, Math.min(toY(active.rows[active.rows.length - 1]) + 4, height - TOOLTIP_ROOM)),
                 }}
               >
-                <p className="font-serif text-[13px] text-text-default">{formatEventDateWithYear(active.event)}</p>
+                <p className="text-[13px] text-text-default">{formatEventDateWithYear(active.event)}</p>
                 <p className="line-clamp-2 text-sm font-semibold leading-snug text-text-strong">{active.event.title}</p>
                 <p className="mt-1 line-clamp-1 text-xs text-text-muted">{active.people.join(', ')}</p>
               </div>

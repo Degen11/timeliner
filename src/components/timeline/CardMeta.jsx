@@ -1,6 +1,6 @@
 import { getTagPalette } from '@/utils/constants'
 
-export const CARD_DATE_CLASS = 'mb-1 block font-serif text-[13px] tabular-nums text-text-default'
+export const CARD_DATE_CLASS = 'mb-1 block text-[13px] text-text-default'
 
 export function MetaLine({ icon: Icon, children }) {
   return (

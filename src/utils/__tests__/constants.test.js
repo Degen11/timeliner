@@ -54,7 +54,7 @@ describe('EASE_OUT', () => {
 
 describe('CARD_STYLE', () => {
   it('has base, hover, and transition properties', () => {
-    expect(CARD_STYLE.base).toContain('rounded-xl')
+    expect(CARD_STYLE.base).toContain('rounded-[14px]')
     expect(CARD_STYLE.hover).toContain('hover:')
     expect(CARD_STYLE.transition).toContain('transition')
   })

@@ -198,7 +198,7 @@ export default function PhotoLibrary({ open, onClose }) {
       <div className={`shrink-0 px-5 sm:px-6 pt-5 ${allPhotos.length ? 'border-b border-gray-200' : ''}`}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-text-strong">Photo library</h2>
+            <h2 className="font-display text-3xl font-medium text-text-strong">Photo library</h2>
             <p className="text-[13px] text-text-default mt-1">
               {uploadProgress
                 ? `Processing ${uploadProgress.loaded} of ${uploadProgress.total} photo${uploadProgress.total !== 1 ? 's' : ''}…`
@@ -243,7 +243,7 @@ export default function PhotoLibrary({ open, onClose }) {
               >
                 {tab.label}
                 <span
-                  className="ml-1.5 text-xs tabular-nums text-text-muted"
+                  className="ml-1.5 text-xs text-text-muted"
                 >
                   {tabCounts[tab.key]}
                 </span>

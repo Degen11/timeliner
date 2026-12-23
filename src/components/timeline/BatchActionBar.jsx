@@ -242,13 +242,13 @@ export default function BatchActionBar() {
       {/* What's selected */}
       <div className="flex items-center gap-3 border-b border-gray-100 py-2 pl-4 pr-2">
         <span
-          className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-[13px] font-semibold tabular-nums text-white dark:text-gray-50"
+          className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-[13px] font-semibold text-white dark:text-gray-50"
           aria-label={`${count} selected`}
         >
           {count}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-serif text-base font-medium leading-tight text-text-strong tabular-nums">
+          <span className="truncate text-base font-medium leading-tight text-text-strong">
             {summary?.span || `${count} selected`}
           </span>
           {summary?.details.length > 0 && (
@@ -386,7 +386,7 @@ export default function BatchActionBar() {
                 aria-label="Shift amount"
                 value={shiftAmount}
                 onChange={(e) => setShiftAmount(e.target.value)}
-                className={clsx(fieldCls, 'h-11 sm:h-9 w-16 tabular-nums')}
+                className={clsx(fieldCls, 'h-11 sm:h-9 w-16')}
                 autoFocus
               />
               <Select value={shiftUnit} onValueChange={setShiftUnit}>
@@ -413,8 +413,8 @@ export default function BatchActionBar() {
             {shiftPreview && (
               <dl className="mt-3 grid grid-cols-2 gap-1.5 border-t border-gray-100 pt-2.5 text-center">
                 <dt className="col-span-2 truncate text-xs text-text-muted">{shiftPreview.title} would be</dt>
-                <dd className="font-serif text-sm text-text-strong">{shiftPreview.back}</dd>
-                <dd className="font-serif text-sm text-text-strong">{shiftPreview.forward}</dd>
+                <dd className="text-sm text-text-strong">{shiftPreview.back}</dd>
+                <dd className="text-sm text-text-strong">{shiftPreview.forward}</dd>
               </dl>
             )}
           </PopoverContent>

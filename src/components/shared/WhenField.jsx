@@ -100,7 +100,7 @@ export default function WhenField({ id, value, onChange, error, errorId, statusI
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[10px] border border-gray-100 bg-surface-raised px-3 py-2">
             <Check size={14} strokeWidth={2.5} className="shrink-0 text-success" aria-hidden="true" />
             <span className="text-[13px] text-text-muted">Saved as</span>
-            <span className="font-serif text-[15px] font-medium text-text-strong">
+            <span className="text-[15px] font-medium text-text-strong">
               {formatEventDate(parsed)}
             </span>
             {PRECISION_BADGE[parsed.datePrecision] && (

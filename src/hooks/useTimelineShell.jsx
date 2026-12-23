@@ -17,7 +17,6 @@ const scrollPositions = new Map()
  * @param {number} opts.photoCount
  * @param {string} opts.timelineName
  * @param {Function} opts.onRenameTimeline
- * @param {boolean} opts.showImport
  * @param {Function} opts.setShowImport
  * @param {Function} opts.setAddEventOpen
  * @param {Function} opts.setPhotoLibOpen
@@ -30,7 +29,6 @@ export default function useTimelineShell({
   photoCount,
   timelineName,
   onRenameTimeline,
-  showImport,
   setShowImport,
   setAddEventOpen,
   setPhotoLibOpen,
@@ -51,7 +49,7 @@ export default function useTimelineShell({
       setAddEventOpen(true)
       setMobileTab('timeline')
     } else if (mobileTab === 'import') {
-      setShowImport(true)
+      setShowImport('paste')
       setMobileTab('timeline')
     } else if (mobileTab === 'photos') {
       setPhotoLibOpen(true)
@@ -102,7 +100,6 @@ export default function useTimelineShell({
       setToolbar(
         <ToolbarContent
           setAddEventOpen={setAddEventOpen}
-          showImport={showImport}
           setShowImport={setShowImport}
           setPhotoLibOpen={setPhotoLibOpen}
           setDrawerOpen={setDrawerOpen}
@@ -119,7 +116,6 @@ export default function useTimelineShell({
   }, [
     timelineActive,
     hasEvents,
-    showImport,
     timelineName,
     photoCount,
     setToolbar,

@@ -39,7 +39,7 @@ function ScrollRevealDot({ style, index, revealed, dateLabel }) {
           />
         </span>
         {dateLabel && (
-          <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-surface px-1.5 py-0.5 font-serif text-xs text-text-default shadow-sm opacity-0 group-hover/dot:opacity-100 transition-opacity duration-150 z-20">
+          <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-surface px-1.5 py-0.5 text-xs text-text-default shadow-sm opacity-0 group-hover/dot:opacity-100 transition-opacity duration-150 z-20">
             {dateLabel}
           </span>
         )}
@@ -48,7 +48,7 @@ function ScrollRevealDot({ style, index, revealed, dateLabel }) {
   )
 }
 
-// Fixed right-edge rail of serif years — click to jump, active year highlighted
+// Fixed right-edge rail of years — click to jump, active year highlighted
 function YearScrubber({ years, activeYear, onJump }) {
   if (years.length < 4) return null
   return (
@@ -61,7 +61,7 @@ function YearScrubber({ years, activeYear, onJump }) {
           key={year}
           type="button"
           onClick={() => onJump(year)}
-          className={`font-serif text-xs tabular-nums px-2 py-0.5 rounded-md transition-colors duration-150 cursor-pointer ${
+          className={`text-xs px-2 py-0.5 rounded-md transition-colors duration-150 cursor-pointer ${
             String(activeYear) === String(year)
               ? 'text-highlight font-semibold'
               : 'text-text-muted hover:text-text-strong hover:bg-surface-raised'
@@ -98,7 +98,7 @@ function ConnectorGroup({ children, compact }) {
   return (
     <div
       ref={ref}
-      className={`flex flex-col pl-4 sm:pl-5 border-l-2 ml-2 sm:ml-3 overflow-visible timeline-group-connector ${revealed ? 'connector-revealed' : ''} ${compact ? 'gap-2 pt-1' : 'gap-3 sm:gap-5 pt-2'}`}
+      className={`flex flex-col pl-4 sm:pl-5 border-l-2 ml-2 sm:ml-3 overflow-visible timeline-group-connector ${revealed ? 'connector-revealed' : ''} ${compact ? 'gap-2 pt-1 pb-2' : 'gap-3 sm:gap-5 pt-2 pb-4'}`}
     >
       {children}
     </div>
@@ -113,34 +113,34 @@ function SpineLabel({ label, count, compact }) {
   const isLongLabel = !/^\d{4}s?$/.test(str)
   const isDecade = /^\d{4}s$/.test(str)
   const sizeClass = isLongLabel
-    ? 'text-sm sm:text-base'
+    ? 'text-lg sm:text-xl'
     : compact || isDecade
-      ? 'text-xl sm:text-2xl'
-      : 'text-2xl sm:text-3xl'
+      ? 'text-2xl sm:text-[32px]'
+      : 'text-3xl sm:text-[46px]'
   return (
     <>
       <div className="sm:hidden flex items-center gap-3 mb-2.5">
         <h2
-          className={`font-serif font-semibold text-text-strong leading-none tabular-nums ${
-            isLongLabel ? 'text-base' : 'text-[22px]'
+          className={`font-display font-medium text-text-strong leading-none tabular-nums ${
+            isLongLabel ? 'text-xl' : 'text-[28px]'
           }`}
         >
           {label}
         </h2>
         <div className="flex-1 h-px bg-gray-200" aria-hidden="true" />
         {count > 1 && (
-          <span className="text-xs text-text-muted tabular-nums">{pluralize(count, 'event')}</span>
+          <span className="text-xs text-text-muted">{pluralize(count, 'event')}</span>
         )}
       </div>
-      <div className="hidden sm:block w-24 shrink-0">
-        <div className="sticky top-20 text-right pr-4 pt-1.5">
+      <div className="hidden sm:block w-28 shrink-0">
+        <div className="sticky top-[calc(var(--sticky-top)+1rem)] text-right pr-4 pt-1.5">
           <span
-            className={`font-serif font-semibold text-text-strong leading-none tabular-nums break-words ${sizeClass}`}
+            className={`font-display font-medium text-text-strong leading-none tabular-nums break-words ${sizeClass}`}
           >
             {label}
           </span>
           {count > 1 && (
-            <div className="text-[11px] font-medium text-text-muted tabular-nums mt-1">
+            <div className="text-[11px] font-medium text-text-muted mt-1">
               {count} events
             </div>
           )}
@@ -155,10 +155,10 @@ function SpineLabel({ label, count, compact }) {
 function QuietYears({ years, inset = true }) {
   return (
     <div className="flex">
-      {inset && <div className="hidden sm:block w-24 shrink-0" />}
-      <div className="flex-1 pb-3">
-        <div className="ml-2 sm:ml-3 flex items-center gap-3 border-l-2 border-dashed border-gray-300 py-2 pl-4 sm:pl-5">
-          <span className="font-serif text-[15px] italic text-text-muted">{years} years pass</span>
+      {inset && <div className="hidden sm:block w-28 shrink-0" />}
+      <div className="flex-1">
+        <div className="ml-2 sm:ml-3 flex items-center gap-3 border-l-2 border-dashed border-highlight py-2.5 pl-4 sm:pl-5">
+          <span className="text-[15px] text-text-muted">{years} years pass</span>
           <span className="h-px flex-1 bg-gray-200" aria-hidden="true" />
         </div>
       </div>
@@ -285,7 +285,7 @@ function VerticalView({
         {groups.map(({ year, events: yearEvents }) => (
           <Fragment key={year}>
             {quietYears[year] && <QuietYears years={quietYears[year]} />}
-            <div data-year-group={year} className={`flex flex-col sm:flex-row scroll-mt-20 ${compact ? 'pb-2' : 'pb-4'}`}>
+            <div data-year-group={year} className={`flex flex-col sm:flex-row scroll-mt-20`}>
               <SpineLabel label={year} count={yearEvents.length} compact={compact} />
               <div className="flex-1 min-w-0">
               <ConnectorGroup compact={compact}>
@@ -370,11 +370,11 @@ function VerticalView({
               >
                 <div className={`${compact ? 'py-1.5' : 'py-2'}`}>
                   <div className="flex items-baseline gap-3">
-                    <h2 className={`font-serif font-semibold text-text-strong tabular-nums ${compact ? 'text-lg' : 'text-xl sm:text-2xl'}`}>
+                    <h2 className={`font-display font-medium text-text-strong tabular-nums ${compact ? 'text-[22px]' : 'text-[26px] sm:text-3xl'}`}>
                       {item.year}
                     </h2>
                     {item.count > 1 && (
-                      <span className="text-[11px] font-medium text-text-muted tabular-nums shrink-0">
+                      <span className="text-[11px] font-medium text-text-muted shrink-0">
                         {item.count} events
                       </span>
                     )}
@@ -419,7 +419,7 @@ function VerticalView({
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
             >
-              <div className={`pl-4 sm:pl-5 border-l-2 border-gray-300 ml-2 sm:ml-3 timeline-connector ${compact ? 'py-1' : 'py-2.5'}`}>
+              <div className={`pl-4 sm:pl-5 border-l-2 border-highlight ml-2 sm:ml-3 timeline-connector ${compact ? 'py-1' : 'py-2.5'}`}>
                 <div className="relative transition-all duration-200 max-w-2xl">
                   <div
                     className="absolute -left-[18px] sm:-left-[22px] top-[22px] h-px w-[18px] sm:w-[22px] bg-gray-300"
@@ -432,7 +432,7 @@ function VerticalView({
                         backgroundColor: event.tags?.[0] ? getTagPalette(event.tags[0]).activeBg : 'var(--color-secondary)',
                       }}
                     />
-                    <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-surface px-1.5 py-0.5 font-serif text-xs text-text-default shadow-sm opacity-0 group-hover/dot:opacity-100 transition-opacity duration-150 z-20">
+                    <span className="pointer-events-none absolute right-full top-1/2 -translate-y-1/2 mr-1.5 whitespace-nowrap rounded-md border border-gray-200 bg-surface px-1.5 py-0.5 text-xs text-text-default shadow-sm opacity-0 group-hover/dot:opacity-100 transition-opacity duration-150 z-20">
                       {formatEventDateShort(event)}
                     </span>
                   </div>

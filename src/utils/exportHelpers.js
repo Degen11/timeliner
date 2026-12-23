@@ -321,7 +321,6 @@ export async function downloadPDF(events) {
 
   // ─── Header ─────────────────────────────────────────────
 
-  // Serif header — matches the app's Newsreader chronicle voice
   pdf.setFontSize(22)
   pdf.setFont('times', 'bold')
   pdf.setTextColor(...COL.title)
@@ -355,7 +354,7 @@ export async function downloadPDF(events) {
     const yearBlockH = YEAR_PILL_H + YEAR_GAP + firstCardH
     ensureSpace(yearBlockH)
 
-    // Year pill — serif numerals like the app's spine labels
+    // Year pill — numerals like the app's spine labels
     const yearStr = String(year)
     pdf.setFontSize(14)
     pdf.setFont('times', 'bold')
@@ -386,7 +385,7 @@ export async function downloadPDF(events) {
       const cx = M + ACCENT_W + CP
       y = cardTop + CP + 2
 
-      // Date — quiet serif eyebrow (normal case, like the cards)
+      // Date — quiet eyebrow (normal case, like the cards)
       const dateStr = e.dateRaw || e.dateStart || 'Unknown'
       pdf.setFontSize(8.5)
       pdf.setFont('times', 'normal')
@@ -450,15 +449,15 @@ const POSTER = {
   scale: 2,
   maxEvents: 40,
   gutter: 168,       // year numeral column
-  bg: '#f7f5f1',
-  ink: '#1c1917',
+  bg: '#f2f6fd',
+  ink: '#1f1e1c',
   body: '#404040',
   muted: '#6b6b6b',
-  spine: '#d4d4d4',
+  spine: '#f97316',
   cardBg: '#ffffff',
-  cardBorder: '#e5e5e5',
-  serif: '"Newsreader Variable", Newsreader, Georgia, serif',
-  sans: 'Inter, system-ui, sans-serif',
+  cardBorder: '#c6d1e4',
+  display: '"Barlow Condensed", "Arial Narrow", sans-serif',
+  sans: '"Public Sans Variable", system-ui, sans-serif',
 }
 
 /** Wrap text into at most maxLines lines, ellipsizing the last. */
@@ -499,7 +498,7 @@ function posterTruncate(ctx, text, maxWidth) {
 
 /**
  * Render the timeline as a chronicle-style PNG poster: warm paper background,
- * serif year numerals on a spine, tag-colored cards. Caps at POSTER.maxEvents
+ * condensed year numerals on a spine, tag-colored cards. Caps at POSTER.maxEvents
  * with a note so long timelines stay poster-sized.
  */
 export async function downloadPoster(events, title = 'Timeline') {
@@ -508,8 +507,8 @@ export async function downloadPoster(events, title = 'Timeline') {
   // Make sure the display fonts are in before measuring (best-effort)
   try {
     await Promise.all([
-      document.fonts.load(`600 46px ${P.serif}`),
-      document.fonts.load(`500 34px ${P.serif}`),
+      document.fonts.load(`500 56px ${P.display}`),
+      document.fonts.load(`500 44px ${P.display}`),
       document.fonts.load(`600 21px ${P.sans}`),
       document.fonts.load(`400 15px ${P.sans}`),
     ])
@@ -562,13 +561,13 @@ export async function downloadPoster(events, title = 'Timeline') {
 
   // Header
   ctx.fillStyle = P.ink
-  ctx.font = `600 46px ${P.serif}`
+  ctx.font = `500 56px ${P.display}`
   ctx.fillText(posterTruncate(ctx, title, P.width - P.pad * 2), P.pad, P.pad + 34)
 
   const years = yearEntries.map(([y]) => y).filter((y) => y !== 'Unknown')
   const range = years.length > 1 ? `${years[0]} \u2013 ${years[years.length - 1]} \u00B7 ` : ''
   ctx.fillStyle = P.muted
-  ctx.font = `500 20px ${P.serif}`
+  ctx.font = `500 18px ${P.sans}`
   ctx.fillText(`${range}${events.length} event${events.length !== 1 ? 's' : ''}`, P.pad, P.pad + 68)
 
   ctx.strokeStyle = P.cardBorder
@@ -596,7 +595,7 @@ export async function downloadPoster(events, title = 'Timeline') {
 
     // Year numeral
     ctx.fillStyle = P.ink
-    ctx.font = `500 34px ${P.serif}`
+    ctx.font = `500 44px ${P.display}`
     ctx.textAlign = 'right'
     ctx.fillText(String(group.year), spineX - 22, groupTop + 30)
     ctx.textAlign = 'left'
@@ -625,10 +624,10 @@ export async function downloadPoster(events, title = 'Timeline') {
       ctx.arc(spineX, y + 26, 6, 0, Math.PI * 2)
       ctx.fill()
 
-      // Date (serif eyebrow)
+      // Date (eyebrow)
       let ty = y + 22 + 14
       ctx.fillStyle = P.muted
-      ctx.font = `500 17px ${P.serif}`
+      ctx.font = `600 15px ${P.sans}`
       ctx.fillText(posterTruncate(ctx, formatEventDate(card.e), TEXT_W), TEXT_X, ty)
       ty += 30
 

@@ -27,7 +27,7 @@ export default class ErrorBoundary extends Component {
           <div className="rounded-full bg-error/10 p-4 mb-4">
             <AlertTriangle size={32} className="text-error" />
           </div>
-          <h2 className="font-display text-xl font-semibold text-text-strong mb-2">
+          <h2 className="font-display text-[25px] font-medium text-text-strong mb-2">
             Something went wrong
           </h2>
           <p className="text-sm text-text-muted mb-2 max-w-md">

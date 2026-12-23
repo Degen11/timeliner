@@ -112,11 +112,11 @@ function PanoramicCard({
           )}
           <div className="p-3">
             <span
-              className="block font-serif text-xs tabular-nums text-text-default mb-1"
+              className="block text-xs text-text-default mb-1"
             >
               {formatEventDate(event)}
             </span>
-            <h3 className="font-display text-[13px] font-bold text-text-strong leading-snug line-clamp-2 mb-1">
+            <h3 className="font-display text-[17px] font-medium text-text-strong leading-snug line-clamp-2 mb-1">
               {event.title}
             </h3>
             {event.description && (depth === 0 || (isSelected && !heroPhoto)) && (

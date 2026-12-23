@@ -186,7 +186,7 @@ function ShareSection({ events, showToast }) {
           <button
             onClick={handleShare}
             disabled={isSharing || events.length === 0}
-            className="inline-flex h-11 sm:h-9 items-center gap-2 rounded-[10px] bg-text-strong px-4 text-[13px] font-semibold text-canvas shadow-sm transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+            className="inline-flex h-11 sm:h-9 items-center gap-2 rounded-[10px] bg-highlight px-4 text-[13px] font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover disabled:opacity-50 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             {isSharing && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
             {isSharing ? 'Creating link…' : 'Create & copy link'}
@@ -288,7 +288,7 @@ export default function ExportModal({ open, onClose }) {
     >
       <div className="flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-3">
         <div className="min-w-0 space-y-1">
-          <h2 className="font-serif text-2xl font-semibold text-text-strong">Share &amp; export</h2>
+          <h2 className="font-display text-3xl font-medium text-text-strong">Share &amp; export</h2>
           <p className="truncate text-[13px] text-text-default">
             {timelineName} · {pluralize(allEvents.length, 'event')}
           </p>

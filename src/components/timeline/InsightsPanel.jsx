@@ -22,7 +22,7 @@ const SEVERITY_LABEL = { high: 'High', medium: 'Medium', low: 'Low' }
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 }
 
 const primaryBtn =
-  'inline-flex h-9 sm:h-8 items-center rounded-lg bg-text-strong px-3 text-xs font-semibold text-canvas transition-opacity duration-150 hover:opacity-90 disabled:opacity-50 cursor-pointer'
+  'inline-flex h-9 sm:h-8 items-center rounded-lg bg-highlight px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover disabled:opacity-50 cursor-pointer'
 const secondaryBtn =
   'inline-flex h-9 sm:h-8 items-center rounded-lg border border-gray-200 bg-surface px-3 text-xs text-text-default transition-colors duration-150 hover:bg-surface-raised hover:text-text-strong cursor-pointer'
 const actionLineCls =
@@ -89,7 +89,7 @@ function InsightStrip({ events, insights }) {
           />
         ))}
       </div>
-      <div className="flex justify-between font-serif text-xs tabular-nums text-text-default">
+      <div className="flex justify-between text-xs text-text-default">
         <span>{span.min}</span>
         <span>{span.max}</span>
       </div>
@@ -210,7 +210,7 @@ function InsightRow({ insight, events, onAdd, onAddAndEdit, onApplyFix, onShowEv
           <div className={actionLineCls}>
             <span className="min-w-0 flex-1 text-[13px] text-text-strong">
               <span className="text-text-default">Add</span> {s.title}
-              {suggestionMeta && <span className="font-serif text-text-default"> · {suggestionMeta}</span>}
+              {suggestionMeta && <span className="text-text-default"> · {suggestionMeta}</span>}
             </span>
             <button type="button" onClick={() => onAdd(insight)} className={primaryBtn}>
               Add to timeline
@@ -270,7 +270,7 @@ function LoadingState() {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center" role="status">
       <Loader2 size={22} className="mb-3 animate-spin text-highlight" aria-hidden="true" />
-      <p className="text-sm font-medium text-text-strong">Claude is reading your timeline</p>
+      <p className="text-sm font-medium text-text-strong">Reading your timeline</p>
       <p className="mt-1 text-xs text-text-default">{currentStep}</p>
     </div>
   )
@@ -414,10 +414,10 @@ export default function InsightsPanel({ onEditEvent }) {
             <Sparkles size={13} className="text-highlight" aria-hidden="true" />
             Insights
           </p>
-          <h2 className="font-serif text-2xl font-semibold text-text-strong" aria-live="polite">{heading}</h2>
+          <h2 className="font-display text-3xl font-medium text-text-strong" aria-live="polite">{heading}</h2>
           {!loading && data && (
             <p className="text-[13px] text-text-default">
-              Claude checked {pluralize(events.length, 'event')}
+              Timeliner checked {pluralize(events.length, 'event')}
               {checkedLabel && ` at ${checkedLabel}`}
               {dismissedCount > 0 && ` · ${dismissedCount} dismissed`}
             </p>
@@ -443,7 +443,7 @@ export default function InsightsPanel({ onEditEvent }) {
               {/[.!?]$/.test(error) ? error : `${error}.`} Nothing on your timeline has changed.
             </p>
             <div className="mt-4 flex gap-2">
-              <Button onClick={fetchInsights} className="rounded-[10px] bg-text-strong text-canvas dark:text-canvas font-semibold hover:bg-text-strong hover:opacity-90">
+              <Button onClick={fetchInsights} className="rounded-[10px] font-semibold">
                 <RefreshCw size={14} />
                 Try again
               </Button>
@@ -507,7 +507,7 @@ export default function InsightsPanel({ onEditEvent }) {
 
       {!loading && !error && visibleInsights.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-gray-200 bg-surface-raised px-5 sm:px-6 py-3 text-xs text-text-default">
-          <span className="min-w-0 flex-1">Suggestions are Claude’s best guess. Check the dates before adding.</span>
+          <span className="min-w-0 flex-1">Suggestions are a best guess. Check the dates before adding.</span>
           {withSuggestions.length > 1 && (
             <button type="button" onClick={handleAddAll} className={secondaryBtn}>
               Add all {withSuggestions.length} suggestions

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 
-// Store mock: the panel reads draftText and the event actions through
+// Store mock: the import screens read draftText and the event actions through
 // individual selectors, and getState() for duplicate detection.
 let state
 const makeState = (overrides = {}) => ({
@@ -10,12 +10,8 @@ const makeState = (overrides = {}) => ({
   events: [],
   timelines: [{ id: 'tl_1', name: 'Mine' }],
   activeTimelineId: 'tl_1',
-  isParsing: false,
-  parseError: null,
   photoMap: {},
   setDraftText: vi.fn((t) => { state.draftText = t }),
-  setIsParsing: vi.fn(),
-  setParseError: vi.fn(),
   setEvents: vi.fn(),
   appendEvents: vi.fn(() => ({ duplicatesSkipped: 0 })),
   addToPhotoMap: vi.fn(),
@@ -30,14 +26,23 @@ vi.mock('@/store/useTimelineStore', () => {
 })
 vi.mock('@/lib/photoSync', () => ({ getRemotePhotoUrl: vi.fn(() => Promise.resolve(null)) }))
 
-import InlineImportPanel from '../timeline/InlineImportPanel'
+import ImportFlow from '../import/ImportFlow'
 
 const PARSED = [
   { id: 'evt_a', title: 'Moved to Lisbon', dateStart: '1990', datePrecision: 'year', people: ['Ana'], tags: [], photos: [], flagged: false },
   { id: 'evt_b', title: 'Opened a bakery', dateStart: '1995', datePrecision: 'year', people: ['Ana'], tags: [], photos: [], flagged: false },
 ]
 
-const renderPanel = () => render(<InlineImportPanel />, { wrapper: TooltipProvider })
+const renderFlow = (props) => {
+  const onClose = vi.fn()
+  const onRenameTimeline = vi.fn()
+  render(
+    <ImportFlow open onClose={onClose} timelineName="Untitled timeline" onRenameTimeline={onRenameTimeline} {...props} />,
+    { wrapper: TooltipProvider }
+  )
+  return { onClose, onRenameTimeline }
+}
+const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
 
 beforeEach(() => {
   state = makeState()
@@ -51,22 +56,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// The overlay reveals events one by one and keeps its confirm button disabled
-// until all of them are shown
-async function waitForConfirm(name = /Add 2 events to timeline/i) {
-  const button = await screen.findByRole('button', { name }, { timeout: 5000 })
-  await waitFor(() => expect(button).toBeEnabled(), { timeout: 5000 })
-  return button
-}
+// Checking only starts once the whole text has been read
+const waitForConfirm = (name = 'Add 2 events') => screen.findByRole('button', { name }, { timeout: 5000 })
 
 async function parseAndOpenReview() {
-  fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
+  press('Make my timeline')
   return waitForConfirm()
 }
 
-describe('InlineImportPanel review gate', () => {
+describe('ImportFlow check step', () => {
   it('does not commit parsed events until the review is confirmed', async () => {
-    renderPanel()
+    renderFlow()
     const confirm = await parseAndOpenReview()
     expect(fetch).toHaveBeenCalledWith('/api/parse', expect.objectContaining({ method: 'POST' }))
     expect(state.setEvents).not.toHaveBeenCalled()
@@ -78,18 +78,19 @@ describe('InlineImportPanel review gate', () => {
   })
 
   it('commits only the events left included', async () => {
-    renderPanel()
+    renderFlow()
     await parseAndOpenReview()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Exclude event' })[0])
-    fireEvent.click(await waitForConfirm(/Add 1 event to timeline/i))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Keep Moved to Lisbon' }))
+    press('Add 1 event')
     expect(state.setEvents).toHaveBeenCalledWith([PARSED[1]])
   })
 
-  it('commits nothing when the review is cancelled', async () => {
-    renderPanel()
+  it('commits nothing when going back to the text', async () => {
+    renderFlow()
     await parseAndOpenReview()
-    fireEvent.click(screen.getAllByRole('button', { name: /^Cancel$/ })[0])
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Add 2 events/ })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: /Back to my text/ }))
+    expect(screen.queryByRole('button', { name: /Add 2 events/ })).toBeNull()
+    expect(screen.getByRole('textbox', { name: /Text/ })).toHaveValue(state.draftText)
     expect(state.setEvents).not.toHaveBeenCalled()
     expect(state.appendEvents).not.toHaveBeenCalled()
   })
@@ -98,9 +99,8 @@ describe('InlineImportPanel review gate', () => {
     state = makeState({
       events: [{ id: 'evt_old', title: 'Born', dateStart: '1970', people: [], tags: [], photos: [] }],
     })
-    renderPanel()
-    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
-    fireEvent.click(await waitForConfirm())
+    renderFlow()
+    fireEvent.click(await parseAndOpenReview())
     expect(state.appendEvents).toHaveBeenCalledWith(PARSED)
     expect(state.setEvents).not.toHaveBeenCalled()
   })
@@ -124,13 +124,13 @@ function ndjson(lines) {
   }
 }
 
-describe('InlineImportPanel streaming import', () => {
+describe('ImportFlow streaming', () => {
   it('fills the review from a streamed reply', async () => {
     fetch.mockImplementation(() => Promise.resolve(ndjson([
       ...PARSED.map((event) => ({ type: 'event', event })),
       { type: 'done', truncated: false, count: 2 },
     ])))
-    renderPanel()
+    renderFlow()
     const confirm = await parseAndOpenReview()
     expect(JSON.parse(fetch.mock.calls[0][1].body).stream).toBe(true)
     fireEvent.click(confirm)
@@ -151,9 +151,8 @@ describe('InlineImportPanel streaming import', () => {
         { type: 'done', truncated: false, count: events.length },
       ]))
     })
-    renderPanel()
-    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
-    const confirm = await waitForConfirm()
+    renderFlow()
+    const confirm = await parseAndOpenReview()
     expect(fetch.mock.calls.length).toBeGreaterThan(1)
     for (const [, init] of fetch.mock.calls) {
       expect(JSON.parse(init.body).text.length).toBeLessThanOrEqual(40_000)
@@ -168,8 +167,41 @@ describe('InlineImportPanel streaming import', () => {
       status: 429,
       json: () => Promise.resolve({ error: 'Rate limit exceeded. Try again in 30 seconds.' }),
     }))
-    renderPanel()
-    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
-    await waitFor(() => expect(state.setParseError).toHaveBeenCalledWith('Rate limit exceeded. Try again in 30 seconds.'))
+    renderFlow()
+    press('Make my timeline')
+    expect(await screen.findByText(/Try again in 30 seconds/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(state.setEvents).not.toHaveBeenCalled()
+  })
+})
+
+describe('ImportFlow other endings', () => {
+  it('asks for text instead of sending an empty request', () => {
+    state = makeState({ draftText: '  ' })
+    renderFlow()
+    press('Make my timeline')
+    expect(screen.getByRole('alert')).toHaveTextContent('Paste some text first')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('says so when the text has no dates', async () => {
+    fetch.mockImplementation(() => Promise.resolve(ndjson([{ type: 'done', truncated: false, count: 0 }])))
+    renderFlow()
+    press('Make my timeline')
+    expect(await screen.findByRole('heading', { name: 'No dates in there' })).toBeInTheDocument()
+  })
+
+  it('names a first timeline after its events', async () => {
+    const { onRenameTimeline } = renderFlow()
+    fireEvent.click(await parseAndOpenReview())
+    await screen.findByRole('heading', { name: 'Your timeline is ready' })
+    expect(onRenameTimeline).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a name someone chose', async () => {
+    const { onRenameTimeline } = renderFlow({ timelineName: 'Grandpa' })
+    fireEvent.click(await parseAndOpenReview())
+    await screen.findByRole('heading', { name: 'Your timeline is ready' })
+    expect(onRenameTimeline).not.toHaveBeenCalled()
   })
 })

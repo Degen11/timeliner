@@ -16,8 +16,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 const EMPTY_PHOTOS = []
 const EMPTY_FILTER = []
 
-// Date gutter: the year leads, finer detail and precision stack beneath it.
-// Below ~28rem of card width it folds into one line above the title.
+// Date line above the title: the year leads, finer detail and precision follow.
 function EventDateColumn({ event, underYear }) {
   const parts = getDateParts(event)
   const { precisionLabel, approximate, duration } = parts
@@ -39,17 +38,17 @@ function EventDateColumn({ event, underYear }) {
   }
   const relative = getRelativeDate(event.dateStart)
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 pl-4 pr-20 pt-4 @md:flex-col @md:flex-nowrap @md:items-start @md:gap-1.5 @md:border-r @md:border-gray-100 @md:py-5 @md:pl-5 @md:pr-3">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pl-4 pr-20 pt-3.5 @md:pl-5">
       {main ? (
         <span
-          className={`font-serif leading-tight tabular-nums ${quiet ? 'text-[15px] italic text-text-muted' : 'text-xl font-medium text-text-strong'} ${
+          className={`leading-tight tabular-nums ${quiet ? 'text-sm font-semibold text-text-muted' : underYear ? 'text-sm font-semibold text-text-default' : 'font-display text-[25px] font-medium text-text-strong'} ${
             approximate ? 'underline decoration-dotted decoration-highlight decoration-[1.5px] underline-offset-[5px]' : ''
           }`}
         >
           {main}
         </span>
       ) : (
-        <span className="font-serif text-base italic text-text-muted">{event.dateRaw || 'Undated'}</span>
+        <span className="text-base text-text-muted">{event.dateRaw || 'Undated'}</span>
       )}
       {sub && <span className="text-xs text-text-muted">{sub}</span>}
       {end && <span className="text-xs text-text-muted whitespace-nowrap">→ {end}</span>}
@@ -210,7 +209,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
     >
       {compact ? (
         <div className="flex items-center gap-3">
-          <span className="min-w-12 max-w-32 shrink-0 truncate font-serif text-sm font-medium text-secondary tabular-nums">
+          <span className="min-w-12 max-w-32 shrink-0 truncate text-sm font-medium text-secondary">
             {formatEventDateShort(event)}
           </span>
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-text-strong" title={event.title}>
@@ -270,7 +269,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
       ) : (
         <>
           {lightboxPhotos.length > 0 && (
-            <div className="overflow-hidden rounded-t-[11px]" data-no-edit>
+            <div className="overflow-hidden rounded-t-[13px]" data-no-edit>
               <button
                 type="button"
                 onClick={(e) => {
@@ -290,22 +289,23 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
             </div>
           )}
 
-          <div className={`grid @md:grid-cols-[6.5rem_minmax(0,1fr)] ${fill ? 'flex-1 content-start' : ''}`}>
+          <div className={`${fill ? 'flex-1 content-start' : ''}`}>
             <EventDateColumn event={event} underYear={underYear} />
 
-            <div className="flex min-w-0 items-start gap-3 px-4 pt-2 pb-4 @md:px-5 @md:pt-4 @md:pb-5">
+            <div className="flex min-w-0 items-start gap-3 px-4 pt-0.5 pb-4 @md:px-5">
               <div className="flex-1 min-w-0">
-                <h3 className="font-display text-[17px] font-bold leading-snug text-text-strong" title={event.title}>
+                <h3 className="font-display text-[25px] sm:text-[27px] font-medium leading-[1.15] text-text-strong" title={event.title}>
                   <SearchHighlight text={event.title} query={searchQuery} />
                 </h3>
                 {event.description && (
-                  <p className="mt-1.5 text-sm text-text-default leading-relaxed">
+                  <p className="mt-1 text-[15px] text-text-default leading-relaxed">
                     <SearchHighlight text={event.description} query={searchQuery} />
                   </p>
                 )}
 
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
                 {(event.location || event.people?.length > 0 || event.recurrence) && (
-                  <div className="mt-3 flex flex-col gap-1.5 text-[13px] text-secondary">
+                  <div className="contents text-sm text-secondary">
                     {event.location && (
                       <div className="flex items-center gap-2 min-w-0">
                         <MapPin size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
@@ -355,7 +355,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                   const visible = tags.length > MAX_VISIBLE ? tags.slice(0, MAX_VISIBLE - 1) : tags
                   const hidden = tags.length > MAX_VISIBLE ? tags.slice(MAX_VISIBLE - 1) : []
                   return (
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2.5">
+                    <div className="contents">
                       {visible.map((tag) => {
                         const active = filterTags.includes(tag)
                         return (
@@ -363,7 +363,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                             key={tag}
                             type="button"
                             onClick={(e) => { e.stopPropagation(); toggleTagFilter(tag) }}
-                            className={`inline-flex items-center gap-1.5 rounded-sm py-0.5 text-xs capitalize cursor-pointer transition-colors duration-100 underline-offset-4 ${
+                            className={`inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm capitalize cursor-pointer transition-colors duration-100 underline-offset-4 ${
                               active
                                 ? 'font-semibold text-text-strong underline decoration-2'
                                 : 'text-text-default hover:text-text-strong'
@@ -388,6 +388,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                     </div>
                   )
                 })()}
+                </div>
 
                 {event.attachments?.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-3">
@@ -425,7 +426,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                 )}
               </div>
 
-              <div className="absolute right-3 top-3 flex items-center gap-0.5 @md:static @md:flex-col @md:items-end @md:gap-2">
+              <div className="absolute right-3 top-3 flex items-center gap-0.5">
                 {/* Phones: one actions menu instead of stacked edit/copy icons */}
                 <div className="sm:hidden -mr-2 -mt-1.5" data-no-edit onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
@@ -497,12 +498,12 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
           {event.flagged && (
             <div
               data-no-edit
-              className="flex items-center gap-3 rounded-b-[11px] border-t border-flag/20 bg-flag-light px-4 py-2.5 text-[13px] text-rose-800 dark:text-rose-200 @md:pl-5"
+              className="flex items-center gap-3 rounded-b-[13px] border-t border-flag/20 bg-flag-light px-4 py-2.5 text-[13px] text-rose-800 dark:text-rose-200 @md:pl-5"
             >
               <Flag size={14} className="shrink-0 text-flag" aria-hidden="true" />
               <p className="min-w-0 flex-1">
                 {event.dateRaw ? (
-                  <>Source says <q className="font-serif text-sm italic">{event.dateRaw}</q></>
+                  <>The text says <q className="font-semibold">{event.dateRaw}</q></>
                 ) : (
                   event.flagReason || 'This date may be wrong'
                 )}

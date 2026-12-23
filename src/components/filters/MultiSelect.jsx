@@ -123,7 +123,7 @@ export default function MultiSelect({
                 <span className="truncate">{option}</span>
                 {counts && counts[option] != null && (
                   <span
-                    className={`ml-auto text-xs font-medium tabular-nums flex-shrink-0 ${
+                    className={`ml-auto text-xs font-medium flex-shrink-0 ${
                       dark ? 'text-sidebar-muted' : 'text-text-muted'
                     }`}
                   >

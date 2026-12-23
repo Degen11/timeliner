@@ -60,7 +60,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
             {/* Content */}
             <div className="flex min-w-0 flex-1 flex-col justify-center p-6">
               <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
-              <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
+              <h3 className="mb-2 font-display text-[25px] font-medium leading-tight text-text-strong">{event.title}</h3>
               {event.description && (
                 <p className="text-sm leading-relaxed text-text-default line-clamp-4">
                   {event.description}
@@ -74,7 +74,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
         ) : (
           <div className="p-6">
             <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
-            <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
+            <h3 className="mb-2 font-display text-[25px] font-medium leading-tight text-text-strong">{event.title}</h3>
             {event.description && (
               <p className="text-sm leading-relaxed text-text-default line-clamp-3">
                 {event.description}
@@ -143,7 +143,7 @@ function StandardCard({ event, editable, onEdit, index }) {
         )}
         <div className="p-4">
           <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
-          <h3 className="mb-1 font-display text-[15px] font-bold leading-snug text-text-strong">{event.title}</h3>
+          <h3 className="mb-1 font-display text-xl font-medium leading-snug text-text-strong">{event.title}</h3>
           {event.description && (
             <p className="text-[13px] leading-relaxed text-text-default line-clamp-2">
               {event.description}
@@ -185,9 +185,9 @@ function VerticalMagazine({
           return (
             <div key={year} className="relative pb-6">
               {/* Year header — editorial style, sticky */}
-              <div className="sticky top-14 z-10 -mx-4 px-4 py-1 mb-4 pointer-events-none" style={stickyBgStyle}>
+              <div className="sticky top-(--sticky-top) z-10 -mx-4 px-4 py-1 mb-4 pointer-events-none" style={stickyBgStyle}>
                 <div className="pointer-events-auto inline-flex items-end gap-3">
-                  <h2 className="font-serif text-4xl sm:text-[44px] font-semibold text-text-strong leading-none tabular-nums select-none">
+                  <h2 className="font-display text-5xl sm:text-[56px] font-medium text-text-strong leading-none tabular-nums select-none">
                     {year}
                   </h2>
                   <div className="flex items-center gap-2 pb-1.5">

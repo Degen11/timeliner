@@ -7,7 +7,7 @@ const LAST_UPDATED = 'September 20, 2026'
 function Section({ title, children }) {
   return (
     <section className="mt-8">
-      <h2 className="font-display text-lg font-bold text-text-strong mb-2">{title}</h2>
+      <h2 className="font-display text-[22px] font-medium text-text-strong mb-2">{title}</h2>
       <div className="space-y-3 text-sm text-text-default leading-relaxed">{children}</div>
     </section>
   )
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
         Back to Timeliner
       </Link>
 
-      <h1 className="font-display text-3xl font-bold text-text-strong">Privacy Policy</h1>
+      <h1 className="font-display text-4xl font-medium text-text-strong">Privacy Policy</h1>
       <p className="text-xs text-text-muted mt-2">Last updated: {LAST_UPDATED}</p>
 
       <p className="mt-6 text-sm text-text-default leading-relaxed">

@@ -174,5 +174,5 @@ for (const route of ROUTES) {
   await writeFile(path.join(dist, route.out), html)
   console.log(`prerendered ${route.path} → dist/${route.out} (${Math.round(html.length / 1024)} KB)`)
 }
-// Timers started by the rendered app (typewriter demo, counters) would keep Node alive.
+// Timers started by the rendered app (the landing page's demos) would keep Node alive.
 process.exit(0)

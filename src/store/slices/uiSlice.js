@@ -3,8 +3,8 @@ import { VIEWS, SORT_OPTIONS, TOAST_DURATION, RECENT_EVENTS_MAX, setCustomTagReg
 import { haptic } from '@/utils/haptics'
 import { withViewTransition } from '@/utils/viewTransition'
 
-const INSIGHTS_UNAVAILABLE = 'Claude didn’t answer this time.'
-const INSIGHTS_OFFLINE = 'We couldn’t reach Claude. Check your internet connection.'
+const INSIGHTS_UNAVAILABLE = 'Timeliner didn’t get an answer this time.'
+const INSIGHTS_OFFLINE = 'Timeliner couldn’t connect. Check your internet connection.'
 
 export function createUISlice(set, get, { persist }) {
   return {
@@ -37,8 +37,6 @@ export function createUISlice(set, get, { persist }) {
     yearJumpCounter: 0,
 
     // Parsing
-    isParsing: false,
-    parseError: null,
 
     // Insights (timeline analysis)
     insightsPanelOpen: false,
@@ -195,7 +193,5 @@ export function createUISlice(set, get, { persist }) {
     },
 
     clearToast: () => sonnerToast.dismiss(),
-    setIsParsing: (isParsing) => set({ isParsing }),
-    setParseError: (parseError) => set({ parseError }),
   }
 }

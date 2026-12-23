@@ -101,7 +101,7 @@ describe('parse.js handler', () => {
     fetch.mockResolvedValueOnce({ ok: false, text: async () => 'upstream error' })
     await handler(makeReq('POST', { text: 'hello' }), res)
     expect(res.statusCode).toBe(502)
-    expect(res.body.error).toMatch(/AI service error/)
+    expect(res.body.error).toMatch(/couldn’t get an answer/)
   })
 
   it('returns 502 when Claude returns no content', async () => {
@@ -111,7 +111,7 @@ describe('parse.js handler', () => {
     })
     await handler(makeReq('POST', { text: 'hello' }), res)
     expect(res.statusCode).toBe(502)
-    expect(res.body.error).toMatch(/No response from AI/)
+    expect(res.body.error).toMatch(/got no answer back/)
   })
 
   it('returns 502 when Claude response is not valid JSON', async () => {
@@ -121,7 +121,7 @@ describe('parse.js handler', () => {
     })
     await handler(makeReq('POST', { text: 'hello' }), res)
     expect(res.statusCode).toBe(502)
-    expect(res.body.error).toMatch(/unreadable response/)
+    expect(res.body.error).toMatch(/garbled/)
   })
 
   it('returns 200 with normalized events on success', async () => {
@@ -429,7 +429,7 @@ describe('parse.js streaming handler', () => {
     const res = streamingRes()
     await handler(makeReq('POST', { text: 'x', stream: true }), res)
     expect(res.statusCode).toBe(502)
-    expect(res.body.error).toMatch(/AI service error/)
+    expect(res.body.error).toMatch(/couldn’t get an answer/)
     expect(res.write).not.toHaveBeenCalled()
   })
 })

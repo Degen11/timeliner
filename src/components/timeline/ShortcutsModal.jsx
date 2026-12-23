@@ -102,7 +102,7 @@ export default function ShortcutsModal({ open, onClose, onImportText }) {
       className="bg-surface sm:rounded-2xl shadow-2xl max-w-4xl w-full sm:mx-4 max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden modal-surface"
     >
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 pl-5 sm:pl-7 pr-3 py-3 sm:py-4">
-        <h2 className="flex-1 font-serif text-2xl font-semibold text-text-strong">Help &amp; shortcuts</h2>
+        <h2 className="flex-1 font-display text-3xl font-medium text-text-strong">Help &amp; shortcuts</h2>
         <label className="order-3 flex h-10 sm:h-9 w-full items-center gap-2 rounded-[9px] bg-soft-accent px-2.5 text-text-muted focus-within:ring-2 focus-within:ring-secondary/15 sm:order-none sm:w-60 dark:bg-surface-raised">
           <Search size={14} aria-hidden="true" />
           <input
@@ -157,7 +157,7 @@ export default function ShortcutsModal({ open, onClose, onImportText }) {
               For a span of time, write both ends: <strong className="font-semibold text-text-strong">3 May 1996 &ndash; 1998</strong>.
             </p>
             <p className="text-[13px] leading-relaxed text-text-default">
-              Dates Claude wasn&rsquo;t sure about when importing are flagged so you can check them.
+              Dates Timeliner wasn&rsquo;t sure about when importing are flagged so you can check them.
             </p>
           </section>
           <section className="space-y-1">

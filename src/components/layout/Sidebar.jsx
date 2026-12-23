@@ -121,7 +121,7 @@ function SidebarActions({ photoCount, onPhotoLibOpen, onExportOpen }) {
         <Image size={15} className="text-text-muted dark:text-sidebar-muted" aria-hidden="true" />
         <span>Photo library</span>
         {photoCount > 0 && (
-          <span className="ml-auto text-xs tabular-nums text-text-muted dark:text-sidebar-muted">
+          <span className="ml-auto text-xs text-text-muted dark:text-sidebar-muted">
             {photoCount}
           </span>
         )}
@@ -152,7 +152,7 @@ function IconButton({ icon, label, onClick, badge, variant, dark = false }) {
         {icon}
         {badge != null && (
           <span
-            className={`absolute -top-1 -right-1.5 inline-flex items-center justify-center min-w-4 h-4 rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums ${
+            className={`absolute -top-1 -right-1.5 inline-flex items-center justify-center min-w-4 h-4 rounded-full px-1 text-[10px] font-semibold leading-none ${
               isFlagged ? 'bg-flag text-white' : 'bg-secondary text-white'
             }`}
           >
@@ -210,7 +210,7 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
 
   return (
     <motion.aside
-      className="hidden lg:flex flex-col shrink-0 bg-surface dark:bg-sidebar-bg sticky top-0 h-screen z-40 overflow-hidden border-r border-gray-200 dark:border-sidebar-border"
+      className="hidden lg:flex flex-col shrink-0 bg-frame sticky top-0 h-screen z-40 overflow-hidden"
       animate={{ width: collapsed ? 64 : 280 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
     >
@@ -218,7 +218,7 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
         {collapsed ? (
           <motion.div
             key="collapsed-header"
-            className="shrink-0 flex flex-col items-center gap-2 py-3.5 border-b border-gray-200 dark:border-sidebar-border"
+            className="shrink-0 flex flex-col items-center gap-2 py-3.5"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -239,7 +239,7 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
         ) : (
           <motion.div
             key="expanded-header"
-            className="shrink-0 px-3 py-3.5 border-b border-gray-200 dark:border-sidebar-border"
+            className="shrink-0 px-3 py-3.5"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

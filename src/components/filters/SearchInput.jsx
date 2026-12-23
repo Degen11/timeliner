@@ -25,7 +25,7 @@ function saveHistory(history) {
 const INPUT_VARIANTS = {
   // Sidebar: quiet filled field
   filled:
-    'h-10 border-transparent bg-soft-accent dark:bg-sidebar-input hover:bg-gray-100 focus:bg-surface focus:border-secondary',
+    'h-10 border-transparent bg-surface hover:border-gray-300 focus:border-secondary',
   // Mobile header: white field on the canvas
   outlined: 'h-11 border-gray-200 bg-surface focus:border-secondary',
 }

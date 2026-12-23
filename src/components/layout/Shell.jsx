@@ -5,7 +5,7 @@ import Footer from './Footer'
 import BottomTabBar from './BottomTabBar'
 import Toast from '@/components/shared/Toast'
 import { useState } from 'react'
-import { ToolbarContext, FooterContext, SidebarContext, MobileTabContext } from './shellContexts'
+import { ToolbarContext, FooterContext, SidebarContext, MobileTabContext, BareContext } from './shellContexts'
 
 export default function Shell({ children }) {
   const { pathname } = useLocation()
@@ -14,15 +14,19 @@ export default function Shell({ children }) {
   const [footerHidden, setFooterHidden] = useState(false)
   const [sidebarContent, setSidebarContent] = useState(null)
   const [mobileTab, setMobileTab] = useState('timeline')
+  // The landing page brings its own header and footer
+  const [bare, setBare] = useState(false)
 
-  const showBottomBar = footerHidden && !isShared
+  // The editor: a white page set into the pale blue frame, next to the sidebar
+  const isApp = footerHidden && !isShared
 
   return (
+    <BareContext.Provider value={setBare}>
     <ToolbarContext.Provider value={setToolbarContent}>
       <FooterContext.Provider value={setFooterHidden}>
         <SidebarContext.Provider value={setSidebarContent}>
           <MobileTabContext.Provider value={{ mobileTab, setMobileTab }}>
-            <div className="min-h-dvh flex safe-area-x">
+            <div className="min-h-dvh flex bg-frame safe-area-x">
               <a
                 href="#main-content"
                 className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1200] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-text-strong focus:shadow-lg"
@@ -31,8 +35,8 @@ export default function Shell({ children }) {
               </a>
               {sidebarContent}
 
-              <div className="flex-1 min-w-0 flex flex-col">
-                <Header toolbarContent={toolbarContent} hideLogoOnDesktop={footerHidden} />
+              <div className={clsx('flex-1 min-w-0 flex flex-col', isApp && 'app-page lg:pr-3')}>
+                {!bare && <Header toolbarContent={toolbarContent} inPage={isApp} />}
                 <main
                   id="main-content"
                   tabIndex={-1}
@@ -40,22 +44,24 @@ export default function Shell({ children }) {
                     'outline-none',
                     'flex-1',
                     isShared && 'mx-auto w-full max-w-5xl px-4 py-10',
-                    showBottomBar && 'pb-20 lg:pb-0'
+                    isApp && 'bg-canvas pb-20 lg:pb-3'
                   )}
                 >
                   {children}
                 </main>
-                {!footerHidden && <Footer />}
+                {isApp && <div className="app-page-edge" aria-hidden="true"><div /></div>}
+                {!footerHidden && !bare && <Footer />}
                 <Toast />
               </div>
             </div>
 
-            {showBottomBar && (
+            {isApp && (
               <BottomTabBar activeTab={mobileTab} onTabChange={setMobileTab} />
             )}
           </MobileTabContext.Provider>
         </SidebarContext.Provider>
       </FooterContext.Provider>
     </ToolbarContext.Provider>
+    </BareContext.Provider>
   )
 }

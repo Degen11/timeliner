@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#0e0c0a" />
+    <meta name="theme-color" content="#dbe6fa" />
     <title>Timeliner: Turn Text into an Interactive AI Timeline</title>
     <meta name="description" content="Turn text into interactive timelines with AI. Paste journal entries, family history, or research notes and get a visual timeline." />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -32,7 +32,7 @@
     <meta name="twitter:image:alt" content="Timeliner: a pasted sentence turned into an interactive timeline" />
 
     <!-- JSON-LD structured data. The FAQPage answers must match LANDING_FAQ in
-         src/components/timeline/LandingContent.jsx, which renders them visibly. -->
+         src/components/landing/data.js, which renders them visibly. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -85,50 +85,50 @@
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "How do I create a timeline from text?",
+              "name": "Is it really free?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Paste any text containing dates and events into Timeliner. The AI automatically extracts events and builds an interactive timeline. Supported formats include biographies, journals, historical accounts, research notes, and more."
+                "text": "Yes. There’s nothing to pay and no account to make."
               }
             },
             {
               "@type": "Question",
-              "name": "Is Timeliner free to use?",
+              "name": "Where does my timeline live?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, Timeliner is completely free. Your timeline data is stored locally in your browser with optional cloud sync."
+                "text": "In your browser, on this device. Cloud sync can keep a backup copy online too. To move a timeline to another device, export a backup file and open it there."
               }
             },
             {
               "@type": "Question",
-              "name": "Can I share my timeline with others?",
+              "name": "What can I paste?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. Use the Share button to generate a shareable link that anyone can view in their browser without creating an account."
+                "text": "Biographies, journals, family histories, research notes, project logs, travel plans. If it has dates in it, it works. You can also upload CSV, calendar, Markdown and JSON files."
               }
             },
             {
               "@type": "Question",
-              "name": "What file formats can I import into Timeliner?",
+              "name": "What if a date is wrong?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Timeliner supports plain text paste, CSV import, and JSON import. The AI can extract dated events from any unstructured text."
+                "text": "You see every event before it’s saved, next to the words it came from. After that you can edit anything."
               }
             },
             {
               "@type": "Question",
-              "name": "Does Timeliner work offline?",
+              "name": "Can other people see it?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. Timeliner is a Progressive Web App (PWA). After your first visit, the app is cached and your timelines work offline, stored locally in your browser. Extracting new events with AI needs a connection."
+                "text": "Only if you make a share link. Anyone with the link can view it in their browser."
               }
             },
             {
               "@type": "Question",
-              "name": "What types of timelines can I create?",
+              "name": "Does it work offline?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "You can create personal biographies, family histories, project timelines, historical event timelines, research chronologies, travel itineraries, and any other sequence of dated events."
+                "text": "Yes, after your first visit. Only pulling events out of new text needs a connection."
               }
             }
           ]

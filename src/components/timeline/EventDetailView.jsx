@@ -46,7 +46,7 @@ function NeighborCard({ event, direction, from, onOpen }) {
         {!isBefore && <ArrowRight size={12} aria-hidden="true" />}
       </span>
       <span className="line-clamp-2 text-sm font-semibold leading-snug text-text-strong">{event.title}</span>
-      <span className="font-serif text-[13px] text-text-default">{formatEventDate(event)}</span>
+      <span className="text-[13px] text-text-default">{formatEventDate(event)}</span>
     </button>
   )
 }
@@ -187,14 +187,14 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
             <div className="space-y-1.5">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: getEventColor(event).dot }} aria-hidden="true" />
-                <span className="font-serif text-[17px] text-text-default tabular-nums">{formatEventDate(event)}</span>
+                <span className="text-[17px] text-text-default">{formatEventDate(event)}</span>
                 {(precisionNote || duration || relative) && (
                   <span className="text-xs text-text-muted">
                     {[duration, precisionNote, relative].filter(Boolean).join(' · ')}
                   </span>
                 )}
               </p>
-              <h2 className="font-serif text-[28px] sm:text-[30px] font-semibold leading-tight text-text-strong">{event.title}</h2>
+              <h2 className="font-display text-[34px] sm:text-4xl font-medium leading-tight text-text-strong">{event.title}</h2>
             </div>
 
             {event.flagged && (
@@ -202,7 +202,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                 <Flag size={14} className="shrink-0 text-flag" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   {event.dateRaw && event.dateRaw !== event.dateStart ? (
-                    <>Source says <q className="font-serif text-sm italic">{event.dateRaw}</q></>
+                    <>The text says <q className="font-semibold">{event.dateRaw}</q></>
                   ) : (
                     event.flagReason || 'Date flagged for review'
                   )}
@@ -326,7 +326,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                     onClick={() => go(rel)}
                     className="-mx-2 flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
                   >
-                    <span className="w-10 shrink-0 font-serif text-[13px] tabular-nums text-text-default">
+                    <span className="w-10 shrink-0 text-[13px] text-text-default">
                       {getISOYear(rel.dateStart, null) ?? formatEventDateShort(rel)}
                     </span>
                     <span className="truncate text-sm text-text-strong">{rel.title}</span>
@@ -361,7 +361,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                   closeEventDetail()
                   onEdit(event)
                 }}
-                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-[10px] bg-text-strong px-4 text-sm font-semibold text-canvas shadow-sm transition-opacity duration-150 hover:opacity-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
+                className="inline-flex h-11 sm:h-9 items-center gap-1.5 rounded-[10px] bg-highlight px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
               >
                 <Pencil size={13} />
                 Edit

@@ -38,7 +38,7 @@ function Chip({ option, active, count, showColors, onClick, tabIndex }) {
       {active ? (
         <X size={12} strokeWidth={2.5} className="shrink-0 opacity-70" aria-hidden="true" />
       ) : (
-        count != null && <span className="text-xs lg:text-[11px] tabular-nums text-text-muted">{count}</span>
+        count != null && <span className="text-xs lg:text-[11px] text-text-muted">{count}</span>
       )}
     </button>
   )
@@ -240,7 +240,7 @@ export default function FilterChips({
                         {showColors && <ColorDot tag={option} />}
                         <span className="truncate">{option}</span>
                         {counts?.[option] != null && (
-                          <span className="ml-auto text-xs tabular-nums text-text-muted shrink-0">
+                          <span className="ml-auto text-xs text-text-muted shrink-0">
                             {counts[option]}
                           </span>
                         )}

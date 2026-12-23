@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest'
 import { normalizeCSVEvent, normalizeJSONEvents, normalizeICSEvents, normalizeMarkdownEvents } from '../importHelpers'
 
 describe('normalizeCSVEvent', () => {
+  it('takes the precision from the date when the file names none', () => {
+    const precision = (date) => normalizeCSVEvent({ title: 'Move', date }).datePrecision
+    expect(precision('1956')).toBe('year')
+    expect(precision('1956-03')).toBe('month')
+    expect(precision('1956-03-02')).toBe('day')
+  })
+
   it('creates a valid event from a CSV row', () => {
     const event = normalizeCSVEvent({
       title: 'Born in Wisconsin',
