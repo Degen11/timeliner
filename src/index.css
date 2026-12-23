@@ -3,6 +3,16 @@
 /* Enable class-based dark mode with Tailwind's dark: prefix */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Sidebar folding, by the height each part really gets (containers set in
+   SidebarContent). sidebar-short: the review card goes to one line. Then the
+   filters drop the decade shortcuts, the year histogram, some spacing, and
+   last put the People/Tags labels beside their chips. */
+@custom-variant sidebar-short (@container sidebar (height < 650px));
+@custom-variant filters-short (@container filters (height < 386px));
+@custom-variant filters-compact (@container filters (height < 322px));
+@custom-variant filters-tight (@container filters (height < 276px));
+@custom-variant filters-tiny (@container filters (height < 262px));
+
 @theme {
   --animate-fade-in: fade-in 0.2s ease-out;
 

@@ -163,7 +163,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
       {!singleYear && (
         <>
           {/* Years you keep are dark, years filtered out stay light */}
-          <div className="flex items-end gap-[2px] h-10 px-[5px] [@media(max-height:760px)]:hidden" aria-hidden="true">
+          <div className="flex items-end gap-[2px] h-10 px-[5px] filters-compact:hidden" aria-hidden="true">
             {bins.map((bin) => {
               const inRange = bin.to >= from && bin.from <= to
               const tone = bin.count === 0
@@ -268,7 +268,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
       </div>
 
       {showDecades && (
-        <div className="flex flex-wrap gap-1 [@media(max-height:820px)]:hidden" role="group" aria-label="Jump to a decade">
+        <div className="flex flex-wrap gap-1 filters-short:hidden" role="group" aria-label="Jump to a decade">
           {decades.map(({ start, count }) => {
             const active = from === Math.max(start, min) && to === Math.min(start + 9, max)
             return (
