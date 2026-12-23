@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Loader2, AlertTriangle, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react'
+import { X, Loader2, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import { Button } from '@/components/ui/Button'
@@ -438,13 +438,19 @@ export default function InsightsPanel({ onEditEvent }) {
         {loading ? (
           <LoadingState />
         ) : error ? (
-          <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-            <AlertTriangle size={22} className="mb-3 text-error" aria-hidden="true" />
-            <p className="text-sm text-text-default">{error}</p>
-            <Button size="sm" variant="secondary" onClick={fetchInsights} className="mt-4">
-              <RefreshCw size={12} />
-              Try again
-            </Button>
+          <div role="alert" className="pb-1">
+            <p className="text-sm leading-relaxed text-text-default">
+              {/[.!?]$/.test(error) ? error : `${error}.`} Nothing on your timeline has changed.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <Button onClick={fetchInsights} className="rounded-[10px] bg-text-strong text-canvas dark:text-canvas font-semibold hover:bg-text-strong hover:opacity-90">
+                <RefreshCw size={14} />
+                Try again
+              </Button>
+              <Button variant="secondary" onClick={handleClose} className="rounded-[10px]">
+                Not now
+              </Button>
+            </div>
           </div>
         ) : visibleInsights.length > 0 ? (
           <div className="space-y-3">

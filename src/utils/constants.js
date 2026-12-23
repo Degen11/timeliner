@@ -98,6 +98,9 @@ export const VIRTUALIZE_THRESHOLD = 60
 export const HORIZONTAL_RENDER_CAP = 200
 export const GRAPH_MAX_PEOPLE = 60
 
+// Places the map couldn't find that are listed by name under it
+export const MAP_MISSING_MAX = 3
+
 // ─── Sidebar filters ─────────────────────────────────────────
 // People/tag chips shown before the rest collapse behind a "N more" chip
 export const FILTER_CHIPS_VISIBLE = 6

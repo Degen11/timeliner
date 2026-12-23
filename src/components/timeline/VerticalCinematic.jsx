@@ -1,5 +1,4 @@
-import { MapPin } from 'lucide-react'
-import Badge from '@/components/shared/Badge'
+import { MapPin, User } from 'lucide-react'
 import PhotoStrip from '@/components/shared/PhotoStrip'
 import useEventCard from '@/hooks/useEventCard'
 import renderLightbox from '@/hooks/useLightbox'
@@ -7,6 +6,7 @@ import useScrollReveal from '@/hooks/useScrollReveal'
 import { getEventsByYear, getEventsByMonth } from '@/store/selectors'
 import { formatEventDate } from '@/utils/dateUtils'
 import { CARD_STYLE } from '@/utils/constants'
+import { CARD_DATE_CLASS, MetaLine, TagSwatches } from './CardMeta'
 import useTimelineStore from '@/store/useTimelineStore'
 
 function CinematicCard({ event, side, editable, onEdit, index }) {
@@ -73,13 +73,8 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
               />
             </div>
           ) : (
-            <div className="p-5 pb-3">
-              <span
-                className="inline-flex text-[11px] font-bold uppercase tracking-wider mb-2"
-                style={{ color: accentColor }}
-              >
-                {formatEventDate(event)}
-              </span>
+            <div className="p-5 pb-1">
+              <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
               <h3 className="text-base font-bold text-gray-900 leading-snug">{event.title}</h3>
             </div>
           )}
@@ -87,28 +82,13 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
           {/* Body content */}
           <div className={`px-5 ${heroPhoto ? 'pt-3' : 'pt-1'} pb-4`}>
             {event.description && (
-              <p className="text-sm text-gray-600 leading-relaxed mb-3 line-clamp-3">
+              <p className="text-sm text-text-default leading-relaxed line-clamp-3">
                 {event.description}
               </p>
             )}
-            {event.location && (
-              <div className="flex items-center gap-1 text-xs text-gray-500 mb-2.5">
-                <MapPin size={11} className="text-gray-400 shrink-0" />
-                <span className="truncate">{event.location}</span>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {event.people?.map((person) => (
-                <Badge key={person} variant="accent" small>
-                  {person}
-                </Badge>
-              ))}
-              {event.tags?.map((tag) => (
-                <Badge key={tag} variant={tag} small>
-                  {tag}
-                </Badge>
-              ))}
-            </div>
+            {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+            {event.people?.length > 0 && <MetaLine icon={User}>{event.people.join(', ')}</MetaLine>}
+            <TagSwatches tags={event.tags} />
           </div>
 
           {/* Accent stripe */}
@@ -135,7 +115,7 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
         />
         {/* Connector line to card */}
         <div
-          className={`absolute top-[28px] h-px w-[calc(50%-8px)] ${side === 'left' ? 'right-0' : 'left-0'}`}
+          className={`absolute top-[28px] h-px w-[calc(50%-8px)] ${side === 'left' ? 'left-0' : 'right-0'}`}
           style={{ backgroundColor: `${accentColor}40` }}
         />
       </div>
@@ -168,6 +148,10 @@ function VerticalCinematic({
   const sortOrder = useTimelineStore((s) => s.sortOrder)
   const groups = groupZoom === 'month' ? getEventsByMonth(events, sortOrder) : getEventsByYear(events, sortOrder)
 
+  // Sides alternate down the whole timeline. Restarting in each group would put
+  // every event on the left when most years hold a single one.
+  let globalIdx = 0
+
   return (
     <div className="relative max-w-5xl mx-auto">
       {/* Center spine — animated draw */}
@@ -191,7 +175,7 @@ function VerticalCinematic({
                 <CinematicCard
                   key={event.id}
                   event={event}
-                  side={i % 2 === 0 ? 'left' : 'right'}
+                  side={globalIdx++ % 2 === 0 ? 'left' : 'right'}
                   editable={editable}
                   onEdit={onEditEvent}
                   index={i}

@@ -155,10 +155,14 @@
 }
 
 /* Keyboard focus: visible ring for accessibility (WCAG 2.4.7) */
-*:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* In the base layer so a component's own focus style replaces it. Outside a
+   layer it beat every utility and drew a second ring around text fields. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 /* Mouse clicks: no visible outline */

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { MapPin, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { MapPin, MapPinOff, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { formatEventDate } from '@/utils/dateUtils'
-import { getTagPalette, MOTION_DURATION, EASE_OUT } from '@/utils/constants'
+import { getTagPalette, MAP_MISSING_MAX, MOTION_DURATION, EASE_OUT } from '@/utils/constants'
+import { pluralize } from '@/utils/ui'
 import EmptyState from '@/components/shared/EmptyState'
 import useTimelineStore from '@/store/useTimelineStore'
 
@@ -110,65 +111,52 @@ function FitBounds({ positions }) {
   return null
 }
 
+const popupArrowCls =
+  'flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-text-default transition-colors hover:bg-surface-raised cursor-pointer disabled:text-gray-300 disabled:hover:bg-transparent disabled:cursor-default'
+
+// Divs, not paragraphs: Leaflet gives every <p> in a popup an 18px margin
 function PopupContent({ events: popupEvents }) {
   const [idx, setIdx] = useState(0)
   const evt = popupEvents[idx]
   const total = popupEvents.length
-
-  if (total === 1) {
-    return (
-      <div className="min-w-[180px]">
-        <p className="font-semibold text-sm text-text-strong mb-0.5">{evt.title}</p>
-        <p className="text-xs text-text-muted">{formatEventDate(evt)}</p>
-        {evt.location && (
-          <p className="text-xs text-text-muted mt-0.5 flex items-center gap-1">
-            <MapPin size={10} />
-            {evt.location}
-          </p>
-        )}
-        {evt.people?.length > 0 && (
-          <p className="text-xs text-text-muted mt-0.5">{evt.people.join(', ')}</p>
-        )}
-        {evt.description && (
-          <p className="text-xs text-text-muted mt-1 line-clamp-2">{evt.description}</p>
-        )}
-      </div>
-    )
+  const step = (by) => (e) => {
+    e.stopPropagation()
+    setIdx((i) => Math.min(total - 1, Math.max(0, i + by)))
   }
 
   return (
-    <div className="min-w-[200px]">
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
-          {evt.location} &middot; {total} events
-        </p>
+    <div className="w-56 font-sans">
+      <div className="flex items-center gap-1.5 text-xs text-text-default">
+        <MapPin size={12} className="shrink-0 text-text-muted" aria-hidden="true" />
+        <span className="truncate">{evt.location}</span>
       </div>
-      <div>
-        <p className="font-semibold text-sm text-text-strong mb-0.5">{evt.title}</p>
-        <p className="text-xs text-text-muted">{formatEventDate(evt)}</p>
-        {evt.people?.length > 0 && (
-          <p className="text-xs text-text-muted mt-0.5">{evt.people.join(', ')}</p>
-        )}
-        {evt.description && (
-          <p className="text-xs text-text-muted mt-1 line-clamp-2">{evt.description}</p>
-        )}
-      </div>
-      <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-gray-100">
+      <div className="mt-2 font-serif text-[13px] tabular-nums text-text-default">{formatEventDate(evt)}</div>
+      <div className="font-display text-[15px] font-bold leading-snug text-text-strong">{evt.title}</div>
+      {evt.description && (
+        <div className="mt-1 text-[13px] leading-relaxed text-text-default line-clamp-2">{evt.description}</div>
+      )}
+      {evt.people?.length > 0 && (
+        <div className="mt-1.5 truncate text-xs text-text-default">{evt.people.join(', ')}</div>
+      )}
+      <div className="mt-3 flex items-center gap-1 border-t border-gray-200 pt-2">
         <button
-          onClick={(e) => { e.stopPropagation(); setIdx((i) => Math.max(0, i - 1)) }}
-          disabled={idx === 0}
-          className={`rounded p-0.5 transition-colors ${idx === 0 ? 'text-gray-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100 cursor-pointer'}`}
+          type="button"
+          onClick={() => useTimelineStore.getState().openEventDetail(evt)}
+          className="h-9 sm:h-7 text-[13px] font-semibold text-text-strong underline decoration-gray-300 underline-offset-4 hover:decoration-current cursor-pointer"
         >
-          <ChevronLeft size={14} />
+          Open event
         </button>
-        <span className="text-[11px] text-text-muted tabular-nums">{idx + 1} / {total}</span>
-        <button
-          onClick={(e) => { e.stopPropagation(); setIdx((i) => Math.min(total - 1, i + 1)) }}
-          disabled={idx === total - 1}
-          className={`rounded p-0.5 transition-colors ${idx === total - 1 ? 'text-gray-200' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100 cursor-pointer'}`}
-        >
-          <ChevronRight size={14} />
-        </button>
+        {total > 1 && (
+          <div className="ml-auto flex items-center">
+            <button type="button" onClick={step(-1)} disabled={idx === 0} aria-label="Previous event here" className={popupArrowCls}>
+              <ChevronLeft size={16} />
+            </button>
+            <span className="text-xs text-text-default tabular-nums">{idx + 1} of {total}</span>
+            <button type="button" onClick={step(1)} disabled={idx === total - 1} aria-label="Next event here" className={popupArrowCls}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -243,6 +231,15 @@ function MapView({ events }) {
     return () => { cancelled = true }
   }, [eventsWithLocation, uniqueLocations])
 
+  // One event per place the search couldn't find, to open and fix the spelling
+  const missing = loading
+    ? []
+    : eventsWithLocation.filter(
+        (e, i, all) =>
+          !geocoded.some((g) => g.event.id === e.id) &&
+          all.findIndex((o) => o.location.toLowerCase().trim() === e.location.toLowerCase().trim()) === i
+      )
+
   const positions = geocoded.map((g) => [g.lat, g.lng])
 
   if (noLocations) {
@@ -259,9 +256,9 @@ function MapView({ events }) {
   return (
     <div className="space-y-3">
       {loading && (
-        <div className="flex items-center gap-2 text-xs text-gray-400">
+        <div className="flex items-center gap-2 text-[13px] text-text-default" role="status">
           <Loader2 size={14} className="animate-spin" />
-          <span>Geocoding locations... {progress} of {uniqueLocations.length}</span>
+          <span>Finding places on the map, {progress} of {uniqueLocations.length}</span>
         </div>
       )}
 
@@ -325,10 +322,30 @@ function MapView({ events }) {
         </MapContainer>
       </motion.div>
 
-      {!loading && geocoded.length > 0 && (
-        <p className="text-[11px] text-gray-400">
-          {geocoded.length} of {eventsWithLocation.length} location{eventsWithLocation.length !== 1 ? 's' : ''} mapped
-        </p>
+      {!loading && (geocoded.length > 0 || missing.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-text-default" role="status">
+          <span>
+            {geocoded.length} of {pluralize(eventsWithLocation.length, 'event')} on the map
+          </span>
+          {missing.length > 0 && (
+            <span className="flex flex-wrap items-center gap-1.5">
+              Couldn’t find
+              {missing.slice(0, MAP_MISSING_MAX).map((event) => (
+                <button
+                  key={event.id}
+                  type="button"
+                  onClick={() => useTimelineStore.getState().openEventDetail(event)}
+                  aria-label={`${event.location}, open ${event.title}`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-3 text-text-strong transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+                >
+                  <MapPinOff size={13} className="text-text-muted" aria-hidden="true" />
+                  {event.location}
+                </button>
+              ))}
+              {missing.length > MAP_MISSING_MAX && <span>and {missing.length - MAP_MISSING_MAX} more</span>}
+            </span>
+          )}
+        </div>
       )}
     </div>
   )

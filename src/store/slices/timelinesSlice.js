@@ -299,7 +299,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       persist({ ...get(), ...updates })
       removeTimelineRemote(id)
       if (deleted) {
-        get().showToast(`"${deleted.name}" deleted`, {
+        get().showToast(`“${deleted.name}” deleted`, {
           duration: TOAST_DURATION.MEDIUM,
           actionLabel: 'Undo',
           onAction: () => {

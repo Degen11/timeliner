@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { useHotkeys } from 'react-hotkeys-hook'
-import Badge from '@/components/shared/Badge'
 import useEventCard from '@/hooks/useEventCard'
 import renderLightbox from '@/hooks/useLightbox'
 import useDragScroll from '@/hooks/useDragScroll'
 import useRedateDrag from '@/hooks/useRedateDrag'
 import RedateLabel from './RedateLabel'
 import useScrollReveal from '@/hooks/useScrollReveal'
+import { TagSwatches } from './CardMeta'
 import useTimelineStore from '@/store/useTimelineStore'
 import {
   safeDateCompare,
@@ -18,7 +18,8 @@ import {
 import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
 
 const YEAR_WIDTH = 240
-const AXIS_Y = 320
+// Midway down, so the tallest photo card fits on either side of the line
+const AXIS_Y = 350
 const PADDING = 120
 const CARD_WIDTH = 200
 const CARD_GAP = 24
@@ -43,13 +44,10 @@ function PanoramicCard({
   } = useEventCard(event, { editable, onEdit, onSelect })
   const { ref, revealed } = useScrollReveal()
 
-  // Staggered heights based on content and depth
-  const hasPhoto = !!heroPhoto
-  const cardHeight = hasPhoto ? (depth === 0 ? 260 : 200) : 120
   const scale = depth === 0 ? 1 : depth === 1 ? 0.92 : 0.85
   const opacity = depth === 0 ? 1 : depth === 1 ? 0.9 : 0.8
 
-  const topPos = isAbove ? AXIS_Y - cardHeight - 40 - depth * 20 : AXIS_Y + 40 + depth * 20
+  const topPos = isAbove ? AXIS_Y - 40 - depth * 20 : AXIS_Y + 40 + depth * 20
   const isRedating = redate.draggingId === event.id
   const dragOffset = redate.offsetFor(event.id)
   const delayClass = index > 0 && index <= 5 ? `scroll-reveal-delay-${index}` : ''
@@ -67,7 +65,9 @@ function PanoramicCard({
           top: topPos,
           width: CARD_WIDTH,
           opacity: revealed ? (isSelected ? 1 : opacity) : undefined,
-          transform: `${revealed ? '' : 'translateY(16px) '}scale(${isSelected ? 1.05 : scale})`,
+          // Cards above the line hang from their bottom edge, so the gap to the dot is the same at any height
+          transformOrigin: isAbove ? 'bottom' : 'top',
+          transform: `${isAbove ? 'translateY(-100%) ' : ''}${revealed ? '' : 'translateY(16px) '}scale(${isSelected ? 1.05 : scale})`,
         }}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
@@ -88,7 +88,7 @@ function PanoramicCard({
                 alt={heroPhoto.name}
                 loading="lazy"
                 decoding="async"
-                className={`w-full object-cover ${depth === 0 ? 'h-36' : 'h-24'}`}
+                className={`w-full object-cover ${depth === 0 ? 'h-28' : 'h-20'}`}
                 onClick={(e) => {
                   e.stopPropagation()
                   setLightboxIndex(0)
@@ -112,34 +112,25 @@ function PanoramicCard({
           )}
           <div className="p-3">
             <span
-              className="text-[9px] font-bold uppercase tracking-widest block mb-1"
-              style={{ color: color.dot }}
+              className="block font-serif text-xs tabular-nums text-text-default mb-1"
             >
               {formatEventDate(event)}
             </span>
-            <h3 className="text-xs font-bold text-gray-900 leading-snug line-clamp-2 mb-1">
+            <h3 className="font-display text-[13px] font-bold text-text-strong leading-snug line-clamp-2 mb-1">
               {event.title}
             </h3>
-            {event.description && (depth === 0 || isSelected) && (
-              <p className="text-[10px] text-gray-500 leading-relaxed line-clamp-2 mb-1">
+            {event.description && (depth === 0 || (isSelected && !heroPhoto)) && (
+              <p className="text-xs text-text-default leading-relaxed line-clamp-2 mb-1">
                 {event.description}
               </p>
             )}
             {event.location && (
-              <div className="flex items-center gap-0.5 text-[9px] text-gray-400 mb-1">
-                <MapPin size={8} className="shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs text-secondary mb-1">
+                <MapPin size={12} className="shrink-0 text-text-muted" aria-hidden="true" />
                 <span className="truncate">{event.location}</span>
               </div>
             )}
-            {event.tags?.length > 0 && (
-              <div className="flex flex-wrap gap-0.5 mt-1">
-                {event.tags.slice(0, 2).map((tag) => (
-                  <Badge key={tag} variant={tag} small>
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
+            <TagSwatches tags={event.tags?.slice(0, 2)} />
           </div>
         </div>
       </div>
@@ -176,7 +167,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
   const getX = (event) => {
     if (!event.dateStart) return PADDING
     const year = getISOYear(event.dateStart, minYear)
-    const month = getISOMonth(event.dateStart)
+    const month = Math.max(getISOMonth(event.dateStart), 0) // no month: the start of that year
     return PADDING + (year - minYear) * YEAR_WIDTH + (month / 12) * YEAR_WIDTH
   }
 
@@ -247,7 +238,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
 
           {/* Axis line with gradient */}
           <defs>
-            <linearGradient id="axis-gradient" x1="0" x2="1" y1="0" y2="0">
+            <linearGradient id="axis-gradient" gradientUnits="userSpaceOnUse" x1={0} x2={totalWidth} y1={0} y2={0}>
               <stop offset="0%" stopColor="var(--color-gray-200)" stopOpacity="0" />
               <stop offset="10%" stopColor="var(--color-gray-200)" stopOpacity="1" />
               <stop offset="90%" stopColor="var(--color-gray-200)" stopOpacity="1" />
@@ -280,7 +271,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
                   x={x}
                   y={AXIS_Y + 32}
                   className="text-[12px] font-bold"
-                  fill="var(--color-gray-400)"
+                  fill="var(--color-text-muted)"
                   textAnchor="middle"
                 >
                   {year}

@@ -806,7 +806,7 @@ describe('moveEventDate (drag-to-redate)', () => {
     expect(moved.dateStart).toBe('1995-07')
     expect(moved.dateEnd).toBe('1997-10')
     expect(state.showToast).toHaveBeenCalledWith(
-      expect.stringContaining('Moved "Lived in Paris" to'),
+      expect.stringContaining('Moved “Lived in Paris” to'),
       expect.objectContaining({ actionLabel: 'Undo' })
     )
   })

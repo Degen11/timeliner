@@ -18,7 +18,7 @@ const actionCls =
   'inline-flex h-11 sm:h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-text-strong whitespace-nowrap hover:bg-soft-accent data-[state=open]:bg-soft-accent transition-colors duration-150 cursor-pointer'
 
 const fieldCls =
-  'min-w-0 rounded-lg border border-gray-200 bg-surface px-2.5 py-1.5 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:outline-none focus:border-gray-400 transition-colors duration-150'
+  'min-w-0 rounded-lg border border-gray-200 bg-surface px-2.5 py-1.5 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/15 transition-colors duration-150'
 
 const secondaryBtnCls =
   'rounded-lg border border-gray-200 bg-surface px-3 py-1.5 text-xs font-medium text-text-strong hover:bg-soft-accent transition-colors duration-150 cursor-pointer'

@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Link2Off, List, GripHorizontal, LayoutGrid, MapPin, GitBranch, Clock, Copy, Sun, Moon } from 'lucide-react'
 import LZString from 'lz-string'
+import { pluralize } from '@/utils/ui'
 import { VIEWS, applyDarkMode } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
 import TimelineViewRenderer from '@/components/timeline/TimelineViewRenderer'
 import EventDetailView from '@/components/timeline/EventDetailView'
 import EmptyState from './EmptyState'
+import { getYearSpan } from '@/store/selectors'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { Button } from '@/components/ui/Button'
 import { parseLooseEvents } from '@/schemas/event'
 
@@ -151,52 +154,41 @@ export default function SharedViewPage() {
     )
   }
 
+  const span = getYearSpan(events)
+
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-text-strong tracking-tight">
-            {meta?.title || 'Shared Timeline'}
-          </h1>
-          <p className="text-sm text-text-muted mt-0.5">
-            {events.length} event{events.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
+      <div className="mb-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-text-strong tracking-tight">
+              {meta?.title || 'Shared Timeline'}
+            </h1>
+            <p className="text-sm text-text-default mt-0.5">
+              {pluralize(events.length, 'event')}
+              {span && <> · {span.min === span.max ? span.min : `${span.min}–${span.max}`}</>}
+              {' · '}View only
+            </p>
+          </div>
+          <Button
             onClick={handleCopyToTimelines}
             disabled={copied}
-            className="text-sm text-secondary hover:text-secondary-hover inline-flex items-center gap-1.5 no-underline border border-secondary/20 rounded-lg px-3 py-1.5 hover:bg-secondary/5 transition-colors cursor-pointer disabled:opacity-50"
+            className="rounded-[10px] bg-text-strong text-canvas dark:text-canvas font-semibold hover:bg-text-strong hover:opacity-90"
           >
-            <Copy size={12} />
-            {copied ? 'Copied!' : 'Copy to my timelines'}
-          </button>
+            <Copy size={14} />
+            {copied ? 'Copied' : 'Copy to my timelines'}
+          </Button>
+        </div>
 
-          <button
-            onClick={toggleDarkMode}
-            className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer border border-gray-200"
-            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {darkMode ? <Sun size={14} /> : <Moon size={14} />}
-          </button>
-
-          <Link
-            to="/"
-            className="text-sm text-secondary hover:underline inline-flex items-center gap-1 no-underline"
-          >
-            Create your own <ExternalLink size={12} />
-          </Link>
-
-          <div className="flex items-center gap-0.5 rounded-lg border border-gray-200 bg-gray-50 p-0.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <div className="flex items-center gap-0.5 rounded-[10px] bg-soft-accent dark:bg-surface-raised p-0.5">
             {VIEW_OPTIONS.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
+                type="button"
                 onClick={() => setActiveView(key)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
-                  activeView === key
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                className={`flex h-10 sm:h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-all cursor-pointer ${
+                  activeView === key ? 'bg-surface text-text-strong shadow-sm' : 'text-text-default hover:text-text-strong'
                 }`}
                 aria-label={label}
                 aria-pressed={activeView === key}
@@ -205,6 +197,16 @@ export default function SharedViewPage() {
                 <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            <Link to="/" className="text-[13px] text-text-default underline decoration-gray-300 underline-offset-4 hover:text-text-strong hover:decoration-current">
+              Make your own
+            </Link>
+            <Tooltip label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+              <Button variant="ghost" size="icon" onClick={toggleDarkMode} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+                {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </div>

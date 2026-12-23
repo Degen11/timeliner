@@ -15,21 +15,25 @@ export default function ImportMenu({ compact = false, inline = false }) {
             <span>{error}</span>
           </div>
         )}
-        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('json') }}>
-          <Braces size={14} className="text-text-muted shrink-0" />
-          Import JSON
-        </DropdownMenuItem>
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('csv') }}>
           <Table size={14} className="text-text-muted shrink-0" />
-          Import CSV
+          <span className="flex-1">Spreadsheet</span>
+          <span className="text-xs text-text-muted">.csv</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('ics') }}>
           <Calendar size={14} className="text-text-muted shrink-0" />
-          Import Calendar (.ics)
+          <span className="flex-1">Calendar</span>
+          <span className="text-xs text-text-muted">.ics</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('markdown') }}>
           <FileText size={14} className="text-text-muted shrink-0" />
-          Import Markdown
+          <span className="flex-1">Markdown notes</span>
+          <span className="text-xs text-text-muted">.md</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('json') }}>
+          <Braces size={14} className="text-text-muted shrink-0" />
+          <span className="flex-1">Timeliner backup</span>
+          <span className="text-xs text-text-muted">.json</span>
         </DropdownMenuItem>
         {inputs}
       </>
@@ -59,19 +63,23 @@ export default function ImportMenu({ compact = false, inline = false }) {
         )}
         <DropdownMenuItem onSelect={() => pick('json')}>
           <Braces size={14} className="text-text-muted" />
-          Import JSON
+          <span className="flex-1">Timeliner backup</span>
+          <span className="text-xs text-text-muted">.json</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => pick('csv')}>
           <Table size={14} className="text-text-muted" />
-          Import CSV
+          <span className="flex-1">Spreadsheet</span>
+          <span className="text-xs text-text-muted">.csv</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => pick('ics')}>
           <Calendar size={14} className="text-text-muted" />
-          Import Calendar (.ics)
+          <span className="flex-1">Calendar</span>
+          <span className="text-xs text-text-muted">.ics</span>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => pick('markdown')}>
           <FileText size={14} className="text-text-muted" />
-          Import Markdown
+          <span className="flex-1">Markdown notes</span>
+          <span className="text-xs text-text-muted">.md</span>
         </DropdownMenuItem>
         {inputs}
       </DropdownMenuContent>
