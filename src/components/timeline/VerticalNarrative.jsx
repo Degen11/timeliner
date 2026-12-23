@@ -187,7 +187,7 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
         </div>
       </div>
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </div>
   )
 }

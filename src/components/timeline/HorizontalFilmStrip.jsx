@@ -159,7 +159,7 @@ function FilmCard({ event, x, rotation, editable, onEdit, onSelect, isSelected, 
         </div>
       )}
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </>
   )
 }

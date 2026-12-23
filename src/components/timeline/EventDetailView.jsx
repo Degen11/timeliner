@@ -354,7 +354,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
             )}
           </div>
 
-          {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex })}
+          {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex, event })}
         </>
       )}
     </AnimatedModal>

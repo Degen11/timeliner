@@ -13,7 +13,7 @@ const PopoverContent = ({ className, align = 'center', sideOffset = 4, ref, ...p
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        'z-[1100] w-72 rounded-xl border border-gray-200 bg-surface p-4 shadow-lg outline-none',
+        'pointer-events-auto z-[1100] w-72 rounded-xl border border-gray-200 bg-surface p-4 shadow-lg outline-none',
         'radix-select-animate',
         className
       )}

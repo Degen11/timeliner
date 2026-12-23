@@ -2,10 +2,11 @@ import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useHotkeys } from 'react-hotkeys-hook'
 import clsx from 'clsx'
-import { X, Tag, Trash2, UserPlus, CalendarClock, Check } from 'lucide-react'
+import { X, Tag, Trash2, UserPlus, CalendarClock, Check, ArrowLeft, ArrowRight } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { summarizeSelection } from '@/store/selectors'
-import { TAG_OPTIONS, SPRING, BATCH_MENU_OFFSET, getTagPalette } from '@/utils/constants'
+import { formatEventDate, safeDateCompare, shiftISODate } from '@/utils/dateUtils'
+import { TAG_OPTIONS, SPRING, BATCH_MENU_OFFSET, PERSON_SUGGESTIONS_MAX, getTagPalette } from '@/utils/constants'
 import useConfirmAction from '@/hooks/useConfirmAction'
 import { isModalOpen } from '@/utils/modalStack'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/Popover'
@@ -131,6 +132,32 @@ export default function BatchActionBar() {
   // Tags already on the selection come first
   const allTags = [...TAG_OPTIONS, ...customTags].sort((a, b) => (tagUsage[b] || 0) - (tagUsage[a] || 0))
 
+  // Where the first selected event lands, so the shift can be checked before it's made
+  const shiftPreview = (() => {
+    const n = parseInt(shiftAmount, 10)
+    const first = events
+      .filter((e) => selectedIds.has(e.id) && e.dateStart)
+      .sort((a, b) => safeDateCompare(a.dateStart, b.dateStart))[0]
+    if (!first || !n || n <= 0) return null
+    const land = (amount) => formatEventDate({ ...first, dateEnd: null, dateStart: shiftISODate(first.dateStart, amount, shiftUnit) })
+    return { title: first.title, back: land(-n), forward: land(n) }
+  })()
+
+  // People already on the timeline who aren't on every selected event yet
+  const personUsage = {}
+  for (const e of events) {
+    for (const p of new Set(e.people || [])) {
+      personUsage[p] ??= { total: 0, selected: 0 }
+      personUsage[p].total += 1
+      if (selectedIds.has(e.id)) personUsage[p].selected += 1
+    }
+  }
+  const personQuery = personName.trim().toLowerCase()
+  const personSuggestions = Object.entries(personUsage)
+    .filter(([name, use]) => use.selected < count && name.toLowerCase().includes(personQuery))
+    .sort((a, b) => b[1].total - a[1].total)
+    .slice(0, PERSON_SUGGESTIONS_MAX)
+
   const menuProps = (name, onOpenChange) => ({
     open: openMenu === name,
     onOpenChange: (open) => {
@@ -251,7 +278,7 @@ export default function BatchActionBar() {
               <Kbd>T</Kbd>
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} className="w-60 p-0">
+          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} collisionPadding={8} className="w-60 p-0">
             <div className="m-2 mb-0.5 flex rounded-[9px] bg-soft-accent p-[3px]">
               <button
                 type="button"
@@ -298,7 +325,7 @@ export default function BatchActionBar() {
               <Kbd>P</Kbd>
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} className="w-64 p-2">
+          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} collisionPadding={8} className="w-64 p-2">
             <div className="flex gap-1.5">
               <input
                 type="text"
@@ -307,13 +334,34 @@ export default function BatchActionBar() {
                 onKeyDown={(e) => e.key === 'Enter' && handleAddPerson()}
                 placeholder="Person name"
                 aria-label="Person name"
-                className={clsx(fieldCls, 'flex-1')}
+                className={clsx(fieldCls, 'h-11 sm:h-9 flex-1')}
                 autoFocus
               />
-              <button type="button" onClick={handleAddPerson} className={clsx(primaryBtnCls, 'shrink-0')}>
+              <button
+                type="button"
+                onClick={handleAddPerson}
+                disabled={!personQuery}
+                className={clsx(primaryBtnCls, 'h-11 sm:h-9 shrink-0 disabled:bg-soft-accent disabled:text-text-muted disabled:cursor-default')}
+              >
                 Add
               </button>
             </div>
+            {personSuggestions.length > 0 && (
+              <div className="mt-2 border-t border-gray-100 pt-2">
+                <p className="px-2 pb-1 text-xs text-text-muted">Already on this timeline</p>
+                {personSuggestions.map(([name, use]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => batchAddPerson(name)}
+                    className="flex h-11 sm:h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-text-strong hover:bg-soft-accent transition-colors duration-150 cursor-pointer"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{name}</span>
+                    {use.selected > 0 && <span className="text-xs text-text-muted">on {use.selected}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
           </PopoverContent>
         </Popover>
 
@@ -326,8 +374,11 @@ export default function BatchActionBar() {
               <Kbd>D</Kbd>
             </button>
           </PopoverTrigger>
-          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} className="w-60 p-3">
-            <div className="flex gap-1.5 mb-2">
+          <PopoverContent side="top" align="start" sideOffset={BATCH_MENU_OFFSET} collisionPadding={8} className="w-60 p-3">
+            <p className="mb-2.5 text-[13px] font-semibold text-text-strong">
+              Move {count === 1 ? '1 date' : `${count} dates`} by
+            </p>
+            <div className="mb-2 flex gap-1.5">
               <input
                 type="number"
                 min="1"
@@ -335,11 +386,11 @@ export default function BatchActionBar() {
                 aria-label="Shift amount"
                 value={shiftAmount}
                 onChange={(e) => setShiftAmount(e.target.value)}
-                className={clsx(fieldCls, 'w-16 tabular-nums')}
+                className={clsx(fieldCls, 'h-11 sm:h-9 w-16 tabular-nums')}
                 autoFocus
               />
               <Select value={shiftUnit} onValueChange={setShiftUnit}>
-                <SelectTrigger className="flex-1 h-auto py-1.5 text-sm" aria-label="Shift unit">
+                <SelectTrigger className="h-11 sm:h-9 flex-1 bg-surface text-sm shadow-none" aria-label="Shift unit">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -350,13 +401,22 @@ export default function BatchActionBar() {
               </Select>
             </div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => handleShiftDates('back')} className={clsx(secondaryBtnCls, 'flex-1')}>
-                &larr; Earlier
+              <button type="button" onClick={() => handleShiftDates('back')} className={clsx(secondaryBtnCls, 'h-11 sm:h-9 flex-1 inline-flex items-center justify-center gap-1.5')}>
+                <ArrowLeft size={13} className="text-text-muted" aria-hidden="true" />
+                Earlier
               </button>
-              <button type="button" onClick={() => handleShiftDates('forward')} className={clsx(primaryBtnCls, 'flex-1')}>
-                Later &rarr;
+              <button type="button" onClick={() => handleShiftDates('forward')} className={clsx(secondaryBtnCls, 'h-11 sm:h-9 flex-1 inline-flex items-center justify-center gap-1.5')}>
+                Later
+                <ArrowRight size={13} className="text-text-muted" aria-hidden="true" />
               </button>
             </div>
+            {shiftPreview && (
+              <dl className="mt-3 grid grid-cols-2 gap-1.5 border-t border-gray-100 pt-2.5 text-center">
+                <dt className="col-span-2 truncate text-xs text-text-muted">{shiftPreview.title} would be</dt>
+                <dd className="font-serif text-sm text-text-strong">{shiftPreview.back}</dd>
+                <dd className="font-serif text-sm text-text-strong">{shiftPreview.forward}</dd>
+              </dl>
+            )}
           </PopoverContent>
         </Popover>
 

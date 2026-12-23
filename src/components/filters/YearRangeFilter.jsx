@@ -3,7 +3,18 @@ import { ChevronDown } from 'lucide-react'
 import { buildYearHistogram } from '@/store/selectors'
 import { getISOYear } from '@/utils/dateUtils'
 import { YEAR_HISTOGRAM_MAX_BINS, YEAR_RANGE_COMMIT_MS, DECADE_SHORTCUTS_MIN, DECADE_SHORTCUTS_MAX } from '@/utils/constants'
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/Popover'
 import DatePicker from '@/components/shared/DatePicker'
+
+// The picker always hands back a full date. Trim it to what was picked, so
+// "To: 1884" keeps all of 1884 instead of stopping on January 1.
+function toFilterDate(value, precision, key) {
+  if (!value) return ''
+  if (precision === 'decade') return key === 'dateTo' ? `${value.slice(0, 3)}9` : value.slice(0, 4)
+  if (precision === 'year') return value.slice(0, 4)
+  if (precision === 'month') return value.slice(0, 7)
+  return value
+}
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 
@@ -46,7 +57,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
   const labelId = useId()
   const histogram = buildYearHistogram(events, YEAR_HISTOGRAM_MAX_BINS)
   const hasPreciseDate = (dateFrom?.length ?? 0) > 4 || (dateTo?.length ?? 0) > 4
-  const [showExact, setShowExact] = useState(hasPreciseDate)
+  const [showExact, setShowExact] = useState(false)
   const [draft, setDraft] = useState(null)
   const commitTimer = useRef(null)
 
@@ -204,19 +215,45 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
             <YearInput value={to} label="To year" onCommit={(y) => setRange(from, y)} />
           </span>
         )}
-        <button
-          type="button"
-          onClick={() => setShowExact((v) => !v)}
-          aria-expanded={showExact}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-text-muted hover:text-text-default transition-colors duration-150 cursor-pointer"
-        >
-          Exact dates
-          <ChevronDown
-            size={12}
-            className={`transition-transform duration-150 ${showExact ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-        </button>
+        <Popover open={showExact} onOpenChange={setShowExact}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs hover:text-text-default data-[state=open]:text-text-strong transition-colors duration-150 cursor-pointer ${hasPreciseDate ? 'font-medium text-text-strong' : 'text-text-muted'}`}
+            >
+              Exact dates
+              <ChevronDown size={12} aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          {/* Floats above the sidebar, which never scrolls and has no room to grow on short screens */}
+          <PopoverContent
+            align="end"
+            sideOffset={8}
+            collisionPadding={8}
+            className="w-64 p-3"
+            onInteractOutside={(e) => {
+              if (e.target.closest?.('[data-datepicker-popover]')) e.preventDefault()
+            }}
+          >
+            <p className="text-[13px] font-semibold text-text-strong">Exact dates</p>
+            <div className="mt-2.5 space-y-2">
+              {[
+                ['From', 'dateFrom', dateFrom],
+                ['To', 'dateTo', dateTo],
+              ].map(([label, key, value]) => (
+                <div key={key} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center">
+                  <span className="text-[13px] text-text-default">{label}</span>
+                  <DatePicker
+                    value={value}
+                    onChange={(v, p) => onChange(key, toFilterDate(v, p, key))}
+                    precision="day"
+                    placeholder="Any date"
+                  />
+                </div>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {showDecades && (
@@ -240,28 +277,6 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
               </button>
             )
           })}
-        </div>
-      )}
-
-      {showExact && (
-        <div className="flex items-center gap-1.5">
-          <div className="flex-1 min-w-0">
-            <DatePicker
-              value={dateFrom}
-              onChange={(v) => onChange('dateFrom', v || '')}
-              precision="day"
-              placeholder="From"
-            />
-          </div>
-          <span className="shrink-0 text-xs text-text-muted" aria-hidden="true">–</span>
-          <div className="flex-1 min-w-0">
-            <DatePicker
-              value={dateTo}
-              onChange={(v) => onChange('dateTo', v || '')}
-              precision="day"
-              placeholder="To"
-            />
-          </div>
         </div>
       )}
     </div>

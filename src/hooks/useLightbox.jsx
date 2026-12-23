@@ -8,12 +8,13 @@ import PhotoLightbox from '@/components/shared/PhotoLightbox'
  * @param {{ photos: Array, lightboxIndex: number|null, setLightboxIndex: Function }} options
  * @returns {import('react').ReactPortal|null}
  */
-export default function renderLightbox({ photos, lightboxIndex, setLightboxIndex }) {
+export default function renderLightbox({ photos, lightboxIndex, setLightboxIndex, event }) {
   if (lightboxIndex === null || photos.length === 0) return null
 
   return createPortal(
     <PhotoLightbox
       photos={photos}
+      event={event}
       currentIndex={lightboxIndex}
       onIndexChange={setLightboxIndex}
       onClose={() => setLightboxIndex(null)}

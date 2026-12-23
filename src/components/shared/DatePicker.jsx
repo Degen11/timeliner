@@ -18,7 +18,7 @@ import {
   isSameMonth,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
-import { safeParseForDisplay } from '@/utils/dateUtils'
+import { formatEventDate, safeParseForDisplay } from '@/utils/dateUtils'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -189,7 +189,7 @@ export default function DatePicker({
 
   const displayValue = (() => {
     if (!value || !selectedDate) return null
-    return format(selectedDate, 'MMM d, yyyy')
+    return format(selectedDate, value.length === 4 ? 'yyyy' : value.length === 7 ? 'MMM yyyy' : 'MMM d, yyyy')
   })()
 
   // --- Day grid ---
@@ -445,7 +445,7 @@ export default function DatePicker({
             ref={popoverRef}
             onKeyDown={handleKeyDown}
             data-datepicker-popover
-            className="fixed z-[1200] rounded-xl border border-gray-200 bg-white shadow-lg p-3"
+            className="pointer-events-auto fixed z-[1200] rounded-xl border border-gray-200 bg-white shadow-lg p-3"
             style={{
               top: popoverPos.flipUp ? undefined : popoverPos.top,
               bottom: popoverPos.flipUp ? window.innerHeight - popoverPos.top : undefined,
@@ -455,14 +455,14 @@ export default function DatePicker({
           >
             {renderHeader()}
             {zoomLevel !== 'day' && (
-              <p className="text-[11px] text-text-muted mb-2 text-center">
-                {zoomLevel === 'decade' && 'Select a decade — or drill down for more precision'}
-                {zoomLevel === 'year' && 'Select a year — or drill down to pick a month'}
-                {zoomLevel === 'month' && 'Select a month — or drill down to pick a day'}
+              <p className="mb-2 text-center text-xs text-text-muted">
+                {zoomLevel === 'decade' && 'Pick a decade, then a year if you know it'}
+                {zoomLevel === 'year' && 'Pick a year, then a month if you know it'}
+                {zoomLevel === 'month' && 'Pick a month, then a day if you know it'}
               </p>
             )}
             {renderBody()}
-            <div className="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
+            <div className="mt-2 flex min-h-8 items-center justify-between border-t border-gray-200 pt-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -471,22 +471,14 @@ export default function DatePicker({
                 >
                   Today
                 </button>
-                {draftPrecision && (
-                  <span className="text-[10px] text-text-muted bg-surface-raised rounded px-1.5 py-0.5">
-                    Precision: {draftPrecision}
-                  </span>
-                )}
               </div>
-              {value && (
+              {draftDate && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setViewDate(new Date())
-                    setZoomLevel('day')
-                  }}
-                  className="text-xs text-text-muted hover:text-text-default transition-colors duration-150 cursor-pointer"
+                  onClick={commitAndClose}
+                  className="h-8 rounded-lg bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover dark:text-gray-50 transition-colors duration-150 cursor-pointer"
                 >
-                  Go to current month
+                  Use {formatEventDate({ dateStart: draftDate, datePrecision: draftPrecision })}
                 </button>
               )}
             </div>

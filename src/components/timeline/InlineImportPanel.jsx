@@ -16,7 +16,7 @@ import { pluralize } from '@/utils/ui'
 import useFileImport from '@/hooks/useFileImport'
 
 const FILE_KINDS = [
-  { kind: 'csv', label: 'Spreadsheet', hint: '.csv with a dateStart column', icon: Table },
+  { kind: 'csv', label: 'Spreadsheet', hint: '.csv with title and date columns', icon: Table },
   { kind: 'json', label: 'Timeliner export', hint: '.json from Export & share', icon: Braces },
   { kind: 'ics', label: 'Calendar', hint: '.ics from Google, Apple or Outlook', icon: Calendar },
   { kind: 'markdown', label: 'Markdown notes', hint: '.md with dated headings or lists', icon: FileText },
@@ -655,7 +655,6 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
           className={modalTabCls(importTab === 'file')}
         >
           Upload a file
-          <span className="hidden sm:inline text-xs font-normal text-text-muted">CSV, JSON, ICS, Markdown</span>
         </button>
       </div>
 
@@ -784,8 +783,7 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
           className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 app-scroll"
         >
           <p className="mb-4 text-sm text-text-default">
-            Files that already have dates are imported directly, without AI extraction.
-            {hasExisting && ` Events are added to ${activeTimelineName}.`}
+            For files that already have dates in them. Claude isn’t used here, so what’s in the file is what you get.
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {FILE_KINDS.map(({ kind, label, hint, icon: Icon }) => (
@@ -805,6 +803,11 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
               </button>
             ))}
           </div>
+          {hasExisting && (
+            <p className="mt-4 text-[13px] text-text-muted">
+              Events go into <span className="font-medium text-text-default">{activeTimelineName}</span>.
+            </p>
+          )}
           {fileImport.error && (
             <p role="alert" className="mt-3 flex items-start gap-1.5 text-sm text-error">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />

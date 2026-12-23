@@ -144,7 +144,7 @@ function PanoramicCard({
         </div>
       </div>
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </>
   )
 }
