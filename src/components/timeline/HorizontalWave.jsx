@@ -114,7 +114,7 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
         </div>
       </div>
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </>
   )
 }

@@ -40,7 +40,7 @@ const sectionLabelCls = 'block text-xs font-semibold text-text-default'
  * Collapsed row for optional extras (photos, links). Shows a summary until
  * opened so the core fields stay above the fold.
  */
-export function DisclosureRow({ icon: Icon, label, summary, children, defaultOpen = false }) {
+export function DisclosureRow({ icon: Icon, label, summary, children, defaultOpen = false, hideSummaryWhenOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
   const contentId = useId()
   return (
@@ -54,7 +54,7 @@ export function DisclosureRow({ icon: Icon, label, summary, children, defaultOpe
       >
         <Icon size={15} className="shrink-0 text-text-muted" aria-hidden="true" />
         <span className="flex-1">{label}</span>
-        <span className="text-[13px] text-text-muted">{summary}</span>
+        {!(open && hideSummaryWhenOpen) && <span className="text-[13px] text-text-muted">{summary}</span>}
         <ChevronRight
           size={14}
           className={`shrink-0 text-text-muted transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
@@ -173,30 +173,30 @@ const RECURRENCE_LABEL = Object.fromEntries(RECURRENCE_OPTIONS.map(({ value, lab
 function RecurrenceEditor({ recurrence, setRecurrence }) {
   return (
     <div className="space-y-2">
-      <Select
-        value={recurrence?.type || '_none'}
-        onValueChange={(v) => {
-          if (v === '_none') {
-            setRecurrence(null)
-          } else {
-            setRecurrence({
-              type: v,
-              interval: recurrence?.interval || 1,
-              endDate: recurrence?.endDate || null,
-            })
-          }
-        }}
-      >
-        <SelectTrigger aria-label="Repeat" className="h-11 sm:h-9 w-auto gap-1.5 bg-surface px-2.5 shadow-none">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="_none">Doesn't repeat</SelectItem>
-          {RECURRENCE_OPTIONS.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>Repeats {label.toLowerCase()}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div role="group" aria-label="Repeat" className="flex flex-wrap gap-1.5">
+        {[{ value: null, label: 'Never' }, ...RECURRENCE_OPTIONS].map(({ value, label }) => {
+          const selected = (recurrence?.type ?? null) === value
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={selected}
+              onClick={() =>
+                setRecurrence(
+                  value && { type: value, interval: recurrence?.interval || 1, endDate: recurrence?.endDate || null }
+                )
+              }
+              className={`h-11 sm:h-8 rounded-full border px-3 text-[13px] transition-colors duration-150 cursor-pointer ${
+                selected
+                  ? 'border-text-strong bg-text-strong font-medium text-canvas'
+                  : 'border-gray-200 bg-surface text-text-default hover:border-gray-300 hover:text-text-strong'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
       {recurrence && (
         <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-soft-accent px-3 py-2 text-[13px] text-text-default dark:bg-surface-raised">
           {recurrence.type === 'custom' && (
@@ -394,6 +394,7 @@ export default function EventFormFields({
               label="Repeats"
               summary={form.recurrence ? RECURRENCE_LABEL[form.recurrence.type] : 'Doesn\u2019t repeat'}
               defaultOpen={Boolean(form.recurrence)}
+              hideSummaryWhenOpen
             >
               <RecurrenceEditor recurrence={form.recurrence} setRecurrence={setRecurrence} />
             </DisclosureRow>

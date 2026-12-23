@@ -116,7 +116,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
         />
       </div>
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </div>
   )
 }
@@ -183,7 +183,7 @@ function StandardCard({ event, editable, onEdit, index }) {
         />
       </div>
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </div>
   )
 }

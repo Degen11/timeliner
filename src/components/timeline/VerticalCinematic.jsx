@@ -143,7 +143,7 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
       {/* Spacer for the other side */}
       <div className="w-[calc(50%-28px)]" />
 
-      {renderLightbox({ photos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </div>
   )
 }

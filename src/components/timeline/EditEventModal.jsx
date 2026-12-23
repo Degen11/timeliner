@@ -225,7 +225,7 @@ export default function EditEventModal({ event, onClose }) {
         anchorRef={addPhotoBtnRef}
       />
 
-      {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex, event })}
     </EventFormShell>
   )
 }

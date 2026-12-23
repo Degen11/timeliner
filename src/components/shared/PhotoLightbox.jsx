@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { formatEventDate } from '@/utils/dateUtils'
 import { pushModal, popModal } from '@/utils/modalStack'
 
-export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, onIndexChange, onClose }) {
+export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, onIndexChange, onClose, event }) {
   const index = currentIndex ?? initialIndex
   const total = photos.length
   const hasMultiple = total > 1
@@ -66,7 +67,7 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
       onPointerDown={(e) => e.stopPropagation()}
     >
       {/* Backdrop — click to close */}
-      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/90" onClick={onClose} />
 
       {/* Close button */}
       <button
@@ -101,7 +102,7 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
           key={index}
           src={current.url}
           alt={current.name || `Photo ${index + 1}`}
-          className="relative z-[5] max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+          className={`relative z-[5] ${event ? 'max-h-[calc(100vh-11rem)] -translate-y-3' : 'max-h-[85vh]'} max-w-[90vw] rounded-lg object-contain shadow-2xl`}
           custom={direction}
           initial={(d) => ({ opacity: 0, x: d * 50, scale: 0.95 })}
           animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -121,8 +122,15 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
         </button>
       )}
 
-      {/* Filename */}
-      {current.name && (
+      {/* Caption: the event when there is one, else the filename */}
+      {event ? (
+        <div className="absolute inset-x-0 bottom-5 z-10 px-6 text-center text-white">
+          <p className="truncate font-serif text-lg font-medium leading-snug">{event.title}</p>
+          <p className="text-[13px] text-white/75">
+            {[formatEventDate(event), event.location].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      ) : current.name && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 rounded-full bg-black/50 px-3 py-1 text-xs text-white/60 max-w-xs truncate" title={current.name}>
           {current.name}
         </div>

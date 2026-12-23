@@ -5,6 +5,7 @@ import { GitBranch, ZoomIn, ZoomOut, Maximize2, X } from 'lucide-react'
 import { getTagPalette, GRAPH_MAX_PEOPLE, MOTION_DURATION, EASE_OUT } from '@/utils/constants'
 import { formatEventDate } from '@/utils/dateUtils'
 import useTimelineStore from '@/store/useTimelineStore'
+import { Tooltip } from '@/components/ui/Tooltip'
 import EmptyState from '@/components/shared/EmptyState'
 
 /**
@@ -222,29 +223,41 @@ function GraphView({ events }) {
     <div className="space-y-3">
       {/* Controls */}
       <div className="flex items-center gap-1">
-        <button
-          onClick={() => handleZoom(0.15)}
-          className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-        >
-          <ZoomIn size={16} />
-        </button>
-        <button
-          onClick={() => handleZoom(-0.15)}
-          className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-        >
-          <ZoomOut size={16} />
-        </button>
-        <button
-          onClick={handleReset}
-          className="rounded-lg p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-        >
-          <Maximize2 size={16} />
-        </button>
-        <span className="ml-2 text-[11px] text-gray-400 tabular-nums">
+        <Tooltip label="Zoom in">
+          <button
+            type="button"
+            onClick={() => handleZoom(0.15)}
+            aria-label="Zoom in"
+            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+          >
+            <ZoomIn size={16} />
+          </button>
+        </Tooltip>
+        <Tooltip label="Zoom out">
+          <button
+            type="button"
+            onClick={() => handleZoom(-0.15)}
+            aria-label="Zoom out"
+            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+          >
+            <ZoomOut size={16} />
+          </button>
+        </Tooltip>
+        <Tooltip label="Reset view">
+          <button
+            type="button"
+            onClick={handleReset}
+            aria-label="Reset view"
+            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+          >
+            <Maximize2 size={16} />
+          </button>
+        </Tooltip>
+        <span className="ml-2 text-xs text-text-muted tabular-nums">
           {Math.round(transform.scale * 100)}%
         </span>
-        <span className="mx-1 text-gray-300">·</span>
-        <span className="text-[11px] text-gray-400">
+        <span className="mx-1 text-text-muted">·</span>
+        <span className="text-xs text-text-muted">
           {nodes.length} {nodes.length === 1 ? 'person' : 'people'} · {edges.length} connection{edges.length !== 1 ? 's' : ''}
         </span>
       </div>
@@ -395,10 +408,15 @@ function GraphView({ events }) {
                   />
                   <text
                     x={node.x}
-                    y={node.y + r + 14}
+                    y={node.y + r + 17}
                     textAnchor="middle"
-                    fontSize={11}
-                    fontWeight={isActive ? 700 : 500}
+                    fontSize={13}
+                    fontWeight={isActive ? 700 : 600}
+                    // A surface-colored outline keeps connection lines from crossing the name
+                    stroke="var(--color-surface)"
+                    strokeWidth={5}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
                     fill="var(--color-text-strong)"
                   >
                     {node.id}
@@ -407,7 +425,7 @@ function GraphView({ events }) {
                     x={node.x}
                     y={node.y + 4}
                     textAnchor="middle"
-                    fontSize={10}
+                    fontSize={11}
                     fontWeight={700}
                     fill={isActive ? 'white' : palette.activeBg}
                   >

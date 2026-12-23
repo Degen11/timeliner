@@ -397,6 +397,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                   <div data-no-edit>
                     <PhotoPreview
                       filenames={event.photos}
+                      hideCover={lightboxPhotos.length > 1}
                       onOpenLightbox={(i) => setLightboxIndex(i)}
                       editable={editable}
                       eventId={event.id}
@@ -501,7 +502,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
           )}
         </>
       )}
-      {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex })}
+      {renderLightbox({ photos: lightboxPhotos, lightboxIndex, setLightboxIndex, event })}
     </motion.div>
   )
 

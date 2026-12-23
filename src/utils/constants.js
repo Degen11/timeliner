@@ -123,6 +123,8 @@ export const DECADE_SHORTCUTS_MAX = 6
 export const FILTER_EMPTY_REVEAL_MAX = 3
 // Batch action bar menus open above the whole bar, clearing its summary row
 export const BATCH_MENU_OFFSET = 68
+// Names offered in the batch bar's Add person menu
+export const PERSON_SUGGESTIONS_MAX = 5
 // Debounce for committing range-slider drags to the store
 export const YEAR_RANGE_COMMIT_MS = 150
 

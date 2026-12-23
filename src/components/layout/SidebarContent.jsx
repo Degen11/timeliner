@@ -13,13 +13,13 @@ function ReviewCard({ flagged, onReview }) {
   const first = flagged[0]
   const count = flagged.length
   return (
-    <div className="shrink-0 rounded-xl bg-flag-light px-3 py-2.5">
+    <div className="shrink-0 rounded-xl bg-flag-light px-3 py-2.5 [@media(max-height:760px)]:flex [@media(max-height:760px)]:items-center [@media(max-height:760px)]:justify-between [@media(max-height:760px)]:py-1.5">
       <p className="flex items-center gap-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
         <Flag size={13} className="shrink-0 text-flag" aria-hidden="true" />
         {count === 1 ? '1 date to check' : `${count} dates to check`}
       </p>
-      <div className="mt-1 flex items-center gap-2.5">
-        <p className="min-w-0 flex-1 line-clamp-2 text-[13px] leading-snug text-rose-900 dark:text-rose-100" title={first.title}>
+      <div className="mt-1 flex items-center gap-2.5 [@media(max-height:760px)]:mt-0">
+        <p className="min-w-0 flex-1 line-clamp-2 [@media(max-height:760px)]:hidden text-[13px] leading-snug text-rose-900 dark:text-rose-100" title={first.title}>
           {first.title}
           {count > 1 && <span className="text-rose-800/80 dark:text-rose-200/80"> and {count - 1} more</span>}
         </p>

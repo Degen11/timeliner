@@ -36,7 +36,7 @@ function TimelineModals({
           <div className="min-w-0 space-y-1">
             <h2 className="font-serif text-2xl font-semibold text-text-strong">Import events</h2>
             <p className="text-sm text-text-default">
-              Paste any text with dates. Claude pulls out the events, people and places.
+              Paste text for Claude to read, or add a file that already has dates.
             </p>
           </div>
           <button

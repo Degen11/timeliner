@@ -152,7 +152,7 @@ function IconButton({ icon, label, onClick, badge, variant, dark = false }) {
         {icon}
         {badge != null && (
           <span
-            className={`absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-full text-xs font-bold px-0.5 ${
+            className={`absolute -top-1 -right-1.5 inline-flex items-center justify-center min-w-4 h-4 rounded-full px-1 text-[10px] font-semibold leading-none tabular-nums ${
               isFlagged ? 'bg-flag text-white' : 'bg-secondary text-white'
             }`}
           >

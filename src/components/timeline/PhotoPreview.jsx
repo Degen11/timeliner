@@ -6,7 +6,7 @@ import { haptic } from '@/utils/haptics'
 
 const MAX_VISIBLE_PHOTOS = 5
 
-export function PhotoPreview({ filenames, onOpenLightbox, editable = false, eventId }) {
+export function PhotoPreview({ filenames, onOpenLightbox, editable = false, eventId, hideCover = false }) {
   const all = useResolvedPhotos(filenames)
   const updateEvent = useTimelineStore((s) => s.updateEvent)
   const [dragIdx, setDragIdx] = useState(null)
@@ -34,14 +34,16 @@ export function PhotoPreview({ filenames, onOpenLightbox, editable = false, even
     )
   }
 
-  const hasOverflow = resolved.length > MAX_VISIBLE_PHOTOS
+  // The card already shows the first photo as its cover, so list only the rest
+  const thumbs = hideCover ? resolved.slice(1) : resolved
+  const hasOverflow = thumbs.length > MAX_VISIBLE_PHOTOS
   const showAll = expanded && hasOverflow
   const visible = showAll
-    ? resolved
+    ? thumbs
     : hasOverflow
-      ? resolved.slice(0, MAX_VISIBLE_PHOTOS - 1)
-      : resolved
-  const overflowCount = resolved.length - visible.length
+      ? thumbs.slice(0, MAX_VISIBLE_PHOTOS - 1)
+      : thumbs
+  const overflowCount = thumbs.length - visible.length
 
   const handleDragStart = (e, i) => {
     e.stopPropagation()
