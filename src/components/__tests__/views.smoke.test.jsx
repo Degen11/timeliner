@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { render as rtlRender, screen, fireEvent } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent, within } from '@testing-library/react'
 import { Suspense } from 'react'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 
@@ -133,6 +133,21 @@ describe('HorizontalView smoke test', () => {
     const { default: HorizontalView } = await import('../timeline/HorizontalView')
     const { container } = render(<HorizontalView events={EVENTS} editable />)
     expect(container.querySelector('svg')).toBeInTheDocument()
+  })
+
+  it('keeps the popup open while its actions menu is used', async () => {
+    const { default: HorizontalView } = await import('../timeline/HorizontalView')
+    const onEditEvent = vi.fn()
+    const event = makeEvent({ title: 'Moves to Paris' })
+    const { container } = render(<HorizontalView events={[event]} editable onEditEvent={onEditEvent} />)
+    fireEvent.click(within(container.querySelector('svg')).getByText('Moves to Paris'))
+    fireEvent.keyDown(await screen.findByLabelText('Actions for Moves to Paris'), { key: 'Enter' })
+    const edit = await screen.findByRole('menuitem', { name: 'Edit' })
+    await new Promise((done) => setTimeout(done, 5)) // the outside-click listener starts a tick later
+    fireEvent.mouseDown(edit)
+    expect(edit).toBeInTheDocument()
+    fireEvent.click(edit)
+    expect(onEditEvent).toHaveBeenCalledWith(event)
   })
 
   it('renders without crashing with an empty events array', async () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Loader2, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react'
+import { X, Loader2, RefreshCw, ScanSearch, CheckCircle2 } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import AnimatedModal from '@/components/shared/AnimatedModal'
 import { Button } from '@/components/ui/Button'
@@ -411,7 +411,7 @@ export default function InsightsPanel({ onEditEvent }) {
       <div className="flex shrink-0 items-start gap-2 pl-5 sm:pl-6 pr-3 pt-4 sm:pt-5">
         <div className="min-w-0 flex-1 space-y-1">
           <p className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
-            <Sparkles size={13} className="text-highlight" aria-hidden="true" />
+            <ScanSearch size={13} className="text-highlight" aria-hidden="true" />
             Insights
           </p>
           <h2 className="font-display text-3xl font-medium text-text-strong" aria-live="polite">{heading}</h2>

@@ -142,6 +142,8 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
     const handleClickOutside = (e) => {
       if (e.target.closest('[data-datepicker-popover]')) return
       if (e.target.closest('[data-photo-uploader]')) return
+      // The card's own actions menu (phones) renders outside it
+      if (e.target.closest('[role="menu"]')) return
       if (cardRef.current && !cardRef.current.contains(e.target)) {
         setSelectedId(null)
       }

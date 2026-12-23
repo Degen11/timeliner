@@ -60,6 +60,7 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
+    "@radix-ui/react-dismissable-layer": "^1.2.4",
     "serialize-javascript": "^7.0.5",
     "zod-validation-error": "^4.0.0"
   },
