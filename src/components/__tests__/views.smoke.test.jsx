@@ -135,6 +135,19 @@ describe('HorizontalView smoke test', () => {
     expect(container.querySelector('svg')).toBeInTheDocument()
   })
 
+  it.each([364, 1098, 2000])('fits the last label inside a %ipx wide timeline', async (width) => {
+    const { default: HorizontalView } = await import('../timeline/HorizontalView')
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
+    const events = ['1928', '1950-10', '1956-12'].map((dateStart) => makeEvent({ dateStart, title: `In ${dateStart}` }))
+    const { container } = render(<HorizontalView events={events} editable />)
+    const svg = container.querySelector('svg')
+    const labels = [...svg.querySelectorAll('rect[height="44"]')]
+    expect(labels).toHaveLength(3)
+    const end = Math.max(...labels.map((r) => Number(r.getAttribute('x')) + Number(r.getAttribute('width'))))
+    expect(end).toBeLessThan(Number(svg.getAttribute('width')))
+    vi.restoreAllMocks()
+  })
+
   it('keeps the popup open while its actions menu is used', async () => {
     const { default: HorizontalView } = await import('../timeline/HorizontalView')
     const onEditEvent = vi.fn()

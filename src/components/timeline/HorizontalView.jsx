@@ -24,6 +24,7 @@ const PHOTO_DOT_R = 14
 const LABEL_HEIGHT = 44
 const LABEL_WIDTH = 188
 const LABEL_CHARS = 27 // what fits LABEL_WIDTH at 12px
+const LABEL_ROOM = LABEL_WIDTH + 12 // from a dot to clear space past its label
 const PADDING = 60
 const ROW_SPACING = 16
 const RANGE_BAR_HEIGHT = 8
@@ -82,13 +83,27 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
   // density: sparse timelines compress until everything fits, dense ones keep
   // enough room per event and stay scrollable.
   const yearSpan = maxYear - minYear + 2
-  const fitWidth = containerWidth > 0 ? (containerWidth - PADDING * 2) / yearSpan : YEAR_WIDTH
+  // Labels run right from their dot, so the last one needs its full width too
+  const lastEvent = sorted.findLast((e) => e.dateStart)
+  const lastOffset = lastEvent
+    ? getISOYear(lastEvent.dateStart, minYear) - minYear + Math.max(getISOMonth(lastEvent.dateStart), 0) / 12
+    : 0
+  const fitWidth = containerWidth > 0
+    ? Math.min(
+        (containerWidth - PADDING * 2) / yearSpan,
+        lastOffset > 0 ? (containerWidth - PADDING - LABEL_ROOM) / lastOffset : YEAR_WIDTH
+      )
+    : YEAR_WIDTH
   const densityFloor = Math.min(
     MIN_YEAR_WIDTH,
     Math.max(12, (visibleEvents.length / yearSpan) * 60)
   )
   const yearWidth = Math.max(densityFloor, Math.min(YEAR_WIDTH, fitWidth))
-  const totalWidth = Math.max(yearSpan * yearWidth + PADDING * 2, 600)
+  const totalWidth = Math.max(
+    yearSpan * yearWidth + PADDING * 2,
+    PADDING + lastOffset * yearWidth + LABEL_ROOM,
+    600
+  )
   const redate = useRedateDrag({ editable, pxPerYear: yearWidth })
 
   const getX = (event) => {
