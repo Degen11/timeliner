@@ -84,6 +84,16 @@ export function getISOMonth(dateString) {
 }
 
 /**
+ * A date as a point on a year axis: "1905" → 1905, "1905-07" → 1905.5.
+ * Missing months and days count as the start of the period. Null if undated.
+ */
+export function toYearFraction(dateString) {
+  const parts = parseISOParts(dateString)
+  if (!parts) return null
+  return parts.year + ((parts.month ?? 1) - 1) / 12 + ((parts.day ?? 1) - 1) / 372
+}
+
+/**
  * Validate an ISO date string. Accepts YYYY-MM-DD, YYYY-MM, YYYY.
  */
 export function isValidISODate(str) {

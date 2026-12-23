@@ -1,14 +1,13 @@
-import { useState, useRef, useEffect } from 'react'
+import { useId, useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, ArrowRight, FileText, Sparkles, CheckCircle2, BookOpen, Calendar, Users, Link, X, Check, AlertTriangle, MapPin, RotateCw, Eye, Braces, Table, Image as ImageIcon } from 'lucide-react'
+import { FileText, Sparkles, CheckCircle2, BookOpen, Calendar, Users, Link, X, Check, AlertTriangle, MapPin, RotateCw, Eye, Braces, Table, Image as ImageIcon } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { findNearDuplicates } from '@/utils/dedupeHelpers'
-import { MAX_TEXT_LENGTH, PARSE_CHUNK_CONCURRENCY, PARSE_CHUNK_SIZE, SAMPLE_TEXT, SAMPLE_TEXTS, SPRING, SUCCESS_DISPLAY_MS, TOAST_DURATION } from '@/utils/constants'
+import { MAX_TEXT_LENGTH, PARSE_CHUNK_CONCURRENCY, PARSE_CHUNK_SIZE, SAMPLE_TEXTS, SPRING, SUCCESS_DISPLAY_MS, TOAST_DURATION } from '@/utils/constants'
 import { splitTextIntoChunks } from '@/utils/chunkText'
 import { streamParse, runWithConcurrency } from '@/lib/parseStream'
 import { Button } from '@/components/ui/Button'
-import TextInput from '@/components/input/TextInput'
 import PhotoUpload from '@/components/input/PhotoUpload'
 import Badge from '@/components/shared/Badge'
 import { formatEventDate, countDateMentions } from '@/utils/dateUtils'
@@ -325,7 +324,13 @@ function ReviewOverlay({
   )
 }
 
-export default function InlineImportPanel({ onDone, noWrapper = false, variant = 'inline' }) {
+/**
+ * Paste text or pick a file, review what was found, then add it. Used by the
+ * Import modal and the landing hero, which passes `autoFocus={false}` so the
+ * page doesn't open with a keyboard up.
+ */
+export default function InlineImportPanel({ onDone, autoFocus = true }) {
+  const uid = useId()
   const [importTab, setImportTab] = useState('paste')
   const [destination, setDestination] = useState('current')
   const [showPhotos, setShowPhotos] = useState(false)
@@ -517,13 +522,16 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
     setReview(null)
   }
 
-  const handleTrySample = () => {
-    setDraftText(SAMPLE_TEXT)
-  }
-
   const handleCreateNew = async () => {
     await createNewTimeline('New Timeline')
     await handleParse(false)
+  }
+
+  const submit = () => {
+    if (!canSubmit) return
+    if (!hasExisting) handleParse(false)
+    else if (destination === 'new') handleCreateNew()
+    else handleParse(true)
   }
 
   const errorBanner = (
@@ -539,7 +547,7 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
           <span className="min-w-0">{parseError}</span>
           <button
             type="button"
-            onClick={() => (hasExisting ? handleParse(true) : handleParse(false))}
+            onClick={submit}
             disabled={!canSubmit}
             className="flex shrink-0 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-500/20 bg-white dark:bg-surface px-2.5 py-1.5 text-xs font-semibold text-error transition-colors duration-150 hover:bg-red-100 dark:hover:bg-red-500/10 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
           >
@@ -551,108 +559,35 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
     </AnimatePresence>
   )
 
-  const textAndError = (
-    <>
-      <TextInput
-        value={draftText}
-        onChange={setDraftText}
-        onSubmit={() => (hasExisting ? handleParse(true) : handleParse(false))}
-        disabled={!canSubmit}
-        onTrySample={hasExisting ? undefined : handleTrySample}
-        autoFocus={!noWrapper}
-      />
-
-      {errorBanner}
-    </>
-  )
-
-  const actionButtons = (
-    <div className="flex items-center gap-3 mt-6 pt-6 border-t border-gray-200 flex-wrap">
-      {hasExisting ? (
-        <>
-          <Button onClick={() => handleParse(true)} disabled={!canSubmit} size="lg">
-            {isParsing ? (
-              <>
-                <span className="animate-spin inline-block h-4 w-4 border-2 border-white/30 border-t-white rounded-full" />
-                Extracting events&hellip;
-              </>
-            ) : (
-              <>
-                <Plus size={16} />
-                Add to Timeline
-              </>
-            )}
-          </Button>
-          <Button variant="secondary" onClick={handleCreateNew} disabled={!canSubmit} size="lg">
-            <FileText size={16} />
-            Create New Timeline
-          </Button>
-        </>
-      ) : (
-        <>
-          <Button onClick={() => handleParse(false)} disabled={!canSubmit} size="lg">
-            {isParsing ? (
-              <>
-                <span className="animate-spin inline-block h-4 w-4 border-2 border-white/30 border-t-white rounded-full" />
-                Extracting events&hellip;
-              </>
-            ) : (
-              <>
-                <ArrowRight size={16} />
-                Generate Timeline
-              </>
-            )}
-          </Button>
-          {!hasText && (
-            <button
-              onClick={handleTrySample}
-              className="text-sm text-secondary hover:underline cursor-pointer"
-            >
-              Use sample text
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  )
-
   const photoSection = <PhotoUpload photos={photos} onPhotosChange={setPhotos} />
 
-  // ── Modal variant (import from inside an open timeline) ──
   const wordCount = draftText.trim() ? draftText.trim().split(/\s+/).length : 0
   const dateMentions = countDateMentions(draftText)
-  const submitModal = () => {
-    if (!canSubmit) return
-    if (!hasExisting) handleParse(false)
-    else if (destination === 'new') handleCreateNew()
-    else handleParse(true)
-  }
-
-  const modalTabCls = (active) =>
+  const tabCls = (active) =>
     `-mb-px flex h-11 sm:h-10 items-center gap-2 border-b-2 px-3 text-sm transition-colors duration-150 cursor-pointer ${
       active ? 'border-text-strong font-semibold text-text-strong' : 'border-transparent text-text-default hover:text-text-strong'
     }`
 
-  const modalBody = (
+  const body = (
     <div className="flex min-h-0 flex-1 flex-col">
       <div role="tablist" aria-label="Import source" className="flex shrink-0 gap-1 border-b border-gray-200 px-5 sm:px-6">
         <button
           role="tab"
-          id="import-tab-paste"
+          id={`${uid}-tab-paste`}
           aria-selected={importTab === 'paste'}
-          aria-controls="import-panel-paste"
+          aria-controls={`${uid}-panel-paste`}
           onClick={() => setImportTab('paste')}
-          className={modalTabCls(importTab === 'paste')}
+          className={tabCls(importTab === 'paste')}
         >
           Paste text
         </button>
         <button
           role="tab"
-          id="import-tab-file"
+          id={`${uid}-tab-file`}
           aria-selected={importTab === 'file'}
-          aria-controls="import-panel-file"
+          aria-controls={`${uid}-panel-file`}
           onClick={() => setImportTab('file')}
-          className={modalTabCls(importTab === 'file')}
+          className={tabCls(importTab === 'file')}
         >
           Upload a file
         </button>
@@ -662,8 +597,8 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
         <>
           <div
             role="tabpanel"
-            id="import-panel-paste"
-            aria-labelledby="import-tab-paste"
+            id={`${uid}-panel-paste`}
+            aria-labelledby={`${uid}-tab-paste`}
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 sm:px-6 pt-4 pb-5 app-scroll"
           >
             <div
@@ -673,32 +608,32 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
                   : 'border-gray-200 focus-within:border-secondary focus-within:ring-secondary/15'
               }`}
             >
-              <label htmlFor="import-text" className="sr-only">Text to import</label>
+              <label htmlFor={`${uid}-text`} className="sr-only">Text to import</label>
               <textarea
-                id="import-text"
+                id={`${uid}-text`}
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
                     e.preventDefault()
-                    submitModal()
+                    submit()
                   }
                 }}
                 placeholder="Paste a biography, journal entries, family history, meeting notes… anything with dates in it."
-                aria-describedby="import-text-meta"
+                aria-describedby={`${uid}-text-meta`}
                 className="min-h-[10rem] flex-1 resize-none rounded-xl bg-transparent px-4 py-3.5 text-base leading-relaxed text-text-strong placeholder:text-text-muted focus:outline-none"
-                autoFocus
+                autoFocus={autoFocus}
               />
               <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-gray-200 px-3.5 py-2.5 text-[13px] text-text-default">
                 {hasText ? (
-                  <span id="import-text-meta" aria-live="polite" className={isOverLimit ? 'font-medium text-error' : 'text-text-muted'}>
+                  <span id={`${uid}-text-meta`} aria-live="polite" className={isOverLimit ? 'font-medium text-error' : 'text-text-muted'}>
                     {isOverLimit
                       ? `${draftText.length.toLocaleString()} / ${MAX_TEXT_LENGTH.toLocaleString()} characters, too long`
                       : `${pluralize(wordCount, 'word')} · ${pluralize(dateMentions, 'date')} spotted`}
                   </span>
                 ) : (
                   <>
-                    <span id="import-text-meta">Nothing to paste? Try a sample:</span>
+                    <span id={`${uid}-text-meta`}>Nothing to paste? Try a sample:</span>
                     {SAMPLE_TEXTS.map(({ label, text }) => (
                       <button
                         key={label}
@@ -711,12 +646,11 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
                     ))}
                   </>
                 )}
-                <span className="flex-1" />
                 <button
                   type="button"
                   onClick={() => setShowPhotos((v) => !v)}
                   aria-expanded={showPhotos || hasPhotos}
-                  className="flex h-8 items-center gap-1.5 rounded-lg bg-soft-accent px-2.5 text-xs font-medium text-text-default hover:text-text-strong dark:bg-surface-raised transition-colors duration-150 cursor-pointer"
+                  className="ml-auto flex h-8 items-center gap-1.5 rounded-lg bg-soft-accent px-2.5 text-xs font-medium text-text-default hover:text-text-strong dark:bg-surface-raised transition-colors duration-150 cursor-pointer"
                 >
                   <ImageIcon size={13} aria-hidden="true" />
                   {hasPhotos ? pluralize(photos.length, 'photo') : 'Attach photos'}
@@ -737,7 +671,7 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
                     <label key={value} className="relative">
                       <input
                         type="radio"
-                        name="import-destination"
+                        name={`${uid}-destination`}
                         value={value}
                         checked={destination === value}
                         onChange={() => setDestination(value)}
@@ -751,7 +685,7 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
                 </div>
               </fieldset>
             ) : (
-              <span className="text-[13px] text-text-default">Creates your timeline</span>
+              <span className="hidden sm:inline text-[13px] text-text-default">Creates your timeline</span>
             )}
             <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-text-muted">
               <Eye size={13} className="shrink-0" aria-hidden="true" />
@@ -759,7 +693,7 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
             </span>
             <button
               type="button"
-              onClick={submitModal}
+              onClick={submit}
               disabled={!canSubmit}
               className="inline-flex h-11 sm:h-10 items-center gap-2 rounded-[10px] bg-text-strong px-4 text-sm font-semibold text-canvas shadow-sm transition-opacity duration-150 hover:opacity-90 disabled:bg-gray-200 disabled:text-text-muted disabled:shadow-none cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
             >
@@ -778,8 +712,8 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
       ) : (
         <div
           role="tabpanel"
-          id="import-panel-file"
-          aria-labelledby="import-tab-file"
+          id={`${uid}-panel-file`}
+          aria-labelledby={`${uid}-tab-file`}
           className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 app-scroll"
         >
           <p className="mb-4 text-sm text-text-default">
@@ -856,34 +790,9 @@ export default function InlineImportPanel({ onDone, noWrapper = false, variant =
     document.body
   )
 
-  if (variant === 'modal') {
-    return (
-      <>
-        {modalBody}
-        {overlays}
-      </>
-    )
-  }
-
   return (
     <>
-      {noWrapper ? (
-        <div>
-          {textAndError}
-          <div className="mt-6">{photoSection}</div>
-          {actionButtons}
-        </div>
-      ) : (
-        <div className="max-w-3xl mx-auto">
-          <div className="rounded-xl bg-surface border border-gray-200 p-4 sm:p-6 lg:p-8 shadow-sm">
-            {textAndError}
-            {actionButtons}
-          </div>
-          <div className="rounded-xl bg-surface border border-gray-200 p-4 sm:p-6 lg:p-8 shadow-sm mt-4 sm:mt-6">
-            {photoSection}
-          </div>
-        </div>
-      )}
+      {body}
       {overlays}
     </>
   )

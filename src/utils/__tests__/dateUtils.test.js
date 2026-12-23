@@ -18,6 +18,7 @@ import {
   countDateMentions,
   getDateChoices,
   describeGap,
+  toYearFraction,
   getDateParts,
   parseDatePhrase,
   formatDateForInput,
@@ -562,5 +563,15 @@ describe('drag-to-redate snapping', () => {
     expect(snapRedateMonths(7, year)).toBe(12)
     expect(snapRedateMonths(-0.2, month)).toBe(0)
     expect(Object.is(snapRedateMonths(-0.2, month), -0)).toBe(false)
+  })
+})
+
+describe('toYearFraction', () => {
+  it('places partial dates at the start of their period, in order', () => {
+    expect(toYearFraction('1905')).toBe(1905)
+    expect(toYearFraction('1905-07')).toBe(1905.5)
+    expect(toYearFraction('1905-12-31')).toBeLessThan(1906)
+    expect(toYearFraction('1905-03-31')).toBeLessThan(toYearFraction('1905-04-01'))
+    expect(toYearFraction(null)).toBeNull()
   })
 })

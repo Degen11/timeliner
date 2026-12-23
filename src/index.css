@@ -5,13 +5,12 @@
 
 /* Sidebar folding, by the height each part really gets (containers set in
    SidebarContent). sidebar-short: the review card goes to one line. Then the
-   filters drop the decade shortcuts, the year histogram, some spacing, and
-   last put the People/Tags labels beside their chips. */
+   filters drop the decade shortcuts, the year histogram, and last put the
+   People/Tags labels beside their chips. */
 @custom-variant sidebar-short (@container sidebar (height < 650px));
 @custom-variant filters-short (@container filters (height < 386px));
 @custom-variant filters-compact (@container filters (height < 322px));
-@custom-variant filters-tight (@container filters (height < 276px));
-@custom-variant filters-tiny (@container filters (height < 262px));
+@custom-variant filters-tiny (@container filters (height < 278px));
 
 @theme {
   --animate-fade-in: fade-in 0.2s ease-out;
@@ -457,11 +456,6 @@ body {
   backdrop-filter: none;
 }
 
-/* Landing page frosted glass in dark mode */
-.dark .landing-frosted {
-  background: rgba(10, 10, 10, 0.8);
-}
-
 /* Respect reduced-motion preference for CSS animations (WCAG 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -736,16 +730,6 @@ html {
   100% { background-position: 0% 50%; }
 }
 
-@keyframes landing-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-@keyframes landing-slide-up {
-  from { opacity: 0; transform: translateY(40px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .landing-section {
   opacity: 0;
   transform: translateY(40px);
@@ -766,15 +750,6 @@ html {
   background-clip: text;
 }
 
-.landing-hero-glow {
-  position: absolute;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.06) 0%, transparent 70%);
-  pointer-events: none;
-}
-
 .landing-card-hover {
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -782,12 +757,6 @@ html {
 .landing-card-hover:hover {
   transform: translateY(-4px);
   box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.1);
-}
-
-.landing-frosted {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
 }
 
 /* ── Badge pop-in animation ── */

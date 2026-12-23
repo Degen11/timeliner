@@ -6,6 +6,7 @@ import {
   getAllTags,
   getFlaggedEvents,
   getEventsByYear,
+  getQuietYears,
   getYearSpan,
   buildYearHistogram,
   buildPeriodHistogram,
@@ -358,5 +359,28 @@ describe('summarizeSelection', () => {
     ])
     expect(sameYear).toEqual({ span: '1998', details: ['Same year', '2 with Ana', '1 undated'] })
     expect(summarizeSelection([makeEvent({ dateStart: null })])).toEqual({ span: null, details: ['1 undated'] })
+  })
+})
+
+describe('getQuietYears', () => {
+  const groups = (list, order) =>
+    getEventsByYear(list.map(([dateStart, dateEnd], i) => ({ id: `q${i}`, dateStart, dateEnd })), order)
+
+  it('reports gaps of at least the minimum, keyed by the later group', () => {
+    expect(getQuietYears(groups([['1900'], ['1904'], ['1920-03']]), 5)).toEqual({ 1920: 16 })
+  })
+
+  it('counts from the end of a range, even one that started several groups back', () => {
+    expect(getQuietYears(groups([['1900', '1918'], ['1905'], ['1920']]), 5)).toEqual({})
+    expect(getQuietYears(groups([['1900', '1910'], ['1905'], ['1920']]), 5)).toEqual({ 1920: 10 })
+  })
+
+  it('sits before the earlier group when the newest year comes first', () => {
+    expect(getQuietYears(groups([['1920'], ['1904'], ['1900']], 'date-desc'), 5)).toEqual({ 1904: 16 })
+  })
+
+  it('ignores undated events', () => {
+    expect(getQuietYears(groups([['1900'], [null]]), 5)).toEqual({})
+    expect(getQuietYears([], 5)).toEqual({})
   })
 })

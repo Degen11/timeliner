@@ -1,29 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   ArrowRight,
   Sparkles,
-  RotateCcw,
-  Type,
-  FileUp,
   ClipboardPaste,
   Share2,
-  Zap,
   Eye,
   Filter,
   Download,
   Users,
   Calendar,
   ChevronRight,
-  Play,
-  Globe,
-  Lock,
   Layers,
 } from 'lucide-react'
-import useTimelineStore from '@/store/useTimelineStore'
-import { Button } from '@/components/ui/Button'
-import InlineImportPanel from './InlineImportPanel'
-import FileImportContent from './FileImportContent'
+import { prefersReducedMotion } from '@/utils/constants'
+import LandingHero from './LandingHero'
 
 /* ─── Intersection Observer hook for scroll-reveal ─── */
 function useInView() {
@@ -74,169 +65,6 @@ function Counter({ target, duration = 2000, suffix = '' }) {
   )
 }
 
-/* ─── Hero Timeline Animation ─── */
-const HERO_EVENTS = [
-  { date: '1989', title: 'Born in California', tag: 'family', color: '#E11D48' },
-  { date: '2010', title: 'Moved to Lima, Peru', tag: 'relocation', color: '#d97706' },
-  { date: '2016', title: 'Bought first apartment', tag: 'milestone', color: '#059669' },
-  { date: '2021', title: 'New life in Bangkok', tag: 'relocation', color: '#0ea5e9' },
-]
-
-function HeroTimeline() {
-  return (
-    <div className="relative w-full max-w-md mx-auto">
-      {/* Glow behind the timeline */}
-      <div className="absolute inset-0 -m-8 bg-gradient-to-br from-secondary/5 via-transparent to-sky-400/5 rounded-3xl blur-2xl" />
-
-      <div className="relative">
-        {/* Vertical connector line */}
-        <motion.div
-          className="absolute left-[19px] top-2 bottom-2 w-[2px] bg-gradient-to-b from-secondary/40 via-sky-400/30 to-success/40 rounded-full origin-top"
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
-        />
-
-        <div className="flex flex-col gap-1">
-          {HERO_EVENTS.map((evt, i) => (
-            <motion.div
-              key={i}
-              className="relative flex items-center gap-4 py-2.5 group"
-              initial={{ opacity: 0, x: -30 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{
-                duration: 0.6,
-                delay: 0.5 + i * 0.35,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-            >
-              {/* Dot */}
-              <motion.div
-                className="relative z-10 flex items-center justify-center shrink-0"
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{
-                  type: 'spring',
-                  duration: 0.5,
-                  delay: 0.6 + i * 0.35,
-                  bounce: 0.5,
-                }}
-              >
-                <div
-                  className="h-[14px] w-[14px] rounded-full ring-[3px] ring-white shadow-sm"
-                  style={{ backgroundColor: evt.color }}
-                />
-                <motion.div
-                  className="absolute inset-0 rounded-full"
-                  style={{ border: `2px solid ${evt.color}` }}
-                  initial={{ scale: 1, opacity: 0.5 }}
-                  animate={{ scale: 2.2, opacity: 0 }}
-                  transition={{
-                    duration: 1.5,
-                    delay: 0.8 + i * 0.35,
-                    ease: 'easeOut',
-                  }}
-                />
-              </motion.div>
-
-              {/* Card */}
-              <motion.div
-                className="landing-frosted rounded-xl border border-gray-200/60 px-4 py-2.5 flex-1 min-w-0 shadow-sm"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.5,
-                  delay: 0.7 + i * 0.35,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                whileHover={{ x: 4, transition: { duration: 0.2 } }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="text-[10px] font-bold tracking-widest uppercase"
-                    style={{ color: evt.color }}
-                  >
-                    {evt.date}
-                  </span>
-                  <span
-                    className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md"
-                    style={{ backgroundColor: `color-mix(in srgb, ${evt.color} 15%, transparent)`, color: evt.color }}
-                  >
-                    {evt.tag}
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-text-strong leading-tight mt-0.5">
-                  {evt.title}
-                </p>
-              </motion.div>
-
-              {/* Year marker on far left for large screens */}
-              <motion.span
-                className="absolute -left-16 top-1/2 -translate-y-1/2 text-[11px] font-mono font-medium text-gray-400 hidden xl:block"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.4, delay: 0.9 + i * 0.35 }}
-              >
-                {evt.date}
-              </motion.span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ─── Typewriter text for demo section ─── */
-const DEMO_TEXT_LINES = [
-  'I was born in California in 1989.',
-  'Moved to Lima, Peru around 2010.',
-  'Bought my first apartment in 2016.',
-  'Started a new chapter in Bangkok, 2021.',
-]
-
-function TypewriterDemo() {
-  const [lineIndex, setLineIndex] = useState(0)
-  const [charIndex, setCharIndex] = useState(0)
-  const [ref, inView] = useInView()
-
-  useEffect(() => {
-    if (!inView) return
-    if (lineIndex >= DEMO_TEXT_LINES.length) return
-    const line = DEMO_TEXT_LINES[lineIndex]
-    if (charIndex < line.length) {
-      const timer = setTimeout(() => setCharIndex((c) => c + 1), 18)
-      return () => clearTimeout(timer)
-    } else {
-      const timer = setTimeout(() => {
-        setLineIndex((l) => l + 1)
-        setCharIndex(0)
-      }, 250)
-      return () => clearTimeout(timer)
-    }
-  }, [inView, lineIndex, charIndex])
-
-  return (
-    <div ref={ref} className="font-mono text-sm leading-relaxed text-text-default">
-      {DEMO_TEXT_LINES.map((line, i) => {
-        if (i > lineIndex) return null
-        const text = i === lineIndex ? line.slice(0, charIndex) : line
-        return (
-          <div key={i} className="flex">
-            <span className="text-gray-300 select-none w-6 shrink-0">{i + 1}</span>
-            <span>
-              {text}
-              {i === lineIndex && lineIndex < DEMO_TEXT_LINES.length && (
-                <span className="inline-block w-[2px] h-[1em] bg-secondary ml-[1px] align-text-bottom animate-[landing-blink_1s_infinite]" />
-              )}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 /* ─── Animated Step Card ─── */
 function StepCard({ number, icon: Icon, title, description, delay = 0 }) {
   const [ref, inView] = useInView()
@@ -283,29 +111,16 @@ function FeatureItem({ icon: Icon, title, description }) {
 
 /* ─── Main Component ─── */
 export default function LandingContent({ onActivate }) {
-  const events = useTimelineStore((s) => s.events)
-  const hasEvents = events.length > 0
-  const [inputTab, setInputTab] = useState('text')
-  const heroRef = useRef(null)
-
-  // Scroll-based parallax for hero
-  const { scrollY } = useScroll()
-  const heroY = useTransform(scrollY, [0, 500], [0, 120])
-  const heroOpacity = useTransform(scrollY, [0, 400], [1, 0])
-
   // Scroll-reveal refs
   const [problemRef, problemInView] = useInView()
   const [stepsRef, stepsInView] = useInView()
-  const [demoRef, demoInView] = useInView()
   const [featuresRef, featuresInView] = useInView()
   const [ctaRef, ctaInView] = useInView()
 
-  const scrollToInput = () => {
-    document.getElementById('landing-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
-  const scrollToDemo = () => {
-    document.getElementById('landing-demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const focusImport = () => {
+    const field = document.querySelector('#landing-import textarea')
+    field?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })
+    field?.focus({ preventScroll: true })
   }
 
   return (
@@ -313,105 +128,7 @@ export default function LandingContent({ onActivate }) {
       {/* ════════════════════════════════════════════════════════
           HERO
          ════════════════════════════════════════════════════════ */}
-      <section ref={heroRef} className="relative w-full overflow-hidden">
-        {/* Background glow elements */}
-        <div className="landing-hero-glow -top-48 -left-48 opacity-60" />
-        <div className="landing-hero-glow -top-24 -right-48 opacity-40" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(37,99,235,0.04),transparent_50%)]" />
-
-        <motion.div
-          style={{ y: heroY, opacity: heroOpacity }}
-          className="relative z-10 max-w-6xl mx-auto px-6 pt-14 pb-16 lg:pt-20 lg:pb-24"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            {/* Left: Copy */}
-            <div className="max-w-xl">
-              <motion.div
-                className="inline-flex items-center gap-2 rounded-full bg-secondary/5 border border-secondary/15 px-3.5 py-1.5 mb-6"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-              >
-                <Sparkles size={14} className="text-secondary" />
-                <span className="text-xs font-semibold text-secondary">AI-Powered</span>
-              </motion.div>
-
-              <motion.h1
-                className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.1] text-text-strong"
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              >
-                Paste your story.
-                <br />
-                <span className="landing-gradient-text">See it unfold.</span>
-              </motion.h1>
-
-              <motion.p
-                className="text-lg text-text-muted leading-relaxed mt-5 max-w-lg"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.35 }}
-              >
-                Turn journal entries, research notes, or any text with dates into a beautiful,
-                interactive timeline. AI extracts events, people, and connections automatically.
-              </motion.p>
-
-              <motion.div
-                className="flex flex-wrap items-center gap-4 mt-8"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.5 }}
-              >
-                <button
-                  onClick={scrollToInput}
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-text-strong text-white font-semibold text-sm shadow-lg shadow-gray-900/10 hover:shadow-xl hover:shadow-gray-900/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
-                >
-                  Try it free
-                  <ArrowRight size={16} />
-                </button>
-                <button
-                  onClick={scrollToDemo}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-text-muted hover:text-text-strong transition-colors cursor-pointer"
-                >
-                  <Play size={14} className="text-secondary" />
-                  See how it works
-                </button>
-              </motion.div>
-
-              <motion.div
-                className="flex items-center gap-5 mt-8 text-xs text-text-muted"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.7 }}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Lock size={12} className="text-gray-400" /> No sign-up
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Globe size={12} className="text-gray-400" /> Works offline
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Zap size={12} className="text-gray-400" /> Instant results
-                </span>
-              </motion.div>
-            </div>
-
-            {/* Right: Animated timeline demo */}
-            <motion.div
-              className="relative lg:pl-8"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <HeroTimeline />
-            </motion.div>
-          </div>
-        </motion.div>
-
-        {/* Subtle divider */}
-        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-      </section>
+      <LandingHero onActivate={onActivate} />
 
       {/* ════════════════════════════════════════════════════════
           PROBLEM STATEMENT
@@ -479,122 +196,6 @@ export default function LandingContent({ onActivate }) {
           <div className="hidden md:flex justify-around max-w-3xl mx-auto -mt-[210px] mb-[160px] pointer-events-none">
             <ChevronRight size={24} className="text-gray-300" />
             <ChevronRight size={24} className="text-gray-300" />
-          </div>
-        </div>
-      </section>
-
-      {/* ════════════════════════════════════════════════════════
-          INTERACTIVE DEMO / CONVERSION
-         ════════════════════════════════════════════════════════ */}
-      <section
-        ref={demoRef}
-        className={`landing-section ${demoInView ? 'visible' : ''} w-full py-12 lg:py-16 bg-gradient-to-b from-gray-50/80 to-canvas`}
-      >
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-secondary mb-4">
-              Try it now
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-text-strong">
-              See the magic in action
-            </h2>
-            <p className="text-base text-text-muted mt-3 max-w-lg mx-auto">
-              Paste any text with dates below. Or use our sample to see instant results.
-            </p>
-          </div>
-
-          {/* Before / After visual */}
-          <div id="landing-demo" className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12 max-w-4xl mx-auto">
-            {/* Before: raw text */}
-            <div className="rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-sm">
-              <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                </div>
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider ml-2">
-                  Your text
-                </span>
-              </div>
-              <div className="p-5 min-h-[180px]">
-                <TypewriterDemo />
-              </div>
-            </div>
-
-            {/* After: extracted timeline */}
-            <div className="rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-sm">
-              <div className="flex items-center gap-2 px-4 py-3 bg-gray-50 border-b border-gray-200">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-success/60" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                </div>
-                <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider ml-2">
-                  Your timeline
-                </span>
-              </div>
-              <div className="p-5 min-h-[180px]">
-                <MiniTimeline />
-              </div>
-            </div>
-          </div>
-
-          {/* Session recovery */}
-          {hasEvents && (
-            <motion.div
-              className="rounded-xl bg-secondary/5 border border-secondary/20 px-5 py-4 mb-8 flex items-center justify-between gap-4 shadow-sm max-w-3xl mx-auto"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-            >
-              <p className="text-sm font-medium text-text-strong">
-                You have {events.length} {events.length === 1 ? 'entry' : 'entries'} from a previous
-                session
-              </p>
-              <Button size="sm" onClick={onActivate}>
-                <RotateCcw size={14} />
-                Restore Session
-              </Button>
-            </motion.div>
-          )}
-
-          {/* Input panel */}
-          <div id="landing-input" className="max-w-3xl mx-auto">
-            <div className="rounded-2xl bg-surface border border-gray-200 shadow-lg shadow-gray-900/[0.04] overflow-hidden">
-              <div className="flex gap-1 p-1.5 bg-gray-100/80 border-b border-gray-200">
-                <button
-                  onClick={() => setInputTab('text')}
-                  className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-all cursor-pointer ${
-                    inputTab === 'text'
-                      ? 'bg-white text-text-strong shadow-sm border border-gray-200'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <Type size={15} />
-                  Paste Text
-                </button>
-                <button
-                  onClick={() => setInputTab('file')}
-                  className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-all cursor-pointer ${
-                    inputTab === 'file'
-                      ? 'bg-white text-text-strong shadow-sm border border-gray-200'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <FileUp size={15} />
-                  Upload CSV / JSON
-                </button>
-              </div>
-
-              <div className="p-6 lg:p-8">
-                {inputTab === 'text' ? (
-                  <InlineImportPanel noWrapper onDone={onActivate} />
-                ) : (
-                  <FileImportContent onDone={onActivate} />
-                )}
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -732,18 +333,16 @@ export default function LandingContent({ onActivate }) {
           </p>
           <div className="mt-8">
             <button
-              onClick={scrollToInput}
+              onClick={focusImport}
               className="inline-flex items-center gap-2.5 px-8 py-4 rounded-xl bg-text-strong text-white font-semibold text-base shadow-lg shadow-gray-900/10 hover:shadow-xl hover:shadow-gray-900/15 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
             >
               Get started — it&apos;s free
               <ArrowRight size={18} />
             </button>
           </div>
-          {!hasEvents && (
-            <p className="text-xs text-text-muted mt-6">
-              Works with partial dates and messy notes. Export anytime.
-            </p>
-          )}
+          <p className="text-xs text-text-muted mt-6">
+            Works with partial dates and messy notes. Export anytime.
+          </p>
         </div>
       </section>
     </div>
@@ -783,37 +382,3 @@ const LANDING_FAQ = [
       'You can create personal biographies, family histories, project timelines, historical event timelines, research chronologies, travel itineraries, and any other sequence of dated events.',
   },
 ]
-
-/* ─── Mini timeline for the "after" preview ─── */
-function MiniTimeline() {
-  const [ref, inView] = useInView()
-  const events = [
-    { year: '1989', title: 'Born in California', color: '#E11D48' },
-    { year: '2010', title: 'Moved to Lima, Peru', color: '#d97706' },
-    { year: '2016', title: 'Bought first apartment', color: '#059669' },
-    { year: '2021', title: 'New life in Bangkok', color: '#0ea5e9' },
-  ]
-
-  return (
-    <div ref={ref} className="flex flex-col gap-2.5">
-      {events.map((evt, i) => (
-        <motion.div
-          key={i}
-          className="flex items-center gap-3"
-          initial={{ opacity: 0, x: -15 }}
-          animate={inView ? { opacity: 1, x: 0 } : {}}
-          transition={{ duration: 0.4, delay: 4.5 + i * 0.4, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div
-            className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-sm"
-            style={{ backgroundColor: evt.color }}
-          />
-          <span className="text-[10px] font-bold text-gray-400 tracking-wider w-8 shrink-0">
-            {evt.year}
-          </span>
-          <span className="text-xs font-medium text-text-strong">{evt.title}</span>
-        </motion.div>
-      ))}
-    </div>
-  )
-}

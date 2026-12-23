@@ -504,6 +504,23 @@ describe('mergeEvents', () => {
     expect(merged.photos.sort()).toEqual(['p1.jpg', 'p2.jpg'])
   })
 
+  it('brings over a place, repeat rule and links the kept event lacks', () => {
+    const { state } = makeStore([
+      makeEvent({ id: 'a', location: null, attachments: [{ type: 'link', url: 'https://a.test' }] }),
+      makeEvent({
+        id: 'b',
+        location: 'Lima',
+        recurrence: { type: 'yearly', interval: 1, endDate: null },
+        attachments: [{ type: 'link', url: 'https://a.test' }, { type: 'link', url: 'https://b.test' }],
+      }),
+    ])
+    state.mergeEvents('b', 'a')
+    const [merged] = state.events
+    expect(merged.location).toBe('Lima')
+    expect(merged.recurrence.type).toBe('yearly')
+    expect(merged.attachments.map((a) => a.url)).toEqual(['https://a.test', 'https://b.test'])
+  })
+
   it('does not double an identical description', () => {
     const { state } = makeStore([
       makeEvent({ id: 'a', description: 'Same text' }),

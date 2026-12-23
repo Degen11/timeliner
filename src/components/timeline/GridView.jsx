@@ -103,23 +103,22 @@ function GridView({
   if (!shouldVirtualize) {
     if (isSparseGrouping(groups)) {
       const allEvents = groups.flatMap((g) => g.events)
-      // Masonry via CSS columns — photo-forward cards pack tightly instead of
-      // leaving row-height gaps; chronology reads top-to-bottom per column
+      // Rows, so dates read left to right like text and tab order matches
       return (
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <AnimatePresence mode="popLayout" initial={false}>
             {allEvents.map((event, i) => {
               const isSelected = selectedEventIds?.includes(event.id)
               return (
-                <ScrollRevealGridCard key={event.id} index={i % cols} className="break-inside-avoid mb-3 sm:mb-4">
+                <ScrollRevealGridCard key={event.id} index={i % cols} className="h-full">
                   <div
                     className={clsx(
-                      'transition-all duration-200',
+                      'h-full transition-all duration-200',
                       isSelected && 'ring-2 ring-highlight/50 rounded-xl'
                     )}
                     onClick={renderSelectHandler(event.id)}
                   >
-                    <EventCard event={event} editable={editable} swipeable isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                    <EventCard event={event} fill editable={editable} swipeable isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
                   </div>
                 </ScrollRevealGridCard>
               )

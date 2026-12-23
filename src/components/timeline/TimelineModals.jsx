@@ -47,7 +47,7 @@ function TimelineModals({
             <X size={16} />
           </button>
         </div>
-        <InlineImportPanel onDone={() => setShowImport(false)} variant="modal" />
+        <InlineImportPanel onDone={() => setShowImport(false)} />
       </AnimatedModal>
       <AddEventModal open={addEventOpen} onClose={() => setAddEventOpen(false)} />
       <EditEventModal event={editingEvent} onClose={() => setEditingEvent(null)} />

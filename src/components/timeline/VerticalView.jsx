@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { getTagPalette, prefersReducedMotion } from '@/utils/constants'
+import { getTagPalette, prefersReducedMotion, QUIET_YEARS_MIN } from '@/utils/constants'
 import { formatEventDateShort } from '@/utils/dateUtils'
+import { getQuietYears } from '@/store/selectors'
 import useTimelineStore from '@/store/useTimelineStore'
 import useGroupedVirtualizer, { groupEventsByZoom } from '@/hooks/useGroupedVirtualizer'
 import useScrollReveal from '@/hooks/useScrollReveal'
@@ -127,9 +128,9 @@ function SpineLabel({ label, count, compact }) {
           {label}
         </h2>
         <div className="flex-1 h-px bg-gray-200" aria-hidden="true" />
-        <span className="text-[11px] font-medium text-text-muted tabular-nums">
-          {pluralize(count, 'event')}
-        </span>
+        {count > 1 && (
+          <span className="text-xs text-text-muted tabular-nums">{pluralize(count, 'event')}</span>
+        )}
       </div>
       <div className="hidden sm:block w-24 shrink-0">
         <div className="sticky top-20 text-right pr-4 pt-1.5">
@@ -149,13 +150,31 @@ function SpineLabel({ label, count, compact }) {
   )
 }
 
+// A quiet stretch between two year groups, so spacing on the page doesn't
+// make 16 years look the same as one
+function QuietYears({ years, inset = true }) {
+  return (
+    <div className="flex">
+      {inset && <div className="hidden sm:block w-24 shrink-0" />}
+      <div className="flex-1 pb-3">
+        <div className="ml-2 sm:ml-3 flex items-center gap-3 border-l-2 border-dashed border-gray-300 py-2 pl-4 sm:pl-5">
+          <span className="font-serif text-[15px] italic text-text-muted">{years} years pass</span>
+          <span className="h-px flex-1 bg-gray-200" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const HEADER_HEIGHT = 48
+const QUIET_HEIGHT = 52
 const EVENT_HEIGHT_COMPACT = 52
 const EVENT_HEIGHT_NORMAL = 160
 
-const flattenVerticalGroups = (groups) => {
+const flattenVerticalGroups = (groups, quietYears) => {
   const items = []
   for (const group of groups) {
+    if (quietYears[group.year]) items.push({ type: 'quiet', year: group.year, years: quietYears[group.year] })
     items.push({ type: 'header', year: group.year, count: group.events.length })
     for (const event of group.events) {
       items.push({ type: 'event', event })
@@ -176,6 +195,7 @@ function VerticalView({
 }) {
   const estimateSize = (index, flatItems) => {
     if (flatItems[index].type === 'header') return HEADER_HEIGHT
+    if (flatItems[index].type === 'quiet') return QUIET_HEIGHT
     return compact ? EVENT_HEIGHT_COMPACT : EVENT_HEIGHT_NORMAL
   }
 
@@ -184,7 +204,8 @@ function VerticalView({
   // on every scroll-driven render.
   const sortOrder = useTimelineStore((s) => s.sortOrder)
   const groups = groupEventsByZoom(events, groupZoom, sortOrder)
-  const flatItems = flattenVerticalGroups(groups)
+  const quietYears = groupZoom === 'year' ? getQuietYears(groups, QUIET_YEARS_MIN) : {}
+  const flatItems = flattenVerticalGroups(groups, quietYears)
 
   const { parentRef, shouldVirtualize, virtualizer } = useGroupedVirtualizer({
     flatItems,
@@ -262,52 +283,55 @@ function VerticalView({
       <div className="max-w-3xl mx-auto flex flex-col gap-0">
         <YearScrubber years={scrubberYears} activeYear={activeYear} onJump={jumpToYear} />
         {groups.map(({ year, events: yearEvents }) => (
-          <div key={year} data-year-group={year} className={`flex flex-col sm:flex-row scroll-mt-20 ${compact ? 'pb-2' : 'pb-4'}`}>
-            <SpineLabel label={year} count={yearEvents.length} compact={compact} />
-            <div className="flex-1 min-w-0">
-            <ConnectorGroup compact={compact}>
-              <AnimatePresence mode="popLayout" initial={false}>
-              {yearEvents.map((event, i) => {
-                const isSelected = selectedEventIds?.includes(event.id)
-                return (
-                  <RevealableEvent key={event.id}>
-                    {(revealed) => (
-                      <>
-                        <ScrollRevealDot
-                          index={i}
-                          revealed={revealed}
-                          dateLabel={formatEventDateShort(event)}
-                          style={{
-                            backgroundColor: event.tags?.[0] ? getTagPalette(event.tags[0]).activeBg : 'var(--color-secondary)',
-                          }}
-                        />
-                        <ScrollRevealCard index={i} revealed={revealed}>
-                          <div
-                            className={`${isSelected ? 'ring-2 ring-highlight/50 rounded-xl' : ''}`}
-                            onClick={
-                              onToggleSelect
-                                ? (e) => {
-                                    if (e.shiftKey || e.metaKey || e.ctrlKey) {
-                                      e.preventDefault()
-                                      window.getSelection()?.removeAllRanges()
-                                      onToggleSelect(event.id, e)
+          <Fragment key={year}>
+            {quietYears[year] && <QuietYears years={quietYears[year]} />}
+            <div data-year-group={year} className={`flex flex-col sm:flex-row scroll-mt-20 ${compact ? 'pb-2' : 'pb-4'}`}>
+              <SpineLabel label={year} count={yearEvents.length} compact={compact} />
+              <div className="flex-1 min-w-0">
+              <ConnectorGroup compact={compact}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                {yearEvents.map((event, i) => {
+                  const isSelected = selectedEventIds?.includes(event.id)
+                  return (
+                    <RevealableEvent key={event.id}>
+                      {(revealed) => (
+                        <>
+                          <ScrollRevealDot
+                            index={i}
+                            revealed={revealed}
+                            dateLabel={formatEventDateShort(event)}
+                            style={{
+                              backgroundColor: event.tags?.[0] ? getTagPalette(event.tags[0]).activeBg : 'var(--color-secondary)',
+                            }}
+                          />
+                          <ScrollRevealCard index={i} revealed={revealed}>
+                            <div
+                              className={`${isSelected ? 'ring-2 ring-highlight/50 rounded-xl' : ''}`}
+                              onClick={
+                                onToggleSelect
+                                  ? (e) => {
+                                      if (e.shiftKey || e.metaKey || e.ctrlKey) {
+                                        e.preventDefault()
+                                        window.getSelection()?.removeAllRanges()
+                                        onToggleSelect(event.id, e)
+                                      }
                                     }
-                                  }
-                                : undefined
-                            }
-                          >
-                            <EventCard event={event} editable={editable} swipeable compact={compact} isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
-                          </div>
-                        </ScrollRevealCard>
-                      </>
-                    )}
-                  </RevealableEvent>
-                )
-              })}
-              </AnimatePresence>
-            </ConnectorGroup>
+                                  : undefined
+                              }
+                            >
+                              <EventCard event={event} editable={editable} swipeable compact={compact} underYear={groupZoom === 'year'} isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                            </div>
+                          </ScrollRevealCard>
+                        </>
+                      )}
+                    </RevealableEvent>
+                  )
+                })}
+                </AnimatePresence>
+              </ConnectorGroup>
+              </div>
             </div>
-          </div>
+          </Fragment>
         ))}
       </div>
     )
@@ -357,6 +381,24 @@ function VerticalView({
                     <div className="flex-1 self-center h-px bg-gradient-to-r from-gray-200 via-gray-200/50 to-transparent" />
                   </div>
                 </div>
+              </div>
+            )
+          }
+
+          if (item.type === 'quiet') {
+            return (
+              <div
+                key={`quiet-${item.year}`}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: `${virtualRow.size}px`,
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                <QuietYears years={item.years} inset={false} />
               </div>
             )
           }

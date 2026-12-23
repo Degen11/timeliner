@@ -112,6 +112,28 @@ export function getEventsByYear(events, sortOrder = SORT_OPTIONS.DATE_ASC) {
   return groupOrder.map((year) => ({ year, events: groups[year] }))
 }
 
+/**
+ * Empty years between neighbouring year groups, as { year: yearsSinceLastEvent }
+ * keyed by the group the gap comes before on the page. Counts from the end of
+ * the longest-running earlier event, so a stretch a range covers isn't quiet.
+ * Expects the output of getEventsByYear, in either date direction.
+ */
+export function getQuietYears(groups, minYears) {
+  const gaps = {}
+  const dated = groups.filter((g) => g.year !== 'Unknown')
+  const isDesc = dated.length > 1 && Number(dated[0].year) > Number(dated[1].year)
+  const oldestFirst = isDesc ? [...dated].reverse() : dated
+  let coveredTo = -Infinity
+  oldestFirst.forEach((group, i) => {
+    const years = Number(group.year) - coveredTo
+    if (i > 0 && years >= minYears) gaps[isDesc ? oldestFirst[i - 1].year : group.year] = years
+    for (const e of group.events) {
+      coveredTo = Math.max(coveredTo, Number(group.year), getISOYear(e.dateEnd, -Infinity))
+    }
+  })
+  return gaps
+}
+
 export function getEventsByDecade(events, sortOrder = SORT_OPTIONS.DATE_ASC) {
   // Group events without re-sorting — trust the input order from getSortedEvents.
   const groups = {}

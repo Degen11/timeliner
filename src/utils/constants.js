@@ -97,6 +97,11 @@ export const VIRTUALIZE_THRESHOLD = 60
 // timelines are capped with a "showing first N" notice instead of janking.
 export const HORIZONTAL_RENDER_CAP = 200
 export const GRAPH_MAX_PEOPLE = 60
+// People over time: pairs offered as "Events in common" shortcuts
+export const LANES_MAX_PAIRS = 3
+
+// Classic vertical view: years with nothing in them before the gap is spelled out
+export const QUIET_YEARS_MIN = 5
 
 // Places the map couldn't find that are listed by name under it
 export const MAP_MISSING_MAX = 3

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
-import { render as rtlRender, screen } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent } from '@testing-library/react'
 import { Suspense } from 'react'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 
@@ -301,7 +301,7 @@ describe('render caps', () => {
     })
   }
 
-  it('GraphView keeps the GRAPH_MAX_PEOPLE most connected people and says so', async () => {
+  it('GraphView keeps GRAPH_MAX_PEOPLE people in both modes and says so', async () => {
     const { GRAPH_MAX_PEOPLE } = await import('@/utils/constants')
     const { default: GraphView } = await import('../timeline/GraphView')
     const total = GRAPH_MAX_PEOPLE + 15
@@ -310,6 +310,10 @@ describe('render caps', () => {
       makeEvent({ id: `g_${i}`, title: `Meeting ${i}`, people: ['Hub', `Person ${i}`] }),
     )
     render(<GraphView events={events} editable />)
+    expect(
+      screen.getByText(`Showing the ${GRAPH_MAX_PEOPLE} people with the most events of ${total + 1}`, { exact: false }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Connections' }))
     expect(
       screen.getByText(`Showing the ${GRAPH_MAX_PEOPLE} most connected people of ${total + 1}`, { exact: false }),
     ).toBeInTheDocument()

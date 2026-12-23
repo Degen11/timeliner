@@ -7,6 +7,11 @@ export function pluralize(count, singular, plural = singular + 's') {
   return `${count} ${count === 1 ? singular : plural}`
 }
 
+/** "Hermann Einstein" → "HE" */
+export function personInitials(name) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+}
+
 /** Compact one-line people list: "A" · "A & B" · "A, B & C" · "A, B & 2 others" */
 export function formatPeopleList(people, maxNamed = 3) {
   if (!people?.length) return ''

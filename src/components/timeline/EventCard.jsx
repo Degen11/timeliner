@@ -18,14 +18,31 @@ const EMPTY_FILTER = []
 
 // Date gutter: the year leads, finer detail and precision stack beneath it.
 // Below ~28rem of card width it folds into one line above the title.
-function EventDateColumn({ event }) {
-  const { main, sub, precisionLabel, approximate, end, duration } = getDateParts(event)
+function EventDateColumn({ event, underYear }) {
+  const parts = getDateParts(event)
+  const { precisionLabel, approximate, duration } = parts
+  let { main, sub, end } = parts
+  let quiet = false
+  // The year heading beside the card already says the year, so lead with
+  // the part of the date that tells cards apart ("Mar 14", "Jul", "to 1889")
+  if (underYear && main && !precisionLabel) {
+    if (sub) {
+      main = sub.replace(/^([A-Z][a-z]{2})[a-z]+$/, '$1')
+      sub = null
+    } else if (end) {
+      main = `to ${end}`
+      end = null
+    } else {
+      main = 'Year only'
+      quiet = true
+    }
+  }
   const relative = getRelativeDate(event.dateStart)
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 pl-4 pr-20 pt-4 @md:flex-col @md:flex-nowrap @md:items-start @md:gap-1.5 @md:border-r @md:border-gray-100 @md:py-5 @md:pl-5 @md:pr-3">
       {main ? (
         <span
-          className={`font-serif text-xl leading-tight font-medium text-text-strong tabular-nums ${
+          className={`font-serif leading-tight tabular-nums ${quiet ? 'text-[15px] italic text-text-muted' : 'text-xl font-medium text-text-strong'} ${
             approximate ? 'underline decoration-dotted decoration-highlight decoration-[1.5px] underline-offset-[5px]' : ''
           }`}
         >
@@ -52,7 +69,9 @@ function EventDateColumn({ event }) {
   )
 }
 
-function EventCard({ event, compact = false, editable = false, swipeable = false, isSelected = false, onEdit, searchQuery = '' }) {
+// `underYear`: a year heading sits beside the card, so the date column skips
+// the year. `fill`: stretch to the height of the grid cell.
+function EventCard({ event, compact = false, editable = false, swipeable = false, isSelected = false, underYear = false, fill = false, onEdit, searchQuery = '' }) {
   const [lightboxIndex, setLightboxIndex] = useState(null)
   const [copied, setCopied] = useState(false)
 
@@ -110,7 +129,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
   // that marks hover with its border instead of lifting
   const cardCls = compact
     ? `group ${CARD_STYLE.base} ${CARD_STYLE.hover} ${CARD_STYLE.transition} px-3 py-2.5 sm:px-4 active:scale-[0.995] sm:active:scale-100${selectedCls}`
-    : `group @container relative rounded-xl border border-gray-200 bg-surface transition-[border-color,box-shadow] duration-200 hover:border-gray-300 hover:shadow-[0_2px_12px_-4px_rgba(60,45,20,0.18)] active:scale-[0.995] sm:active:scale-100${selectedCls}`
+    : `group @container relative rounded-xl border border-gray-200 bg-surface transition-[border-color,box-shadow] duration-200 hover:border-gray-300 hover:shadow-[0_2px_12px_-4px_rgba(60,45,20,0.18)] active:scale-[0.995] sm:active:scale-100${fill ? ' flex h-full flex-col' : ''}${selectedCls}`
 
   // Card click opens the read-only detail view; editing is the pencil (or the
   // Edit button inside the detail view)
@@ -271,8 +290,8 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
             </div>
           )}
 
-          <div className="grid @md:grid-cols-[6.5rem_minmax(0,1fr)]">
-            <EventDateColumn event={event} />
+          <div className={`grid @md:grid-cols-[6.5rem_minmax(0,1fr)] ${fill ? 'flex-1 content-start' : ''}`}>
+            <EventDateColumn event={event} underYear={underYear} />
 
             <div className="flex min-w-0 items-start gap-3 px-4 pt-2 pb-4 @md:px-5 @md:pt-4 @md:pb-5">
               <div className="flex-1 min-w-0">
@@ -509,7 +528,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
   if (!swipeEnabled) return card
 
   return (
-    <div className="relative">
+    <div className={`relative ${fill ? 'h-full' : ''}`}>
       <motion.div
         aria-hidden="true"
         className="absolute inset-0 flex items-center rounded-xl bg-flag/15 px-5 text-flag"

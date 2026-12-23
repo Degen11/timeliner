@@ -6,14 +6,15 @@ import { getTagPalette, GRAPH_MAX_PEOPLE, MOTION_DURATION, EASE_OUT } from '@/ut
 import { formatEventDate } from '@/utils/dateUtils'
 import useTimelineStore from '@/store/useTimelineStore'
 import { Tooltip } from '@/components/ui/Tooltip'
+import PeopleLanes from './PeopleLanes'
 import EmptyState from '@/components/shared/EmptyState'
 
 /**
- * GraphView — Relationship graph showing connections between people across events.
+ * Relationship graph showing connections between people across events.
  * People are nodes; edges connect people who share events.
  * Edge weight = number of shared events. Pure SVG, circular layout.
  */
-function GraphView({ events }) {
+function ConnectionsWeb({ events }) {
   const containerRef = useRef(null)
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 })
   const [selectedNode, setSelectedNode] = useState(null)
@@ -482,6 +483,50 @@ function GraphView({ events }) {
           </div>
         )}
       </motion.div>
+    </div>
+  )
+}
+
+const MODES = [['time', 'Over time'], ['web', 'Connections']]
+
+/**
+ * People view: who was there and when (PeopleLanes), or who shares events
+ * with whom (ConnectionsWeb).
+ */
+function GraphView({ events }) {
+  const [mode, setMode] = useState('time')
+
+  if (!events.some((e) => e.people?.length > 0)) {
+    return (
+      <EmptyState
+        icon={GitBranch}
+        title="No people to graph"
+        description="Add people to your events to see who was there, and when."
+        hint="People who share events are joined up."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div role="group" aria-label="Show people" className="inline-flex rounded-[10px] bg-gray-200/60 p-[3px] dark:bg-surface">
+        {MODES.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={mode === key}
+            onClick={() => setMode(key)}
+            className={`h-10 sm:h-8 rounded-[7px] px-3 text-[13px] transition-colors duration-150 cursor-pointer ${
+              mode === key
+                ? 'bg-surface font-medium text-text-strong shadow-sm dark:bg-surface-raised'
+                : 'text-text-default hover:text-text-strong'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'time' ? <PeopleLanes events={events} /> : <ConnectionsWeb events={events} />}
     </div>
   )
 }

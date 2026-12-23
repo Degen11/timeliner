@@ -27,6 +27,8 @@ function TimelineRow({
   pendingDeleteId,
 }) {
   const { ref, revealed } = useScrollReveal()
+  const span = getYearSpan(tl.events)
+  const spanLabel = span ? ` · ${span.min === span.max ? span.min : `${span.min}–${span.max}`}` : ''
 
   return (
     <div
@@ -35,7 +37,7 @@ function TimelineRow({
       style={{ transitionDelay: `${Math.min(index, 6) * 40}ms` }}
     >
       <div
-        className={`flex items-center gap-2 h-9 pl-2 pr-1.5 mx-2 rounded-lg group ${
+        className={`flex items-center gap-2 min-h-12 pl-2 pr-2 mx-2 rounded-lg group ${
           isActive
             ? dark
               ? 'bg-sidebar-active'
@@ -81,13 +83,19 @@ function TimelineRow({
               aria-current={isActive || undefined}
               className={`flex min-w-0 flex-1 items-center gap-2 text-left text-sm cursor-pointer ${dark ? 'text-sidebar-text' : isActive ? 'font-semibold text-text-strong' : 'text-text-default'}`}
             >
-              <Check size={14} className={`shrink-0 ${isActive ? 'text-text-strong' : 'invisible'}`} aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{tl.name}</span>
               <span
-                className={`shrink-0 text-xs font-normal tabular-nums [@media(hover:hover)]:group-hover:hidden [@media(hover:hover)]:group-focus-within:hidden ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-serif text-[13px] font-semibold ${isActive ? 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300' : 'bg-soft-accent text-text-default'}`}
+                aria-hidden="true"
               >
-                <AnimatedCount value={tl.events.length} /> event{tl.events.length !== 1 ? 's' : ''}
+                {getInitials(tl.name)}
               </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{tl.name}</span>
+                <span className={`truncate text-xs font-normal tabular-nums ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}>
+                  {tl.events.length === 0 ? 'No events yet' : <><AnimatedCount value={tl.events.length} /> event{tl.events.length !== 1 ? 's' : ''}{spanLabel}</>}
+                </span>
+              </span>
+              {isActive && <Check size={14} className="shrink-0 text-text-strong [@media(hover:hover)]:group-hover:hidden [@media(hover:hover)]:group-focus-within:hidden" aria-hidden="true" />}
             </button>
             <div className="flex items-center gap-0.5 [@media(hover:hover)]:hidden [@media(hover:hover)]:group-hover:flex [@media(hover:hover)]:group-focus-within:flex">
               <Tooltip label="Rename">
@@ -227,7 +235,7 @@ export default function TimelineManager({ dark = false, children }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={`min-w-[272px] p-0 ${
+        className={`w-[304px] p-0 ${
           dark ? 'border-sidebar-input-border bg-sidebar-surface' : ''
         }`}
       >

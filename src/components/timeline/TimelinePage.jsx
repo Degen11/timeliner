@@ -17,6 +17,7 @@ import CommandPalette from '@/components/shared/CommandPalette'
 import AnimatedCount from '@/components/shared/AnimatedCount'
 import WelcomeBanner from './WelcomeBanner'
 import FilterEmptyState from './FilterEmptyState'
+import SortBar from './SortBar'
 import useKeyboardShortcutsTimeline from '@/hooks/useKeyboardShortcutsTimeline'
 import useFilterParams from '@/hooks/useFilterParams'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
@@ -244,6 +245,9 @@ export default function TimelinePage() {
     title: timelineActive && hasEvents ? `${timelineName} — Timeliner` : undefined,
   })
 
+  const hasFilters =
+    !!filters.search || filters.people.length > 0 || filters.tags.length > 0 || !!filters.dateFrom || !!filters.dateTo
+
   return (
     <>
       <div className="flex-1 px-3 sm:px-6 py-4 sm:py-6 bg-canvas min-h-[calc(100dvh-3.5rem)] relative overflow-x-clip no-overscroll">
@@ -323,7 +327,7 @@ export default function TimelinePage() {
             {!showImport && !showWelcome && <div className="mb-2" />}
 
             <AnimatePresence>
-              {(!!filters.search || filters.people.length > 0 || filters.tags.length > 0 || !!filters.dateFrom || !!filters.dateTo) && filtered.length > 0 && (
+              {hasFilters && filtered.length > 0 && (
                 <ActiveFilterBar
                   filters={filters}
                   setFilters={setFilters}
@@ -350,7 +354,14 @@ export default function TimelinePage() {
                   (activeView === VIEWS.VERTICAL && verticalDesign === 'classic') ||
                   activeView === VIEWS.GRID
                 ) && (
-                  <div className="flex items-center justify-end mb-2 sm:hidden">
+                  <div
+                    className={clsx(
+                      'flex items-center justify-between mb-1 -mr-1 sm:hidden',
+                      // Tuck into the page's top padding unless a banner sits above
+                      !hasFilters && !showWelcome && '-mt-6'
+                    )}
+                  >
+                    <SortBar />
                     <button
                       onClick={() => {
                         setSelectionMode((m) => !m)
@@ -360,7 +371,7 @@ export default function TimelinePage() {
                         'flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 cursor-pointer touch-target',
                         selectionMode
                           ? 'bg-secondary text-white active:opacity-80'
-                          : 'bg-gray-100 text-text-default active:bg-gray-200'
+                          : 'text-text-default active:bg-gray-200'
                       )}
                     >
                       <CheckSquare size={14} />
