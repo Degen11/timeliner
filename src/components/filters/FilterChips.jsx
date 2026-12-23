@@ -149,15 +149,15 @@ export default function FilterChips({
     <div
       role="group"
       aria-labelledby={labelId}
-      className={fill ? 'flex min-h-[3.5rem] flex-col gap-2' : 'space-y-2'}
+      className={fill ? 'flex min-h-[3.5rem] flex-col gap-2 filters-tiny:min-h-8 filters-tiny:flex-row' : 'space-y-2'}
       style={fill ? { flexGrow: Math.min(options.length, 12), flexBasis: 0 } : undefined}
     >
-      <span id={labelId} className="block shrink-0 text-xs font-semibold text-text-default">
+      <span id={labelId} className={`block shrink-0 text-xs font-semibold text-text-default ${fill ? 'filters-tiny:w-11 filters-tiny:leading-8' : ''}`}>
         {label}
       </span>
       <div
         ref={areaRef}
-        className={fill ? 'relative flex-1 min-h-8 overflow-hidden' : undefined}
+        className={fill ? 'relative flex-1 min-w-0 min-h-8 overflow-hidden' : undefined}
       >
         {fill && (
           // Off-screen copy of every candidate chip, used only for width measurement
