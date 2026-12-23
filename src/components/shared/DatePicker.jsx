@@ -39,9 +39,10 @@ export default function DatePicker({
   error,
   placeholder = 'Pick a date',
   renderTrigger,
+  openAt, // ISO date whose month shows first when there's no value yet; defaults to today
 }) {
   const [open, setOpen] = useState(false)
-  const [viewDate, setViewDate] = useState(() => safeParseForDisplay(value) ?? new Date())
+  const [viewDate, setViewDate] = useState(() => safeParseForDisplay(value) ?? safeParseForDisplay(openAt) ?? new Date())
   // zoomLevel: 'day' | 'month' | 'year' | 'decade'
   const [zoomLevel, setZoomLevel] = useState(precision === 'approximate' ? 'day' : precision)
 
