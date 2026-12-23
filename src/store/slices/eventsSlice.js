@@ -461,6 +461,12 @@ export function createEventsSlice(set, get, { persist, sync }) {
         people: [...new Set([...(target.people || []), ...(source.people || [])])],
         tags: [...new Set([...(target.tags || []), ...(source.tags || [])])],
         photos: [...new Set([...(target.photos || []), ...(source.photos || [])])],
+        // Fields that hold one value keep the target's, else the source's
+        location: target.location || source.location || null,
+        recurrence: target.recurrence || source.recurrence || null,
+        attachments: [...(target.attachments || []), ...(source.attachments || [])].filter(
+          (att, i, all) => all.findIndex((other) => other.url === att.url) === i
+        ),
         dateStart: earliestStart,
         dateEnd,
         dateRaw,

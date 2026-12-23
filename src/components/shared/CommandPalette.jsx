@@ -21,14 +21,10 @@ import AnimatedModal from '@/components/shared/AnimatedModal'
 import { searchTimeline } from '@/store/selectors'
 import { VIEWS, PALETTE_GROUP_MAX, getEventColor } from '@/utils/constants'
 import { formatEventDateWithYear, getISOYear } from '@/utils/dateUtils'
-import { pluralize } from '@/utils/ui'
+import { personInitials, pluralize } from '@/utils/ui'
 
 const RECENT_SHOWN = 3
 const YEAR_RESULTS_MAX = 5
-
-// "Hermann Einstein" → "HE"
-const initials = (name) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
 
 // Bold the first case-insensitive occurrence of the query
 function Highlight({ text, query }) {
@@ -291,7 +287,7 @@ export default function CommandPalette({
       return (
         <button key={item.key} {...rowProps(item, index)} className={`${rowCls(index)} h-11`}>
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-surface text-[11px] font-semibold text-text-default" aria-hidden="true">
-            {initials(item.label)}
+            {personInitials(item.label)}
           </span>
           <span className="min-w-0 flex-1 truncate text-sm text-text-strong">
             <Highlight text={item.label} query={query} />

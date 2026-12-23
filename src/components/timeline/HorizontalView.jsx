@@ -10,6 +10,7 @@ import {
   getISOYear,
   getISOMonth,
   formatEventDate,
+  formatEventDateWithYear,
   getDateRangeDuration,
 } from '@/utils/dateUtils'
 import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
@@ -20,11 +21,11 @@ const MIN_AXIS_Y = 260
 const TOP_PADDING = 24 // clear space above the highest label card
 const DOT_RADIUS = 5
 const PHOTO_DOT_R = 14
-const LABEL_HEIGHT = 28
-const LABEL_WIDTH = 160
-const LABEL_CHARS = 20 // what fits LABEL_WIDTH at 12px
+const LABEL_HEIGHT = 44
+const LABEL_WIDTH = 188
+const LABEL_CHARS = 27 // what fits LABEL_WIDTH at 12px
 const PADDING = 60
-const ROW_SPACING = 36
+const ROW_SPACING = 16
 const RANGE_BAR_HEIGHT = 8
 const RANGE_BAR_GAP = 3
 
@@ -379,9 +380,8 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                 y1={AXIS_Y}
                 x2={x}
                 y2={isAbove ? labelY + LABEL_HEIGHT : labelY}
-                stroke={isSelected ? color.dot : color.stroke}
+                stroke={isSelected ? color.dot : 'var(--color-gray-300)'}
                 strokeWidth={isSelected ? 2 : 1}
-                strokeDasharray={isSelected ? undefined : '3 3'}
                 transform={dragOffset ? `translate(${dragOffset} 0)` : undefined}
                 opacity={redate.draggingId && redate.draggingId !== event.id ? 0.45 : undefined}
                 className="pointer-events-none"
@@ -467,31 +467,26 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
                   y={labelY}
                   width={LABEL_WIDTH}
                   height={LABEL_HEIGHT}
-                  rx={6}
+                  rx={8}
                   fill={isSelected ? color.light : 'var(--color-surface)'}
-                  stroke={isSelected ? dotColor : color.stroke}
+                  stroke={isSelected ? dotColor : 'var(--color-gray-200)'}
                   strokeWidth={isSelected ? 1.5 : 1}
                 />
 
-                {/* Color accent bar */}
-                <rect
-                  x={x - 4}
-                  y={labelY}
-                  width={3}
-                  height={LABEL_HEIGHT}
-                  rx={1.5}
-                  fill={dotColor}
-                  opacity={isSelected ? 1 : 0.6}
-                />
+                {/* Tag color, beside the date */}
+                <rect x={x + 7} y={labelY + 27} width={8} height={8} rx={2} fill={dotColor} />
 
                 <text
                   x={x + 8}
-                  y={labelY + 17}
-                  className="text-xs font-medium pointer-events-none"
-                  fill={isSelected ? dotColor : 'var(--color-gray-700)'}
+                  y={labelY + 18}
+                  className="text-xs font-semibold pointer-events-none"
+                  fill="var(--color-text-strong)"
                 >
                   {event.title.length > LABEL_CHARS && <title>{event.title}</title>}
                   {event.title.length > LABEL_CHARS ? event.title.slice(0, LABEL_CHARS).trimEnd() + '\u2026' : event.title}
+                </text>
+                <text x={x + 20} y={labelY + 35} className="font-serif text-xs pointer-events-none" fill="var(--color-gray-600)">
+                  {formatEventDateWithYear(event)}
                 </text>
               </g>
             )

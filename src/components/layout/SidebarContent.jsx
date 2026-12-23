@@ -77,7 +77,9 @@ export default function SidebarContent() {
               onChange={(search) => updateFilter('search', search)}
               shortcutHint="/"
             />
-            <div className="flex items-center justify-between pl-0.5 text-xs text-text-muted">
+            {/* Unfiltered, the switcher above already shows the count and Sort sits
+                in the Filters heading; filtered, this row says what's left */}
+            <div className={isFiltered ? 'flex items-center justify-between pl-0.5 text-xs text-text-muted' : 'sr-only'}>
               <span role="status" aria-live="polite">
                 {isFiltered ? (
                   <>
@@ -92,7 +94,7 @@ export default function SidebarContent() {
                   </>
                 )}
               </span>
-              <SortBar />
+              {isFiltered && <SortBar />}
             </div>
           </div>
         </div>
@@ -100,11 +102,11 @@ export default function SidebarContent() {
         {events.length > 0 && (
           <section
             aria-labelledby="sidebar-filters-heading"
-            className="flex flex-1 min-h-0 flex-col border-t border-gray-100 dark:border-sidebar-border pt-4 sidebar-short:pt-3"
+            className="flex flex-1 min-h-0 flex-col border-t border-gray-100 dark:border-sidebar-border pt-3"
           >
             {/* Scrolls only on windows too short for even the fully folded filters */}
             <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto app-scroll [container:filters/size]">
-              <div className="flex h-full flex-col gap-4 filters-tight:gap-3">
+              <div className="flex h-full flex-col gap-3">
                 <div className="flex shrink-0 items-center justify-between">
                   <h2 id="sidebar-filters-heading" className="flex items-center gap-1.5 text-xs font-semibold text-text-strong">
                     Filters
@@ -114,7 +116,7 @@ export default function SidebarContent() {
                       </span>
                     )}
                   </h2>
-                  {isFiltered && (
+                  {isFiltered ? (
                     <button
                       type="button"
                       onClick={clearFilters}
@@ -122,6 +124,8 @@ export default function SidebarContent() {
                     >
                       Clear all
                     </button>
+                  ) : (
+                    <SortBar />
                   )}
                 </div>
 

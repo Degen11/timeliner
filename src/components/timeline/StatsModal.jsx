@@ -9,15 +9,6 @@ import { getTagPalette, STATS_MAX_PERIODS, STATS_TOP_N } from '@/utils/constants
 
 const EMPTY_FILTERS = { search: '', people: [], tags: [], dateFrom: '', dateTo: '' }
 
-// "Albert Einstein" → "AE"
-const initials = (name) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('')
-
 const periodLabel = ({ from, to }, size) => (size === 10 ? `${from}s` : `${from}–${to}`)
 
 const ranked = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -30,19 +21,13 @@ function computeStats(events) {
   const people = ranked(peopleCounts)
   const tags = ranked(tagCounts)
 
-  // The timeline's subject often appears in most events; give them a callout
-  // so the bars compare everyone else instead of all reading as slivers
-  const [lead] = people
-  const hasLead = lead && people.length > 1 && lead[1] >= events.length / 2
-
   return {
     span: getYearSpan(events),
     histogram: buildPeriodHistogram(events, STATS_MAX_PERIODS),
     places: new Set(events.map((e) => e.location?.trim()).filter(Boolean)).size,
     peopleTotal: people.length,
     tagsTotal: tags.length,
-    lead: hasLead ? { name: lead[0], count: lead[1] } : null,
-    topPeople: people.slice(hasLead ? 1 : 0, (hasLead ? 1 : 0) + STATS_TOP_N),
+    topPeople: people.slice(0, STATS_TOP_N),
     topTags: tags.slice(0, STATS_TOP_N),
     flaggedCount: getFlaggedEvents(events).length,
   }
@@ -121,19 +106,20 @@ function PeriodChart({ histogram, onPick }) {
   )
 }
 
-function BarList({ title, rows, onPick, showColors = false, extra }) {
-  const max = Math.max(...rows.map(([, c]) => c), 1)
+function BarList({ title, rows, onPick, total, showColors = false }) {
   return (
     <section className="flex min-w-0 flex-col gap-1.5" aria-label={title}>
-      <h3 className="text-[13px] font-semibold text-text-strong">{title}</h3>
-      {extra}
+      <h3 className="flex items-baseline justify-between text-[13px] font-semibold text-text-strong">
+        {title}
+        <span className="text-xs font-normal text-text-muted">of {pluralize(total, 'event')}</span>
+      </h3>
       {rows.map(([name, count]) => (
         <button
           key={name}
           type="button"
           onClick={() => onPick(name)}
           aria-label={`${name}: ${pluralize(count, 'event')}. Filter timeline`}
-          className="-mx-1.5 grid h-9 sm:h-8 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_1.75rem] items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+          className="-mx-1.5 grid h-9 sm:h-8 grid-cols-[minmax(0,9.25rem)_minmax(0,1fr)_1.75rem] items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
         >
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-text-strong">
             {showColors && (
@@ -141,7 +127,15 @@ function BarList({ title, rows, onPick, showColors = false, extra }) {
             )}
             <span className="truncate">{name}</span>
           </span>
-          <span className="h-2.5 rounded-r bg-stone-600 dark:bg-stone-400" style={{ width: `${Math.max(4, (count / max) * 100)}%` }} aria-hidden="true" />
+          <span className="flex h-2.5 rounded-r bg-soft-accent" aria-hidden="true">
+            <span
+              className="h-full rounded-r bg-stone-600 dark:bg-stone-400"
+              style={{
+                width: `${Math.max(4, (count / total) * 100)}%`,
+                backgroundColor: showColors ? getTagPalette(name).activeBg : undefined,
+              }}
+            />
+          </span>
           <span className="text-right text-xs tabular-nums text-text-default">{count}</span>
         </button>
       ))}
@@ -220,37 +214,21 @@ export default function StatsModal({ open, onClose, events, photoCount }) {
               </div>
             )}
 
-            {(stats.topPeople.length > 0 || stats.lead || stats.topTags.length > 0) && (
+            {(stats.topPeople.length > 0 || stats.topTags.length > 0) && (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7">
-                {(stats.lead || stats.topPeople.length > 0) && (
+                {stats.topPeople.length > 0 && (
                   <BarList
                     title="Who appears most"
                     rows={stats.topPeople}
+                    total={events.length}
                     onPick={(name) => applyFilter({ people: [name] })}
-                    extra={
-                      stats.lead && (
-                        <button
-                          type="button"
-                          onClick={() => applyFilter({ people: [stats.lead.name] })}
-                          aria-label={`${stats.lead.name}: in ${stats.lead.count} of ${events.length} events. Filter timeline`}
-                          className="mb-1 flex items-center gap-2.5 rounded-[10px] border border-gray-200 bg-surface-raised px-2.5 py-2 text-left transition-colors duration-150 hover:bg-soft-accent cursor-pointer"
-                        >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-100 font-serif text-[13px] font-semibold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300" aria-hidden="true">
-                            {initials(stats.lead.name)}
-                          </span>
-                          <span className="flex min-w-0 flex-col">
-                            <span className="truncate text-[13px] font-semibold text-text-strong">{stats.lead.name}</span>
-                            <span className="text-xs text-text-default">in {stats.lead.count} of {events.length} events</span>
-                          </span>
-                        </button>
-                      )
-                    }
                   />
                 )}
                 {stats.topTags.length > 0 && (
                   <BarList
                     title="Most-used tags"
                     rows={stats.topTags}
+                    total={events.length}
                     onPick={(tag) => applyFilter({ tags: [tag] })}
                     showColors
                   />

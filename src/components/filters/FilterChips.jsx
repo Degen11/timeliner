@@ -3,12 +3,11 @@ import { X, Check } from 'lucide-react'
 import { getTagPalette, FILTER_CHIPS_VISIBLE, FILTER_CHIPS_MEASURE_CAP } from '@/utils/constants'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/Popover'
 
-// Keep in sync with the chip classes below (h-8, gap-1.5)
-const CHIP_HEIGHT = 32
+// Keep in sync with the chip classes below (gap-1.5)
 const CHIP_GAP = 6
 
 const chipBase =
-  'inline-flex items-center gap-1.5 h-8 max-w-full shrink-0 rounded-full border px-2.5 text-[13px] leading-none whitespace-nowrap transition-colors duration-150 cursor-pointer'
+  'inline-flex items-center gap-1.5 lg:gap-1 h-8 lg:h-7 max-w-full shrink-0 rounded-full border px-2.5 lg:px-2 text-[13px] lg:text-xs leading-none whitespace-nowrap transition-colors duration-150 cursor-pointer'
 const chipIdle =
   'border-gray-200 bg-surface text-text-default hover:border-gray-300 hover:bg-surface-raised'
 const chipActive = 'border-text-strong bg-text-strong text-canvas pr-2'
@@ -39,7 +38,7 @@ function Chip({ option, active, count, showColors, onClick, tabIndex }) {
       {active ? (
         <X size={12} strokeWidth={2.5} className="shrink-0 opacity-70" aria-hidden="true" />
       ) : (
-        count != null && <span className="text-xs tabular-nums text-text-muted">{count}</span>
+        count != null && <span className="text-xs lg:text-[11px] tabular-nums text-text-muted">{count}</span>
       )}
     </button>
   )
@@ -114,16 +113,17 @@ export default function FilterChips({
     const measure = () => {
       const nodes = [...measurer.children]
       const moreNode = nodes.pop()
-      const widths = nodes.map((n) => n.offsetWidth)
+      const widths = nodes.map((n) => Math.ceil(n.getBoundingClientRect().width))
       const width = area.clientWidth
       if (!width) return
-      const maxRows = Math.max(1, Math.floor((area.clientHeight + CHIP_GAP) / (CHIP_HEIGHT + CHIP_GAP)))
-      setFitted(fitCount(widths, moreNode.offsetWidth, width, maxRows))
+      const maxRows = Math.max(1, Math.floor((area.clientHeight + CHIP_GAP) / (moreNode.offsetHeight + CHIP_GAP)))
+      setFitted(fitCount(widths, Math.ceil(moreNode.getBoundingClientRect().width), width, maxRows))
     }
 
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(area)
+    ro.observe(measurer)
     return () => ro.disconnect()
   }, [fill, measureKey])
 
@@ -149,10 +149,10 @@ export default function FilterChips({
     <div
       role="group"
       aria-labelledby={labelId}
-      className={fill ? 'flex min-h-[3.5rem] flex-col gap-2 filters-tiny:min-h-8 filters-tiny:flex-row' : 'space-y-2'}
+      className={fill ? 'flex min-h-[3.5rem] flex-col gap-2 lg:gap-1.5 filters-tiny:min-h-8 filters-tiny:flex-row' : 'space-y-2'}
       style={fill ? { flexGrow: Math.min(options.length, 12), flexBasis: 0 } : undefined}
     >
-      <span id={labelId} className={`block shrink-0 text-xs font-semibold text-text-default ${fill ? 'filters-tiny:w-11 filters-tiny:leading-8' : ''}`}>
+      <span id={labelId} className={`block shrink-0 text-xs font-semibold text-text-default ${fill ? 'filters-tiny:w-11 filters-tiny:leading-8 lg:filters-tiny:leading-7' : ''}`}>
         {label}
       </span>
       <div

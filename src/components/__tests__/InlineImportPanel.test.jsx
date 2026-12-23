@@ -60,7 +60,7 @@ async function waitForConfirm(name = /Add 2 events to timeline/i) {
 }
 
 async function parseAndOpenReview() {
-  fireEvent.click(screen.getAllByRole('button', { name: /Generate Timeline/i })[0])
+  fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
   return waitForConfirm()
 }
 
@@ -99,8 +99,7 @@ describe('InlineImportPanel review gate', () => {
       events: [{ id: 'evt_old', title: 'Born', dateStart: '1970', people: [], tags: [], photos: [] }],
     })
     renderPanel()
-    const add = screen.getAllByRole('button').find((b) => /Add to timeline|Add events|Generate/i.test(b.textContent))
-    fireEvent.click(add)
+    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
     fireEvent.click(await waitForConfirm())
     expect(state.appendEvents).toHaveBeenCalledWith(PARSED)
     expect(state.setEvents).not.toHaveBeenCalled()
@@ -153,7 +152,7 @@ describe('InlineImportPanel streaming import', () => {
       ]))
     })
     renderPanel()
-    fireEvent.click(screen.getAllByRole('button', { name: /Generate Timeline/i })[0])
+    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
     const confirm = await waitForConfirm()
     expect(fetch.mock.calls.length).toBeGreaterThan(1)
     for (const [, init] of fetch.mock.calls) {
@@ -170,7 +169,7 @@ describe('InlineImportPanel streaming import', () => {
       json: () => Promise.resolve({ error: 'Rate limit exceeded. Try again in 30 seconds.' }),
     }))
     renderPanel()
-    fireEvent.click(screen.getAllByRole('button', { name: /Generate Timeline/i })[0])
+    fireEvent.click(screen.getByRole('button', { name: /Extract events/i }))
     await waitFor(() => expect(state.setParseError).toHaveBeenCalledWith('Rate limit exceeded. Try again in 30 seconds.'))
   })
 })

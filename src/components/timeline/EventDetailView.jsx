@@ -6,7 +6,8 @@ import AnimatedModal from '@/components/shared/AnimatedModal'
 import { Button } from '@/components/ui/Button'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { getSortedEvents } from '@/store/selectors'
-import { describeGap, formatEventDate, getDateRangeDuration, getRelativeDate, getISOYear, formatEventDateShort } from '@/utils/dateUtils'
+import { personInitials } from '@/utils/ui'
+import { describeGap, formatEventDate, getDateRangeDuration, getRelativeDate, getISOYear, formatEventDateShort, safeDateCompare, toYearFraction } from '@/utils/dateUtils'
 import { SORT_OPTIONS, VIEWS, getEventColor, getTagPalette } from '@/utils/constants'
 import { formatEventForClipboard } from '@/utils/exportText'
 import { useResolvedPhotos } from '@/hooks/useResolvedPhotos'
@@ -21,13 +22,10 @@ const PRECISION_NOTE = {
   approximate: 'approximate',
 }
 
-// "Hermann Einstein" → "HE"
-const initials = (name) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
-
 function NeighborCard({ event, direction, from, onOpen }) {
   const isBefore = direction === 'before'
-  const gap = event ? describeGap(from, event.dateStart) : null
+  const sameDay = event && from?.length === 10 && from === event.dateStart
+  const gap = sameDay ? 'same day' : event ? describeGap(from, event.dateStart) : null
   if (!event) {
     return (
       <div className="flex flex-col justify-center rounded-xl border border-dashed border-gray-200 px-3.5 py-3 text-xs text-text-muted">
@@ -40,9 +38,9 @@ function NeighborCard({ event, direction, from, onOpen }) {
       type="button"
       onClick={() => onOpen(event)}
       aria-label={`${isBefore ? 'Previous' : 'Next'} event: ${event.title}`}
-      className={`flex min-w-0 flex-col gap-1 rounded-xl border border-gray-200 bg-surface-raised px-3.5 py-3 ${isBefore ? 'items-start text-left' : 'items-end text-right'} transition-colors duration-150 hover:border-gray-300 hover:bg-soft-accent cursor-pointer`}
+      className="flex min-w-0 flex-col gap-1 rounded-xl border border-gray-200 bg-surface-raised px-3.5 py-3 items-start text-left transition-colors duration-150 hover:border-gray-300 hover:bg-soft-accent cursor-pointer"
     >
-      <span className="flex items-center gap-1.5 text-xs text-text-muted">
+      <span className={`flex w-full items-center gap-1.5 text-xs text-text-muted ${isBefore ? '' : 'justify-between'}`}>
         {isBefore && <ArrowLeft size={12} aria-hidden="true" />}
         {gap ? (gap.startsWith('same') ? gap : `${gap} ${isBefore ? 'earlier' : 'later'}`) : isBefore ? 'Before' : 'After'}
         {!isBefore && <ArrowRight size={12} aria-hidden="true" />}
@@ -84,11 +82,21 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
 
   // Other events with this event's first person, not already shown as neighbors
   const sharedPerson = open ? event.people?.[0] : null
-  const sharedEvents = sharedPerson
-    ? order
-        .filter((e) => e.id !== event.id && e.id !== prev?.id && e.id !== next?.id && e.people?.includes(sharedPerson))
-        .slice(0, MAX_SHARED_PEOPLE_EVENTS)
-    : []
+  const withPerson = sharedPerson ? order.filter((e) => e.people?.includes(sharedPerson)) : []
+  const eventTime = open ? toYearFraction(event.dateStart) : null
+  const distance = (e) => {
+    const time = toYearFraction(e.dateStart)
+    return time == null || eventTime == null ? Infinity : Math.abs(time - eventTime)
+  }
+  // Closest in time, then listed oldest first
+  const sharedEvents = withPerson
+    .filter((e) => e.id !== event.id && e.id !== prev?.id && e.id !== next?.id)
+    .map((e) => ({ event: e, distance: distance(e) }))
+    .sort((a, b) => (a.distance === b.distance ? 0 : a.distance - b.distance))
+    .slice(0, MAX_SHARED_PEOPLE_EVENTS)
+    .map((r) => r.event)
+    .sort((a, b) => safeDateCompare(a.dateStart, b.dateStart))
+  const sharedHeading = `${eventTime == null ? 'More' : 'Around this time'} with ${sharedPerson}`
 
   // Filters, map and review only make sense in the main app
   const inApp = !!onEdit
@@ -217,7 +225,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                     <dd className="flex flex-wrap items-center gap-x-2.5 text-text-strong">
                       {event.location}
                       {inApp && (
-                        <button type="button" onClick={showOnMap} className="text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
+                        <button type="button" onClick={showOnMap} className="shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
                           Show on map
                         </button>
                       )}
@@ -232,7 +240,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                         const content = (
                           <>
                             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-soft-accent text-[10px] font-semibold text-text-default dark:bg-surface-raised" aria-hidden="true">
-                              {initials(person)}
+                              {personInitials(person)}
                             </span>
                             {person}
                           </>
@@ -302,8 +310,15 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
             )}
 
             {sharedEvents.length > 0 && (
-              <section className="space-y-1" aria-label={`More with ${sharedPerson}`}>
-                <h3 className="text-xs font-semibold text-text-default">More with {sharedPerson}</h3>
+              <section className="space-y-1" aria-label={sharedHeading}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-xs font-semibold text-text-default">{sharedHeading}</h3>
+                  {inApp && (
+                    <button type="button" onClick={() => filterBy('people', sharedPerson)} className="shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
+                      See all {withPerson.length}
+                    </button>
+                  )}
+                </div>
                 {sharedEvents.map((rel) => (
                   <button
                     key={rel.id}
