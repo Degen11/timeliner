@@ -14,7 +14,7 @@ import {
   Type,
   ImagePlus,
   BarChart3,
-  Sparkles,
+  ScanSearch,
   Pencil,
   Check,
   X,
@@ -518,7 +518,7 @@ function MoreMenu({ onOpenInsights, onShowStats, onFindDuplicates }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[180px]">
         <DropdownMenuItem onClick={onOpenInsights}>
-          <Sparkles size={14} className="text-text-muted" />
+          <ScanSearch size={14} className="text-text-muted" />
           <span className="flex-1">Insights</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onShowStats}>
@@ -800,7 +800,7 @@ export default function ToolbarContent({
               aria-label="Insights"
               className="sm:h-[42px] rounded-[11px] px-2.5 2xl:px-3.5 text-sm font-semibold text-text-strong"
             >
-              <Sparkles size={15} className="text-highlight" />
+              <ScanSearch size={15} className="text-highlight" />
               <span className="hidden 2xl:inline">Insights</span>
             </Button>
           </Tooltip>

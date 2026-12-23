@@ -9,7 +9,7 @@ import {
   Plus,
   Type,
   Image,
-  Sparkles,
+  ScanSearch,
   Moon,
   Sun,
   HelpCircle,
@@ -106,7 +106,7 @@ export default function CommandPalette({
     const actions = [
       { icon: Plus, label: 'Add event', keywords: 'new create', kbd: 'N', run: onAddEvent },
       { icon: Type, label: 'Import text', keywords: 'paste parse ai upload file', run: onImportText },
-      { icon: Sparkles, label: 'Open insights', keywords: 'ai analysis gaps', kbd: 'I', run: onOpenInsights },
+      { icon: ScanSearch, label: 'Open insights', keywords: 'ai analysis gaps', kbd: 'I', run: onOpenInsights },
       { icon: Image, label: 'Photo library', keywords: 'photos images', run: onOpenPhotos },
       {
         icon: darkMode ? Sun : Moon,

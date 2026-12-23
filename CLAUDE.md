@@ -238,6 +238,7 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 
 ### Styling, a11y, theming
 - Visible copy calls the product **Timeliner**: never "Claude", "our AI", "we" or API talk, in errors too. The privacy policy is the one place that names the AI provider.
+- No sparkle, wand or star icons anywhere: Insights uses `ScanSearch`.
 - Look: a white page (`canvas`) set into a pale blue `frame`, `sky` on the landing hero and import screens, `peach` behind tabs, orange (`highlight`, with `text-ink` on it) for the main action. Every color is a token in `index.css` with a dark value; landing sections use the `tint-*` tokens.
 - Dark mode = the `dark` class on `<html>` + Tailwind `dark:` variants. Always apply it via `applyDarkMode(darkMode, { animate })` from `constants.js` — it toggles the class, syncs `<meta name="theme-color">`, and (with `animate: true`) crossfades via the View Transitions API instead of transitioning colors on every element. `App.jsx`'s darkMode effect is the single DOM owner for the main app (store actions only set state). MapView swaps to CARTO dark tiles in dark mode (TileLayer keyed by theme). Full-screen overlays need a `dark:` background variant to avoid white flashes.
 - The global `*:focus-visible` ring sits in `@layer base`, so a component's own focus style replaces it. Any `outline-none` needs a visible focus style of its own (ring, border, or `focus-within` on the wrapper).
