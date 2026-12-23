@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { useHotkeys } from 'react-hotkeys-hook'
-import Badge from '@/components/shared/Badge'
 import useEventCard from '@/hooks/useEventCard'
 import renderLightbox from '@/hooks/useLightbox'
 import useDragScroll from '@/hooks/useDragScroll'
 import useScrollReveal from '@/hooks/useScrollReveal'
+import { TagSwatches } from './CardMeta'
 import useTimelineStore from '@/store/useTimelineStore'
 import {
   safeDateCompare,
@@ -16,7 +16,8 @@ import {
 import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
 
 const YEAR_WIDTH = 220
-const CENTER_Y = 300
+// Midway down, so the tallest photo card fits above a crest and below a trough
+const CENTER_Y = 350
 const WAVE_AMPLITUDE = 120
 const PADDING = 80
 const CARD_WIDTH = 180
@@ -30,7 +31,7 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
   const isAbove = y < CENTER_Y
 
   // Card positioned so it extends from the wave point outward
-  const cardTop = isAbove ? y - (heroPhoto ? 180 : 100) : y + 16
+  const cardTop = isAbove ? y - 16 : y + 16
   const distFromCenter = Math.abs(y - CENTER_Y) / WAVE_AMPLITUDE
   const scaleFactor = 0.85 + distFromCenter * 0.15 // Cards at peaks are slightly larger
   const delayClass = index > 0 && index <= 5 ? `scroll-reveal-delay-${index}` : ''
@@ -45,7 +46,8 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
           left: x - CARD_WIDTH / 2,
           top: cardTop,
           width: CARD_WIDTH,
-          transform: `${revealed ? '' : 'translateY(16px) '}scale(${isSelected ? 1.08 : scaleFactor})`,
+          transformOrigin: isAbove ? 'bottom' : 'top',
+          transform: `${isAbove ? 'translateY(-100%) ' : ''}${revealed ? '' : 'translateY(16px) '}scale(${isSelected ? 1.08 : scaleFactor})`,
         }}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
@@ -66,7 +68,7 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
                 alt={heroPhoto.name}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-28 object-cover"
+                className="w-full h-24 object-cover"
                 onClick={(e) => {
                   e.stopPropagation()
                   setLightboxIndex(0)
@@ -82,34 +84,25 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
           )}
           <div className="p-3">
             <span
-              className="text-[9px] font-bold uppercase tracking-widest block mb-0.5"
-              style={{ color: color.dot }}
+              className="block font-serif text-xs tabular-nums text-text-default mb-0.5"
             >
               {formatEventDate(event)}
             </span>
-            <h3 className="text-xs font-bold text-gray-900 leading-snug line-clamp-2 mb-0.5">
+            <h3 className="font-display text-[13px] font-bold text-text-strong leading-snug line-clamp-2 mb-0.5">
               {event.title}
             </h3>
             {event.location && (
-              <div className="flex items-center gap-0.5 text-[9px] text-gray-400 mb-1">
-                <MapPin size={8} className="shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs text-secondary mb-1">
+                <MapPin size={12} className="shrink-0 text-text-muted" aria-hidden="true" />
                 <span className="truncate">{event.location}</span>
               </div>
             )}
-            {isSelected && event.description && (
-              <p className="text-[10px] text-gray-500 leading-relaxed line-clamp-3 mb-1.5">
+            {isSelected && !heroPhoto && event.description && (
+              <p className="text-xs text-text-default leading-relaxed line-clamp-3 mb-1.5">
                 {event.description}
               </p>
             )}
-            {event.tags?.length > 0 && (
-              <div className="flex flex-wrap gap-0.5">
-                {event.tags.slice(0, isSelected ? 4 : 2).map((tag) => (
-                  <Badge key={tag} variant={tag} small>
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
+            <TagSwatches tags={event.tags?.slice(0, isSelected ? 4 : 2)} />
           </div>
         </div>
       </div>
@@ -146,7 +139,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
   const getX = (event) => {
     if (!event.dateStart) return PADDING
     const year = getISOYear(event.dateStart, minYear)
-    const month = getISOMonth(event.dateStart)
+    const month = Math.max(getISOMonth(event.dateStart), 0) // no month: the start of that year
     return PADDING + (year - minYear) * YEAR_WIDTH + (month / 12) * YEAR_WIDTH
   }
 
@@ -188,7 +181,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
     return { wavePath, eventPositions, yearMarkers }
   })()
 
-  const svgHeight = 640
+  const svgHeight = 740
 
   const handleSelect = (id) => {
     if (wasDragged()) return
@@ -264,7 +257,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
                 x={x}
                 y={CENTER_Y + WAVE_AMPLITUDE + 50}
                 className="text-[12px] font-bold"
-                fill="var(--color-gray-400)"
+                fill="var(--color-text-muted)"
                 textAnchor="middle"
               >
                 {year}

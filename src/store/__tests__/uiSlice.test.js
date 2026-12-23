@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { applyDarkMode, THEME_COLOR } from '@/utils/constants'
+import { createUISlice } from '../slices/uiSlice'
 
 describe('applyDarkMode — dark mode application', () => {
   let root
@@ -78,5 +79,36 @@ describe('openEventDetail — recently opened events', () => {
     for (let i = 0; i < RECENT_EVENTS_MAX + 3; i++) open(`e${i}`)
     expect(state.recentEventIds).toHaveLength(RECENT_EVENTS_MAX)
     expect(state.recentEventIds[0]).toBe(`e${RECENT_EVENTS_MAX + 2}`)
+  })
+})
+
+describe('fetchInsights errors', () => {
+  const run = async (fetchMock) => {
+    vi.stubGlobal('fetch', fetchMock)
+    let state = { events: [{ id: 'e1' }] }
+    const set = (patch) => { state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) } }
+    await createUISlice(set, () => state, { persist: vi.fn() }).fetchInsights()
+    vi.unstubAllGlobals()
+    return state.insightsError
+  }
+
+  it('never shows a status code when the server sends no message', async () => {
+    const error = await run(vi.fn(async () => new Response('timeout', { status: 504 })))
+    expect(error).toBe('Claude didn’t answer this time.')
+  })
+
+  it('keeps the message the API wrote', async () => {
+    const error = await run(vi.fn(async () => Response.json({ error: 'Too many events.' }, { status: 400 })))
+    expect(error).toBe('Too many events.')
+  })
+
+  it('points at the connection when the network is down', async () => {
+    const error = await run(vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    expect(error).toMatch(/internet connection/)
+  })
+
+  it('hides the parser error when a reply isn’t JSON', async () => {
+    const error = await run(vi.fn(async () => new Response('<html>')))
+    expect(error).toBe('Claude didn’t answer this time.')
   })
 })

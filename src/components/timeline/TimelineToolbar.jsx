@@ -361,16 +361,17 @@ function AddSplitButton({ onAddEvent, onImportText, onPhotoLib }) {
             <ChevronDown size={14} />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[200px]">
+        <DropdownMenuContent align="end" className="min-w-[220px]">
           <DropdownMenuItem onClick={onImportText}>
             <Type size={14} className="text-text-muted" />
-            <span className="flex-1">Import text</span>
+            <span className="flex-1">Paste text</span>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={onPhotoLib}>
             <ImagePlus size={14} className="text-text-muted" />
-            <span className="flex-1">Photo library</span>
+            <span className="flex-1">Photos</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuLabel className="normal-case tracking-normal">From a file</DropdownMenuLabel>
           <ImportMenu compact={false} inline />
         </DropdownMenuContent>
       </DropdownMenu>

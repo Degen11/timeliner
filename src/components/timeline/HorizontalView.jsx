@@ -93,14 +93,14 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
   const getX = (event) => {
     if (!event.dateStart) return PADDING
     const year = getISOYear(event.dateStart, minYear)
-    const month = getISOMonth(event.dateStart)
+    const month = Math.max(getISOMonth(event.dateStart), 0) // no month: the start of that year
     return PADDING + (year - minYear) * yearWidth + (month / 12) * yearWidth
   }
 
   const getEndX = (event) => {
     if (!event.dateEnd) return null
     const year = getISOYear(event.dateEnd, minYear)
-    const month = getISOMonth(event.dateEnd)
+    const month = Math.max(getISOMonth(event.dateEnd), 0) // no month: the start of that year
     return PADDING + (year - minYear) * yearWidth + (month / 12) * yearWidth
   }
 

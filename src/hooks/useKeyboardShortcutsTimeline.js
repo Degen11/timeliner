@@ -22,7 +22,8 @@ export default function useKeyboardShortcutsTimeline({ onAddEvent, onTogglePrint
   useHotkeys('4', guard(() => setActiveView(VIEWS.MAP)), { enableOnFormTags: false })
   useHotkeys('5', guard(() => setActiveView(VIEWS.GRAPH)), { enableOnFormTags: false })
 
-  useHotkeys('n', guard(() => onAddEvent?.()), { enableOnFormTags: false })
+  // preventDefault: the form focuses its title right away, and the keypress would land in it
+  useHotkeys('n', guard(() => onAddEvent?.()), { enableOnFormTags: false, preventDefault: true })
 
   useHotkeys('mod+p', (e) => {
     e.preventDefault()

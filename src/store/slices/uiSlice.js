@@ -3,6 +3,9 @@ import { VIEWS, SORT_OPTIONS, TOAST_DURATION, RECENT_EVENTS_MAX, setCustomTagReg
 import { haptic } from '@/utils/haptics'
 import { withViewTransition } from '@/utils/viewTransition'
 
+const INSIGHTS_UNAVAILABLE = 'Claude didn’t answer this time.'
+const INSIGHTS_OFFLINE = 'We couldn’t reach Claude. Check your internet connection.'
+
 export function createUISlice(set, get, { persist }) {
   return {
     // View & layout
@@ -153,13 +156,18 @@ export function createUISlice(set, get, { persist }) {
 
         if (!response.ok) {
           const err = await response.json().catch(() => ({}))
-          throw new Error(err.error || `Request failed (${response.status})`)
+          throw new Error(err.error || INSIGHTS_UNAVAILABLE)
         }
 
         const data = await response.json()
         set({ insightsData: data, insightsLoading: false, insightsCheckedAt: Date.now() })
       } catch (err) {
-        set({ insightsError: err.message, insightsLoading: false })
+        // Browsers word their own errors differently: a TypeError means the network is
+        // down, a SyntaxError that the reply wasn't JSON
+        let message = err.message
+        if (err instanceof TypeError) message = INSIGHTS_OFFLINE
+        else if (err instanceof SyntaxError) message = INSIGHTS_UNAVAILABLE
+        set({ insightsError: message, insightsLoading: false })
       }
     },
 

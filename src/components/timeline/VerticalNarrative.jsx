@@ -1,5 +1,4 @@
-import { MapPin } from 'lucide-react'
-import Badge from '@/components/shared/Badge'
+import { MapPin, User } from 'lucide-react'
 import PhotoStrip from '@/components/shared/PhotoStrip'
 import useEventCard from '@/hooks/useEventCard'
 import renderLightbox from '@/hooks/useLightbox'
@@ -7,6 +6,7 @@ import useScrollReveal from '@/hooks/useScrollReveal'
 import { getEventsByYear, getEventsByMonth } from '@/store/selectors'
 import { formatEventDate } from '@/utils/dateUtils'
 import { CARD_STYLE } from '@/utils/constants'
+import { CARD_DATE_CLASS, MetaLine, TagSwatches } from './CardMeta'
 import useTimelineStore from '@/store/useTimelineStore'
 
 function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
@@ -19,11 +19,10 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
   const lightColor = darkMode
     ? (palette?.darkBg || 'rgba(82,82,82,0.20)')
     : (palette?.bg || '#F5F5F5')
-  const cardTextColor = darkMode ? (palette?.darkText || '#D4D4D4') : undefined
   const cardBorderColor = darkMode ? (palette?.darkBorder || 'rgba(163,163,163,0.45)') : `${accentColor}25`
 
   // Offset creates visual rhythm — cards are slightly offset from center
-  const offsetClass = side === 'left' ? 'mr-auto pr-8 sm:pr-16' : 'ml-auto pl-8 sm:pl-16'
+  const offsetClass = side === 'left' ? 'mr-auto' : 'ml-auto'
 
   return (
     <div
@@ -57,7 +56,7 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
       </div>
 
       {/* Card with offset */}
-      <div className={`pl-16 ${offsetClass} max-w-2xl`}>
+      <div className={`pl-16 ${offsetClass} max-w-[38rem]`}>
         <div
           className="group relative rounded-2xl overflow-hidden transition-all duration-500 hover:-translate-y-0.5 cursor-pointer"
           onClick={handleClick}
@@ -101,40 +100,16 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
                   borderColor: cardBorderColor,
                 }}
               >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-widest"
-                    style={{ color: darkMode ? cardTextColor : accentColor }}
-                  >
-                    {formatEventDate(event)}
-                  </span>
-                  {event.location && (
-                    <span className="flex items-center gap-0.5 text-[10px] text-gray-400">
-                      <MapPin size={8} />
-                      <span className="truncate max-w-[100px]">{event.location}</span>
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-sm font-bold text-text-strong leading-snug mb-1">
-                  {event.title}
-                </h3>
+                <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
+                <h3 className="font-display text-base font-bold leading-snug text-text-strong">{event.title}</h3>
                 {event.description && (
-                  <p className="text-xs text-text-muted leading-relaxed line-clamp-2 mb-2">
+                  <p className="mt-1 text-sm leading-relaxed text-text-default line-clamp-2">
                     {event.description}
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-1">
-                  {event.people?.map((person) => (
-                    <Badge key={person} variant="accent" small>
-                      {person}
-                    </Badge>
-                  ))}
-                  {event.tags?.map((tag) => (
-                    <Badge key={tag} variant={tag} small>
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
+                {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+                {event.people?.length > 0 && <MetaLine icon={User}>{event.people.join(', ')}</MetaLine>}
+                <TagSwatches tags={event.tags} />
               </div>
             </div>
           ) : (
@@ -146,42 +121,16 @@ function NarrativeCard({ event, side, editable, onEdit, index, isLast }) {
                 borderColor: darkMode ? cardBorderColor : `${accentColor}20`,
               }}
             >
-              <div className="flex items-center gap-2 mb-2">
-                <div
-                  className="w-1 h-6 rounded-full"
-                  style={{ backgroundColor: darkMode ? cardTextColor : accentColor }}
-                />
-                <span
-                  className="text-[11px] font-bold uppercase tracking-widest"
-                  style={{ color: darkMode ? cardTextColor : accentColor }}
-                >
-                  {formatEventDate(event)}
-                </span>
-              </div>
-              <h3 className="text-sm font-bold text-text-strong mb-1">{event.title}</h3>
+              <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
+              <h3 className="font-display text-base font-bold leading-snug text-text-strong">{event.title}</h3>
               {event.description && (
-                <p className="text-xs text-text-muted leading-relaxed line-clamp-3 mb-2">
+                <p className="mt-1 text-sm leading-relaxed text-text-default line-clamp-3">
                   {event.description}
                 </p>
               )}
-              {event.location && (
-                <div className="flex items-center gap-1 text-[10px] text-gray-400 mb-2">
-                  <MapPin size={9} className="shrink-0" />
-                  <span className="truncate">{event.location}</span>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-1">
-                {event.people?.map((person) => (
-                  <Badge key={person} variant="accent" small>
-                    {person}
-                  </Badge>
-                ))}
-                {event.tags?.map((tag) => (
-                  <Badge key={tag} variant={tag} small>
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
+              {event.location && <MetaLine icon={MapPin}>{event.location}</MetaLine>}
+              {event.people?.length > 0 && <MetaLine icon={User}>{event.people.join(', ')}</MetaLine>}
+              <TagSwatches tags={event.tags} />
             </div>
           )}
         </div>

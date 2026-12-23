@@ -315,3 +315,35 @@ describe('render caps', () => {
     ).toBeInTheDocument()
   }, 20_000)
 })
+
+// ─── Card placement ───────────────────────────────────────
+
+describe('card placement', () => {
+  it('Cinematic alternates sides across years that hold one event each', async () => {
+    const { default: VerticalCinematic } = await import('../timeline/VerticalCinematic')
+    const { container } = render(<VerticalCinematic events={EVENTS} />)
+    const cards = [...container.querySelectorAll('[data-vt-id]')]
+    expect(cards.map((c) => c.dataset.vtId)).toEqual(['e1', 'e2', 'e3'])
+    // The coloured stripe sits on the edge that faces the middle line
+    const isLeft = cards.map((c) => c.querySelector('.h-full.w-1').style.right !== '')
+    expect(isLeft).toEqual([true, false, true])
+  })
+
+  it.each([
+    ['Panoramic', () => import('../timeline/HorizontalPanoramic')],
+    ['Wave', () => import('../timeline/HorizontalWave')],
+  ])('%s puts a year-only event where January of that year goes', async (_name, load) => {
+    const { default: View } = await load()
+    const leftOf = (dateStart) => {
+      const { container, unmount } = render(
+        <View events={[makeEvent({ id: 'a', dateStart: '1890-01-01' }), makeEvent({ id: 'b', dateStart })]} />
+      )
+      const card = container.querySelector('[data-vt-id="b"]')
+      const left = card.style.left || card.closest('[style*="left"]').style.left
+      unmount()
+      return left
+    }
+    expect(leftOf('1894')).toBe(leftOf('1894-01'))
+    expect(leftOf('1894')).not.toBe(leftOf('1893-12'))
+  })
+})

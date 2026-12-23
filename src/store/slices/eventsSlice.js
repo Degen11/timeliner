@@ -377,7 +377,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
         )
       )
       const moved = get().events.find((e) => e.id === id)
-      showUndoableToast(`Moved "${target.title || 'Event'}" to ${formatEventDate(moved)}`, before)
+      showUndoableToast(`Moved “${target.title || 'Event'}” to ${formatEventDate(moved)}`, before)
     },
 
     deleteEvent: (id) => {
@@ -405,7 +405,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
         copy.splice(idx + 1, 0, clone)
         return copy
       })
-      showUndoableToast(`Duplicated "${source.title}"`, before)
+      showUndoableToast(`Duplicated “${source.title}”`, before)
 
       return clone
     },
@@ -479,7 +479,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
         })
       }
 
-      showUndoableToast(`Merged "${source.title}" into "${target.title}"`, before)
+      showUndoableToast(`Merged “${source.title}” into “${target.title}”`, before)
 
     },
 
@@ -549,7 +549,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
         people: [...new Set([...(e.people || []), person])],
       }))
       if (count === 0) return
-      showUndoableToast(`Added "${person}" to ${pluralize(count, 'event')}`, before)
+      showUndoableToast(`Added “${person}” to ${pluralize(count, 'event')}`, before)
     },
 
     batchShiftDates: (amount, unit) => {

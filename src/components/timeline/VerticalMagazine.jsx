@@ -5,35 +5,11 @@ import renderLightbox from '@/hooks/useLightbox'
 import useScrollReveal from '@/hooks/useScrollReveal'
 import { getEventsByYear, getEventsByMonth } from '@/store/selectors'
 import { formatEventDate } from '@/utils/dateUtils'
-import { CARD_STYLE, getTagPalette } from '@/utils/constants'
+import { CARD_STYLE } from '@/utils/constants'
+import { CARD_DATE_CLASS, MetaLine, TagSwatches } from './CardMeta'
 import useTimelineStore from '@/store/useTimelineStore'
 
 const stickyBgStyle = { backgroundColor: 'var(--color-canvas)' }
-
-const DATE_CLASS = 'mb-1 block font-serif text-[13px] tabular-nums text-text-default'
-
-function MetaLine({ icon: Icon, children }) {
-  return (
-    <div className="mt-2 flex items-center gap-2 text-[13px] text-secondary">
-      <Icon size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
-      <span className="truncate">{children}</span>
-    </div>
-  )
-}
-
-function TagSwatches({ tags }) {
-  if (!tags?.length) return null
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-      {tags.map((tag) => (
-        <span key={tag} className="inline-flex items-center gap-1.5 text-xs capitalize text-text-default">
-          <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: getTagPalette(tag).activeBg }} aria-hidden="true" />
-          {tag}
-        </span>
-      ))}
-    </div>
-  )
-}
 
 // Featured card — large, photo-dominant, spans wider
 function FeaturedCard({ event, editable, onEdit, index }) {
@@ -83,7 +59,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
             </div>
             {/* Content */}
             <div className="flex min-w-0 flex-1 flex-col justify-center p-6">
-              <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+              <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
               <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
               {event.description && (
                 <p className="text-sm leading-relaxed text-text-default line-clamp-4">
@@ -97,7 +73,7 @@ function FeaturedCard({ event, editable, onEdit, index }) {
           </div>
         ) : (
           <div className="p-6">
-            <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+            <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
             <h3 className="mb-2 font-display text-xl font-bold leading-tight text-text-strong">{event.title}</h3>
             {event.description && (
               <p className="text-sm leading-relaxed text-text-default line-clamp-3">
@@ -166,7 +142,7 @@ function StandardCard({ event, editable, onEdit, index }) {
           </div>
         )}
         <div className="p-4">
-          <span className={DATE_CLASS}>{formatEventDate(event)}</span>
+          <span className={CARD_DATE_CLASS}>{formatEventDate(event)}</span>
           <h3 className="mb-1 font-display text-[15px] font-bold leading-snug text-text-strong">{event.title}</h3>
           {event.description && (
             <p className="text-[13px] leading-relaxed text-text-default line-clamp-2">

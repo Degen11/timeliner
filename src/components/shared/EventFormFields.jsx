@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Repeat, Link, FileText, Music, Plus, X, ExternalLink, Flag, Check, ChevronRight } from 'lucide-react'
 import { Textarea } from '@/components/ui/Input'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/Select'
+import useIsMobile from '@/hooks/useIsMobile'
 import DatePicker from '@/components/shared/DatePicker'
 import WhenField from '@/components/shared/WhenField'
 import LocationInput from '@/components/shared/LocationInput'
@@ -276,6 +277,7 @@ export default function EventFormFields({
   autoFocusTitle = false,
   children,
 }) {
+  const isMobile = useIsMobile()
   const titleId = useId()
   const titleErrorId = useId()
   const descriptionId = useId()
@@ -299,11 +301,12 @@ export default function EventFormFields({
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           placeholder="Event title"
-          autoFocus={autoFocusTitle}
+          autoFocus={autoFocusTitle && isMobile}
+          data-autofocus={autoFocusTitle || undefined}
           aria-required="true"
           aria-invalid={errors.title ? true : undefined}
           aria-describedby={errors.title ? titleErrorId : undefined}
-          className={`w-full border-0 border-b border-dashed bg-transparent pb-1 font-serif text-2xl font-semibold text-text-strong placeholder:text-text-muted/70 focus:border-solid focus:outline-none sm:text-[26px] ${
+          className={`w-full rounded-none border-0 border-b border-dashed bg-transparent pb-1 font-serif text-2xl font-semibold text-text-strong placeholder:text-text-muted/70 focus:border-solid focus:outline-none sm:text-[26px] ${
             errors.title ? 'border-error' : 'border-gray-300 focus:border-text-strong'
           }`}
         />

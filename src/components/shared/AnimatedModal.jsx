@@ -53,7 +53,7 @@ function DesktopModal({ open, onClose, children, className = '', label }) {
   useEffect(() => {
     if (!open || !contentRef.current) return
     const triggerEl = document.activeElement
-    const firstFocusable = contentRef.current.querySelector(
+    const firstFocusable = contentRef.current.querySelector('[data-autofocus]') ?? contentRef.current.querySelector(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     )
     firstFocusable?.focus()
