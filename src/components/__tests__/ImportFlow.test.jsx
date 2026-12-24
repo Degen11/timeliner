@@ -102,7 +102,7 @@ describe('ImportFlow check step', () => {
     })
     renderFlow()
     fireEvent.click(await parseAndOpenReview())
-    expect(state.appendEvents).toHaveBeenCalledWith(PARSED)
+    expect(state.appendEvents).toHaveBeenCalledWith(PARSED, { keepDuplicates: true })
     expect(state.setEvents).not.toHaveBeenCalled()
   })
 })

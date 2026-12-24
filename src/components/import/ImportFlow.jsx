@@ -39,9 +39,7 @@ function headingFor({ stage, flagged, done }) {
     case 'done':
       return [
         'Your timeline is ready',
-        `${pluralize(done.added, 'event')}, saved in this browser.${
-          done.skipped ? ` ${pluralize(done.skipped, 'duplicate')} left out.` : ''
-        }`,
+        `${pluralize(done.added, 'event')}, saved in this browser.`,
       ]
     case 'none':
       return ['No dates in there', 'A timeline needs something to hang events on.']
@@ -252,16 +250,16 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
   const commitEvents = async (chosen) => {
     const isNew = !hasExisting || destination === 'new'
     const store = useTimelineStore.getState()
-    let skipped = 0
     if (hasExisting && isNew) await store.createNewTimeline(suggestTimelineName(chosen))
     if (isNew) {
       store.setEvents(chosen)
       if (!hasExisting && UNNAMED.test(timelineName)) onRenameTimeline?.(suggestTimelineName(chosen))
     } else {
-      skipped = store.appendEvents(chosen)?.duplicatesSkipped ?? 0
+      // Every one of these was ticked, likely duplicates included
+      store.appendEvents(chosen, { keepDuplicates: true })
     }
     await addPhotos()
-    setDone({ events: chosen, text: fromFile ? '' : text, added: chosen.length - skipped, skipped, isNew })
+    setDone({ events: chosen, text: fromFile ? '' : text, added: chosen.length, isNew })
     if (!fromFile) setText('')
     setPhotos([])
     setStage('done')

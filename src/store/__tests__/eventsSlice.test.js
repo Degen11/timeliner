@@ -437,6 +437,27 @@ describe('appendEvents', () => {
   })
 })
 
+describe('appendEvents, when nothing may go missing', () => {
+  beforeEach(() => {
+    resetHistory('tl_test')
+    resetHistory()
+  })
+
+  it('counts events skipped for their id', () => {
+    const { state } = makeStore([makeEvent({ id: 'dup' })])
+    expect(state.appendEvents([makeEvent({ id: 'dup' })])).toEqual({ added: 0, duplicatesSkipped: 1 })
+  })
+
+  it('adds every event the person ticked, under a new id when theirs is taken', () => {
+    const existing = makeEvent({ id: 'dup', title: 'Moved to New York City', dateStart: '1990-01-01' })
+    const { state } = makeStore([existing])
+    const result = state.appendEvents([{ ...existing }, { ...existing, id: 'other' }], { keepDuplicates: true })
+    expect(result).toEqual({ added: 2, duplicatesSkipped: 0 })
+    expect(state.events).toHaveLength(3)
+    expect(new Set(state.events.map((e) => e.id)).size).toBe(3)
+  })
+})
+
 // ─── batchAddTag / batchRemoveTag ─────────────────────────
 
 describe('batch tag operations', () => {

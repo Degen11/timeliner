@@ -345,14 +345,23 @@ export function createEventsSlice(set, get, { persist, sync }) {
       commit(() => events)
     },
 
-    appendEvents: (newEvents) => {
+    /**
+     * Add events, skipping ones the timeline already has. `keepDuplicates` is
+     * for events the person picked one by one: all of them go in, with a new
+     * id where theirs is taken.
+     */
+    appendEvents: (newEvents, { keepDuplicates = false } = {}) => {
       const existing = get().events
       const existingIds = new Set(existing.map((e) => e.id))
-      const unique = newEvents.filter((e) => !existingIds.has(e.id))
-
-      const dupes = findNearDuplicates(unique, existing)
-      const dupeIds = new Set(dupes.map((d) => d.newEvent.id))
-      const toAdd = unique.filter((e) => !dupeIds.has(e.id))
+      let toAdd
+      if (keepDuplicates) {
+        toAdd = newEvents.map((e) => (existingIds.has(e.id) ? { ...e, id: generateId() } : e))
+      } else {
+        const unique = newEvents.filter((e) => !existingIds.has(e.id))
+        const dupeIds = new Set(findNearDuplicates(unique, existing).map((d) => d.newEvent.id))
+        toAdd = unique.filter((e) => !dupeIds.has(e.id))
+      }
+      const skipped = newEvents.length - toAdd.length
 
       // Re-filter by id against the live events list inside the transformer:
       // if another commit lands between this call and the queued drain, the
@@ -362,14 +371,14 @@ export function createEventsSlice(set, get, { persist, sync }) {
         return [...events, ...toAdd.filter((e) => !liveIds.has(e.id))]
       })
 
-      if (dupes.length > 0) {
+      if (skipped > 0) {
         get().showToast(
-          `Added ${toAdd.length} event${toAdd.length !== 1 ? 's' : ''}, skipped ${dupes.length} duplicate${dupes.length !== 1 ? 's' : ''}`,
+          `Added ${toAdd.length} event${toAdd.length !== 1 ? 's' : ''}, skipped ${skipped} duplicate${skipped !== 1 ? 's' : ''}`,
           { variant: 'warning', duration: TOAST_DURATION.LONG }
         )
       }
 
-      return { added: toAdd.length, duplicatesSkipped: dupes.length }
+      return { added: toAdd.length, duplicatesSkipped: skipped }
     },
 
     updateEvent: (id, changes) => {

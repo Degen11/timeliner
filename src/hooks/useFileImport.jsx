@@ -32,9 +32,12 @@ function readCSV(file) {
       skipEmptyLines: true,
       complete: (results) => {
         // Papa also reports small things, like a row with a cell too many, that
-        // it read fine: only a file without a single event is a failure
-        const events = results.data.map(normalizeCSVEvent).filter((e) => e.dateStart)
-        if (events.length === 0) reject(new Error('No events found in that spreadsheet. Its first row needs column names, with the dates under “dateStart”.'))
+        // it read fine: only a file without a single date is a failure. Rows whose
+        // date can't be read come in flagged, to fix by hand.
+        const events = results.data
+          .map(normalizeCSVEvent)
+          .filter((e) => e.dateStart || e.dateRaw || e.title !== 'Untitled')
+        if (!events.some((e) => e.dateStart)) reject(new Error('No events found in that spreadsheet. Its first row needs column names, with dates like 1994-06-14 under “Date start”.'))
         else resolve(events)
       },
       error: () => reject(new Error(UNREADABLE)),

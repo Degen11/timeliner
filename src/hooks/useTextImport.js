@@ -43,7 +43,9 @@ export default function useTextImport() {
   // Events from a file go through the same check as events from text
   const load = (events, { compareWithTimeline }) => {
     const existing = compareWithTimeline ? useTimelineStore.getState().events : []
+    const titles = new Map(existing.map((e) => [e.id, e.title]))
     const duplicates = {}
+    for (const e of events) if (titles.has(e.id)) duplicates[e.id] = titles.get(e.id)
     for (const match of findNearDuplicates(events, existing)) duplicates[match.newEvent.id] = match.existing.title
     setFound({ events, duplicates, finished: 1, total: 1, notice: null })
   }

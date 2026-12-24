@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { eventSchema } from '@/schemas/event'
 import { normalizeCSVEvent, normalizeJSONEvents, normalizeICSEvents, normalizeMarkdownEvents } from '../importHelpers'
 
 describe('normalizeCSVEvent', () => {
@@ -171,5 +172,66 @@ describe('normalizeMarkdownEvents', () => {
     expect(e.dateStart).toBe('2024')
     expect(e.datePrecision).toBe('year')
     expect(e.title).toBe('Something happened')
+  })
+})
+
+describe('files people really have', () => {
+  it('reads the columns of our own spreadsheet export, and close variations', () => {
+    const own = normalizeCSVEvent({
+      Title: 'Moved', 'Date start': '1994-06', 'Date end': '1995', 'Date raw': 'summer 1994', 'Date precision': 'month',
+      People: 'Ada; Grace', Location: 'Lisbon', Tags: 'travel', Flagged: 'Yes', 'Flag reason': 'Unsure', Description: 'By boat',
+    })
+    expect(own).toMatchObject({
+      title: 'Moved', dateStart: '1994-06', dateEnd: '1995', dateRaw: 'summer 1994', datePrecision: 'month',
+      people: ['Ada', 'Grace'], location: 'Lisbon', tags: ['travel'], flagged: true, flagReason: 'Unsure', description: 'By boat',
+    })
+    expect(normalizeCSVEvent({ ' DATE_START ': '1990', event: 'Born', End: '1991' })).toMatchObject({
+      title: 'Born', dateStart: '1990', dateEnd: '1991',
+    })
+  })
+
+  it('always gives events the app can show, whatever the JSON holds', () => {
+    const events = normalizeJSONEvents([
+      null,
+      'text',
+      { id: 7, title: 1984, dateStart: 1984, people: ['Ada', null, 3], tags: 'family', description: { a: 1 } },
+      { id: 'evt_a', title: 'A', dateStart: '1990', datePrecision: 'century', attachments: [{ type: 'link', url: 'javascript:alert(1)' }] },
+      { id: 'evt_a', title: 'Same id', dateStart: '1991', recurrence: { type: 'yearly', interval: 0 } },
+    ])
+    expect(events).toHaveLength(3)
+    for (const e of events) expect(eventSchema.safeParse(e).success).toBe(true)
+    expect(events[0]).toMatchObject({ title: '1984', dateStart: '1984', datePrecision: 'year', people: ['Ada'] })
+    expect(events[1]).toMatchObject({ datePrecision: 'year', attachments: [] })
+    expect(new Set(events.map((e) => e.id)).size).toBe(3)
+    expect(events[2].recurrence.interval).toBe(1)
+  })
+
+  it('unescapes calendar text and leaves reminders out', () => {
+    const [e] = normalizeICSEvents(
+      'BEGIN:VEVENT\nSUMMARY:Lunch\\; Ada\\, Bo \\\\ co\nDTSTART:20240115T090000Z\nBEGIN:VALARM\nDESCRIPTION:This is an event reminder\nEND:VALARM\nEND:VEVENT'
+    )
+    expect(e.title).toBe('Lunch; Ada, Bo \\ co')
+    expect(e.description).toBeNull()
+  })
+
+  it('reads our own Markdown export back', () => {
+    const md = [
+      '# Timeline', '', '3 events', '', '## 1994', '',
+      '### Moved to Lisbon', '**June 14, 1994 – July 2, 1994**', '', 'By boat.', '', '**People:** Ada, Grace', '**Tags:** travel', '> ⚠ Unsure', '---', '',
+      '### Quiet year', '**c.\u00A01994**', '', '---', '',
+      '## 1995', '', '### Home', '**March 1995**', '', '---',
+    ].join('\n')
+    const events = normalizeMarkdownEvents(md)
+    expect(events.map((e) => e.title)).toEqual(['Moved to Lisbon', 'Quiet year', 'Home'])
+    expect(events[0]).toMatchObject({
+      dateStart: '1994-06-14', dateEnd: '1994-07-02', datePrecision: 'day', description: 'By boat.',
+      people: ['Ada', 'Grace'], tags: ['travel'], flagged: true, flagReason: 'Unsure',
+    })
+    expect(events[1].datePrecision).toBe('approximate')
+    expect(events[2]).toMatchObject({ datePrecision: 'month', flagged: false })
+  })
+
+  it('keeps a dated heading that only has text under it', () => {
+    expect(normalizeMarkdownEvents('## 2020\n\nMoved house.')).toMatchObject([{ title: '2020', description: 'Moved house.' }])
   })
 })

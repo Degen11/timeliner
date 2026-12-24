@@ -1,11 +1,29 @@
-import { isValidISODate, shiftISODate } from '@/utils/dateUtils'
+import { isValidISODate, parseDatePhrase, shiftISODate } from '@/utils/dateUtils'
 import { generateId } from '@/utils/constants'
-import { eventSchema } from '@/schemas/event'
+import { eventSchema, looseEventSchema } from '@/schemas/event'
 
-/** Run the assembled event through Zod for type safety; fall back to raw if it fails. */
+/**
+ * Run the assembled event through Zod. A file can hold anything, so when the
+ * strict schema refuses, the loose one keeps the fields that are usable: the
+ * views rely on every event having the right types.
+ */
 function buildEvent(raw) {
   const result = eventSchema.safeParse(raw)
-  return result.success ? result.data : raw
+  if (result.success) return result.data
+  return { ...looseEventSchema.parse(raw), id: raw.id, title: raw.title }
+}
+
+// Numbers count as text: years and even titles often arrive as 1984
+const asText = (value) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '')
+
+/** Give events a fresh id when theirs is missing or repeats an earlier one. */
+export function withUniqueIds(events) {
+  const used = new Set()
+  return events.map((e) => {
+    const id = e.id && !used.has(e.id) ? e.id : generateId()
+    used.add(id)
+    return id === e.id ? e : { ...e, id }
+  })
 }
 
 function validateDates(dateStart, dateEnd) {
@@ -24,36 +42,55 @@ function precisionOf(date) {
   return /^\d{4}-\d{2}$/.test(date) ? 'month' : 'day'
 }
 
+const PRECISIONS = new Set(['day', 'month', 'year', 'decade', 'approximate'])
+const readPrecision = (value, date) => {
+  const precision = asText(value).toLowerCase()
+  return PRECISIONS.has(precision) ? precision : precisionOf(date)
+}
+
+// Column names as they're compared: letters only, lower case. Covers our own
+// export ("Date start"), the field names ("dateStart") and common wordings.
+const CSV_COLUMNS = {
+  title: ['title', 'event', 'name'],
+  description: ['description', 'details', 'notes'],
+  dateStart: ['datestart', 'startdate', 'start', 'date', 'year'],
+  dateEnd: ['dateend', 'enddate', 'end'],
+  dateRaw: ['dateraw'],
+  datePrecision: ['dateprecision', 'precision'],
+  flagged: ['flagged'],
+  flagReason: ['flagreason'],
+  people: ['people', 'person'],
+  location: ['location', 'place', 'where'],
+  tags: ['tags', 'tag'],
+}
+
+const splitList = (value) => asText(value).split(';').map((s) => s.trim()).filter(Boolean)
+
 export function normalizeCSVEvent(row) {
-  const rawDate = row.dateStart || row.date || null
-  const rawEnd = row.dateEnd || null
+  const cells = {}
+  for (const [name, value] of Object.entries(row)) {
+    const key = name.toLowerCase().replace(/[^a-z]/g, '')
+    if (asText(value)) cells[key] ??= asText(value)
+  }
+  const cell = (field) => cells[CSV_COLUMNS[field].find((name) => cells[name])] ?? null
+
+  const rawDate = cell('dateStart')
+  const rawEnd = cell('dateEnd')
   const { dateInvalid, endInvalid, anyInvalid, reasons } = validateDates(rawDate, rawEnd)
 
   return buildEvent({
     id: generateId(),
-    title: row.title || 'Untitled',
-    description: row.description || null,
+    title: cell('title') || 'Untitled',
+    description: cell('description'),
     dateStart: dateInvalid ? null : rawDate,
     dateEnd: endInvalid ? null : rawEnd,
-    dateRaw: row.dateRaw || row.dateStart || row.date || '',
-    datePrecision: row.datePrecision || precisionOf(rawDate),
-    flagged: anyInvalid || row.flagged === 'Yes' || row.flagged === 'true' || row.flagged === true,
-    flagReason: anyInvalid ? reasons.join('; ') : row.flagReason || null,
-    people:
-      typeof row.people === 'string'
-        ? row.people
-            .split(';')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [],
-    location: row.location || null,
-    tags:
-      typeof row.tags === 'string'
-        ? row.tags
-            .split(';')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : [],
+    dateRaw: cell('dateRaw') || rawDate || '',
+    datePrecision: readPrecision(cell('datePrecision'), rawDate),
+    flagged: anyInvalid || /^(yes|true)$/i.test(cell('flagged') ?? ''),
+    flagReason: anyInvalid ? reasons.join('; ') : cell('flagReason'),
+    people: splitList(cell('people')),
+    location: cell('location'),
+    tags: splitList(cell('tags')),
     photos: [],
     recurrence: null,
     attachments: [],
@@ -63,20 +100,20 @@ export function normalizeCSVEvent(row) {
 export function normalizeJSONEvents(data) {
   const events = data?.events || data
   if (!Array.isArray(events)) return []
-  return events.map((e) => {
-    const rawDate = e.dateStart || e.date || null
-    const rawEnd = e.dateEnd || null
+  const normalized = events.filter((e) => e && typeof e === 'object').map((e) => {
+    const rawDate = asText(e.dateStart || e.date) || null
+    const rawEnd = asText(e.dateEnd) || null
     const { dateInvalid, endInvalid, anyInvalid, reasons } = validateDates(rawDate, rawEnd)
 
     return buildEvent({
-      id: e.id || generateId(),
-      title: e.title || 'Untitled',
+      id: asText(e.id) || generateId(),
+      title: asText(e.title) || 'Untitled',
       description: e.description || null,
       dateStart: dateInvalid ? null : rawDate,
       dateEnd: endInvalid ? null : rawEnd,
-      dateRaw: e.dateRaw || e.dateStart || '',
-      datePrecision: e.datePrecision || precisionOf(rawDate),
-      flagged: anyInvalid || e.flagged || false,
+      dateRaw: asText(e.dateRaw) || rawDate || '',
+      datePrecision: readPrecision(e.datePrecision, rawDate),
+      flagged: anyInvalid || Boolean(e.flagged),
       flagReason: anyInvalid ? reasons.join('; ') : e.flagReason || null,
       people: Array.isArray(e.people) ? e.people : [],
       location: typeof e.location === 'string' && e.location.trim() ? e.location.trim() : null,
@@ -86,6 +123,7 @@ export function normalizeJSONEvents(data) {
       attachments: Array.isArray(e.attachments) ? e.attachments : [],
     })
   })
+  return withUniqueIds(normalized)
 }
 
 // ─── ICS (Google Calendar / iCal) Import ─────────────────────
@@ -121,14 +159,15 @@ export function normalizeICSEvents(text) {
   const isAllDay = (raw) => !!raw && !/T\d/.test(raw)
 
   for (let i = 1; i < blocks.length; i++) {
-    const block = blocks[i].split('END:VEVENT')[0]
+    // A reminder has a DESCRIPTION of its own, which isn't the event's
+    const block = blocks[i].split('END:VEVENT')[0].replace(/BEGIN:VALARM[\s\S]*?END:VALARM/g, '')
     if (!block) continue
 
     const getField = (name) => {
       // Handle both folded and unfolded lines
       const regex = new RegExp(`^${name}[;:](.*)$`, 'im')
       const match = block.match(regex)
-      return match ? match[1].replace(/\\n/g, '\n').replace(/\\,/g, ',').trim() : null
+      return match ? match[1].replace(/\\([nN;,\\])/g, (_, c) => (c.toLowerCase() === 'n' ? '\n' : c)).trim() : null
     }
 
     const title = getField('SUMMARY') || 'Untitled'
@@ -197,6 +236,8 @@ export function normalizeICSEvents(text) {
  * - "## 2024-01-15 - Event Title" (heading with date)
  * - "- **2024-01-15**: Event Title" (list with date)
  * - "- 2024 - Event Title" (list with year)
+ * and our own export: "## 1994" above "### Title", a bold line with the date,
+ * then **People:**, **Tags:** and a "> ⚠" flag.
  */
 export function normalizeMarkdownEvents(text) {
   const events = []
@@ -205,23 +246,28 @@ export function normalizeMarkdownEvents(text) {
 
   let currentEvent = null
 
+  // The date of the last heading that was only a date ("## 1994")
+  let sectionDate = ''
+
   const flush = () => {
-    if (currentEvent && currentEvent.title) {
-      const dateMatch = currentEvent.dateRaw?.match(dateRegex)
-      const dateStart = dateMatch?.[1] && isValidISODate(dateMatch[1]) ? dateMatch[1] : null
+    const isSection = currentEvent?.isSection && !currentEvent.description
+    if (currentEvent && currentEvent.title && !isSection) {
+      const { date } = currentEvent
+      const dateMatch = (currentEvent.dateRaw || currentEvent.sectionDate).match(dateRegex)
+      const dateStart = date?.dateStart ?? (dateMatch && isValidISODate(dateMatch[1]) ? dateMatch[1] : null)
       events.push(buildEvent({
         id: generateId(),
         title: currentEvent.title,
         description: currentEvent.description?.trim() || null,
         dateStart,
-        dateEnd: null,
-        dateRaw: currentEvent.dateRaw || '',
-        datePrecision: precisionOf(dateStart),
-        flagged: !dateStart,
-        flagReason: !dateStart ? 'Could not extract date' : null,
-        people: [],
+        dateEnd: date?.dateEnd ?? null,
+        dateRaw: currentEvent.dateRaw || currentEvent.sectionDate,
+        datePrecision: date?.datePrecision ?? precisionOf(dateStart),
+        flagged: !dateStart || Boolean(currentEvent.flagReason),
+        flagReason: !dateStart ? 'Could not extract date' : currentEvent.flagReason ?? null,
+        people: currentEvent.people ?? [],
         location: null,
-        tags: [],
+        tags: currentEvent.tags ?? [],
         photos: [],
         recurrence: null,
         attachments: [],
@@ -246,9 +292,14 @@ export function normalizeMarkdownEvents(text) {
         .replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, '')
         .replace(/\*\*/g, '')
         .trim()
+      // "# My life" names the document, and so does the "3 events" under it
+      if (!dateMatch && /^#\s/.test(trimmed)) continue
+      if (!title) sectionDate = dateMatch?.[0] || ''
       currentEvent = {
         title: title || content,
+        isSection: !title,
         dateRaw: dateMatch?.[0] || '',
+        sectionDate: title ? sectionDate : '',
         description: '',
       }
       continue
@@ -261,8 +312,31 @@ export function normalizeMarkdownEvents(text) {
       currentEvent = {
         title: listMatch[2].replace(/\*\*/g, '').trim(),
         dateRaw: listMatch[1],
+        sectionDate: '',
         description: '',
       }
+      continue
+    }
+
+    if (currentEvent && /^-{3,}$/.test(trimmed)) continue
+    const bold = currentEvent && trimmed.match(/^\*\*([^*]+)\*\*\s*(.*)$/)
+    if (bold) {
+      const [, label, value] = bold
+      const list = value.split(',').map((s) => s.trim()).filter(Boolean)
+      if (label === 'People:') { currentEvent.people = list; continue }
+      if (label === 'Tags:') { currentEvent.tags = list; continue }
+      const date = !value && !currentEvent.dateRaw && !currentEvent.isSection
+        ? parseDatePhrase(label.replace(/^c\.\s*/, 'about '))
+        : null
+      if (date) {
+        currentEvent.date = date
+        currentEvent.dateRaw = label
+        continue
+      }
+    }
+    const flag = currentEvent && trimmed.match(/^>\s*⚠\s*(.+)$/)
+    if (flag) {
+      currentEvent.flagReason = flag[1]
       continue
     }
 
