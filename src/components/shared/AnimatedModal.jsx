@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Drawer } from 'vaul'
-import { pushModal, popModal } from '@/utils/modalStack'
 import { SPRING } from '@/utils/constants'
 import useIsMobile from '@/hooks/useIsMobile'
+import useModalLayer from '@/hooks/useModalLayer'
 
 const backdropVariants = {
   hidden: { opacity: 0 },
@@ -19,18 +19,7 @@ const modalVariants = {
 
 function DesktopModal({ open, onClose, children, className = '', label }) {
   const contentRef = useRef(null)
-  const [layer, setLayer] = useState(null)
-
-  useEffect(() => {
-    if (!open) return
-    const entry = pushModal()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- layer/zIndex is assigned by the external modal stack when the modal opens
-    setLayer(entry)
-    return () => {
-      popModal(entry.id)
-      setLayer(null)
-    }
-  }, [open])
+  const zIndex = useModalLayer(open, onClose) ?? 50
 
   useEffect(() => {
     if (!open) return
@@ -64,8 +53,6 @@ function DesktopModal({ open, onClose, children, className = '', label }) {
       }
     }
   }, [open])
-
-  const zIndex = layer?.zIndex ?? 50
 
   return createPortal(
     <AnimatePresence>
@@ -102,24 +89,11 @@ function DesktopModal({ open, onClose, children, className = '', label }) {
   )
 }
 
-function MobileDrawer({ open, onClose, children, className = '' }) {
-  const [layer, setLayer] = useState(null)
-
+function MobileDrawer({ open, onClose, children, className = '', label }) {
   // Register with the modal stack so drawers layer above other fixed elements
   // (e.g. the batch action bar) and above each other when nested, matching
   // DesktopModal instead of a hardcoded z-50 that lost to the batch bar.
-  useEffect(() => {
-    if (!open) return
-    const entry = pushModal()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- zIndex is assigned by the external modal stack when the drawer opens
-    setLayer(entry)
-    return () => {
-      popModal(entry.id)
-      setLayer(null)
-    }
-  }, [open])
-
-  const zIndex = layer?.zIndex ?? 1100
+  const zIndex = useModalLayer(open, onClose) ?? 1100
 
   return (
     <Drawer.Root open={open} onOpenChange={(o) => !o && onClose()}>
@@ -128,8 +102,10 @@ function MobileDrawer({ open, onClose, children, className = '' }) {
         <Drawer.Content
           className={`fixed inset-x-0 bottom-0 flex flex-col bottom-sheet safe-area-bottom ${className}`}
           style={{ zIndex }}
+          aria-describedby={undefined}
         >
-          <div className="flex justify-center pt-2 pb-1">
+          <Drawer.Title className="sr-only">{label}</Drawer.Title>
+          <div className="flex shrink-0 justify-center pt-2 pb-1">
             <Drawer.Handle className="w-10 h-1 rounded-full bg-gray-300" />
           </div>
           {children}
@@ -144,7 +120,7 @@ export default function AnimatedModal({ open, onClose, children, className = '',
 
   if (isMobile) {
     return (
-      <MobileDrawer open={open} onClose={onClose} className={className}>
+      <MobileDrawer open={open} onClose={onClose} className={className} label={label}>
         {children}
       </MobileDrawer>
     )

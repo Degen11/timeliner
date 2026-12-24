@@ -19,6 +19,10 @@ import {
 } from 'date-fns'
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 import { formatEventDate, safeParseForDisplay } from '@/utils/dateUtils'
+import { CALENDAR_SIZE, CALENDAR_SIZE_TOUCH, CAN_HOVER } from '@/utils/constants'
+import { placeCalendar } from '@/utils/placeCalendar'
+
+const SIZE = CAN_HOVER ? CALENDAR_SIZE : CALENDAR_SIZE_TOUCH
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -113,13 +117,12 @@ export default function DatePicker({
     if (!open || !triggerRef.current) return
     const updatePos = () => {
       if (!triggerRef.current) return
-      const rect = triggerRef.current.getBoundingClientRect()
-      const flipUp = rect.bottom + 320 > window.innerHeight
-      setPopoverPos({
-        top: flipUp ? rect.top - 6 : rect.bottom + 6,
-        left: rect.left,
-        flipUp,
-      })
+      setPopoverPos(
+        placeCalendar(triggerRef.current.getBoundingClientRect(), SIZE, {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        })
+      )
     }
     updatePos()
     window.addEventListener('scroll', updatePos, true)
@@ -232,7 +235,7 @@ export default function DatePicker({
         <button
           type="button"
           onClick={onPrev}
-          className="rounded-lg p-1 text-text-muted hover:text-text-default hover:bg-surface-raised transition-colors cursor-pointer"
+          className="rounded-lg p-1 pointer-coarse:p-3 text-text-muted hover:text-text-default hover:bg-surface-raised transition-colors cursor-pointer"
           aria-label="Previous"
         >
           <ChevronLeft size={16} />
@@ -240,14 +243,14 @@ export default function DatePicker({
         <button
           type="button"
           onClick={zoomLevel !== 'decade' ? zoomOut : undefined}
-          className={`text-sm font-medium text-text-default ${zoomLevel !== 'decade' ? 'hover:text-secondary cursor-pointer' : ''}`}
+          className={`tap-pad text-sm font-medium text-text-default ${zoomLevel !== 'decade' ? 'hover:text-secondary cursor-pointer' : ''}`}
         >
           {label}
         </button>
         <button
           type="button"
           onClick={onNext}
-          className="rounded-lg p-1 text-text-muted hover:text-text-default hover:bg-surface-raised transition-colors cursor-pointer"
+          className="rounded-lg p-1 pointer-coarse:p-3 text-text-muted hover:text-text-default hover:bg-surface-raised transition-colors cursor-pointer"
           aria-label="Next"
         >
           <ChevronRight size={16} />
@@ -277,7 +280,7 @@ export default function DatePicker({
                   key={day.toISOString()}
                   type="button"
                   onClick={() => handleSelect(day)}
-                  className={`w-8 h-8 rounded-lg text-sm transition-colors cursor-pointer ${
+                  className={`w-8 h-8 pointer-coarse:w-full pointer-coarse:h-10 rounded-lg text-sm transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-secondary text-white font-medium'
                       : isToday
@@ -312,7 +315,7 @@ export default function DatePicker({
                   const d = new Date(getYear(viewDate), i, 1)
                   handleSelect(d)
                 }}
-                className={`rounded-lg py-2 text-sm transition-colors cursor-pointer ${
+                className={`rounded-lg py-2 pointer-coarse:py-3 text-sm transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-secondary text-white font-medium'
                     : 'text-text-default hover:bg-surface-raised'
@@ -340,7 +343,7 @@ export default function DatePicker({
                   const d = new Date(y, 0, 1)
                   handleSelect(d)
                 }}
-                className={`rounded-lg py-2 text-sm transition-colors cursor-pointer ${
+                className={`rounded-lg py-2 pointer-coarse:py-3 text-sm transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-secondary text-white font-medium'
                     : 'text-text-default hover:bg-surface-raised'
@@ -369,7 +372,7 @@ export default function DatePicker({
                 const date = new Date(d, 0, 1)
                 handleSelect(date)
               }}
-              className={`rounded-lg py-2 text-sm transition-colors cursor-pointer ${
+              className={`rounded-lg py-2 pointer-coarse:py-3 text-sm transition-colors cursor-pointer ${
                 isSelected
                   ? 'bg-secondary text-white font-medium'
                   : 'text-text-default hover:bg-surface-raised'
@@ -417,7 +420,7 @@ export default function DatePicker({
       ref={triggerRef}
       type="button"
       onClick={handleTriggerClick}
-      className={`w-full flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-left transition-colors duration-150 cursor-pointer bg-canvas ${
+      className={`w-full flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 pointer-coarse:min-h-11 text-sm text-left transition-colors duration-150 cursor-pointer bg-canvas ${
         error
           ? 'border-error focus:border-error focus:ring-2 focus:ring-error/20'
           : open
@@ -446,12 +449,12 @@ export default function DatePicker({
             ref={popoverRef}
             onKeyDown={handleKeyDown}
             data-datepicker-popover
-            className="pointer-events-auto fixed z-[1200] rounded-xl border border-gray-200 bg-white shadow-lg p-3"
+            className="pointer-events-auto fixed z-[1200] overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white shadow-lg p-3"
             style={{
-              top: popoverPos.flipUp ? undefined : popoverPos.top,
-              bottom: popoverPos.flipUp ? window.innerHeight - popoverPos.top : undefined,
-              left: popoverPos.left,
-              minWidth: 280,
+              ...popoverPos,
+              width: SIZE.width,
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: 'calc(100dvh - 16px)',
             }}
           >
             {renderHeader()}
@@ -468,7 +471,7 @@ export default function DatePicker({
                 <button
                   type="button"
                   onClick={handleToday}
-                  className="text-xs font-medium text-secondary hover:text-secondary-hover transition-colors duration-150 cursor-pointer"
+                  className="tap-pad text-xs font-medium text-secondary hover:text-secondary-hover transition-colors duration-150 cursor-pointer"
                 >
                   Today
                 </button>
@@ -477,7 +480,7 @@ export default function DatePicker({
                 <button
                   type="button"
                   onClick={commitAndClose}
-                  className="h-8 rounded-lg bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover dark:text-gray-50 transition-colors duration-150 cursor-pointer"
+                  className="h-8 pointer-coarse:h-10 rounded-lg bg-primary px-3 text-xs font-medium text-white hover:bg-primary-hover dark:text-gray-50 transition-colors duration-150 cursor-pointer"
                 >
                   Use {formatEventDate({ dateStart: draftDate, datePrecision: draftPrecision })}
                 </button>

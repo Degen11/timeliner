@@ -299,8 +299,7 @@ function MapView({ events }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: MOTION_DURATION.SLOW, ease: EASE_OUT }}
-        className="relative rounded-xl border border-gray-200/60 overflow-hidden"
-        style={{ height: 500 }}
+        className="view-frame relative isolate rounded-xl border border-gray-200/60 overflow-hidden"
       >
         <MapContainer
           center={[20, 0]}
@@ -380,7 +379,7 @@ function MapView({ events }) {
                 type="button"
                 onClick={() => useTimelineStore.getState().openEventDetail(event)}
                 aria-label={`${event.location}, open ${event.title}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-3 text-text-strong transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+                className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-3 text-text-strong transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
               >
                 <MapPinOff size={13} className="text-text-muted" aria-hidden="true" />
                 {event.location}

@@ -4,15 +4,15 @@ import { SiGithub } from '@icons-pack/react-simple-icons'
 
 function Footer() {
   return (
-    <footer className="py-4 text-center flex flex-col items-center gap-2">
+    <footer className="py-4 text-center flex flex-col items-center gap-1 sm:gap-2">
       <span className="text-xs text-text-muted">Built by Degen Hill</span>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1 sm:gap-3">
         <a
           href="https://www.degenh.com"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Website"
-          className="text-text-muted hover:text-text-strong transition-colors duration-150"
+          className="p-3.5 sm:p-0 text-text-muted hover:text-text-strong transition-colors duration-150"
         >
           <Globe size={16} />
         </a>
@@ -21,14 +21,14 @@ function Footer() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub"
-          className="text-text-muted hover:text-text-strong transition-colors duration-150"
+          className="p-3.5 sm:p-0 text-text-muted hover:text-text-strong transition-colors duration-150"
         >
           <SiGithub size={16} />
         </a>
       </div>
       <Link
         to="/privacy"
-        className="text-xs text-text-muted hover:text-text-strong underline-offset-2 hover:underline transition-colors duration-150"
+        className="px-3 py-3.5 sm:p-0 text-xs text-text-muted hover:text-text-strong underline-offset-2 hover:underline transition-colors duration-150"
       >
         Privacy Policy
       </Link>

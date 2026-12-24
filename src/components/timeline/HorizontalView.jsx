@@ -13,7 +13,7 @@ import {
   formatEventDateWithYear,
   getDateRangeDuration,
 } from '@/utils/dateUtils'
-import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
+import { getEventColor, HORIZONTAL_RENDER_CAP, CAN_HOVER, SELECTED_CARD_MARGIN } from '@/utils/constants'
 
 const YEAR_WIDTH = 200
 const MIN_YEAR_WIDTH = 44
@@ -150,6 +150,18 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
   // Close on Escape
   useHotkeys('escape', () => setSelectedId(null), { enabled: !!selectedId })
 
+  // On touch, an event near the edge opens its card half off screen: slide over
+  useEffect(() => {
+    const el = containerRef.current
+    const card = cardRef.current
+    if (CAN_HOVER || !selectedId || !el || !card) return
+    const overLeft = card.offsetLeft - SELECTED_CARD_MARGIN - el.scrollLeft
+    const overRight = card.offsetLeft + card.offsetWidth + SELECTED_CARD_MARGIN - (el.scrollLeft + el.clientWidth)
+    if (overLeft < 0 || overRight > 0) {
+      el.scrollBy({ left: overLeft < 0 ? overLeft : Math.min(overRight, overLeft), behavior: 'smooth' })
+    }
+  }, [selectedId, containerRef])
+
   // Close on outside click
   useEffect(() => {
     if (!selectedId) return
@@ -267,7 +279,7 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
       )}
     <div
       ref={containerRef}
-      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface touch-pan-y scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface overscroll-x-contain scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       {...scrollProps}
     >
       <div className="relative" style={{ width: totalWidth, minHeight: svgHeight }}>
@@ -550,7 +562,7 @@ function HorizontalView({ events, editable = false, onEditEvent }) {
         {selectedEvent && selectedPos && (
           <div
             ref={cardRef}
-            className="absolute z-20 w-80"
+            className="absolute z-20 w-80 max-w-[calc(100vw-2.5rem)]"
             style={{
               left: Math.max(8, Math.min(selectedX - 140, totalWidth - 330)),
               top: selectedPos.isAbove

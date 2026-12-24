@@ -30,7 +30,7 @@ export function SidebarSkeleton() {
 /** As tall as the real toolbar: two rows on phones, one above that. */
 export function ToolbarSkeleton() {
   return (
-    <div className="flex h-[116px] flex-1 items-center sm:h-[72px]" aria-hidden="true">
+    <div className="flex h-[119px] flex-1 items-center sm:h-[72px] short:h-14" aria-hidden="true">
       <div className="skeleton-late flex-1 space-y-2">
         <div className="skeleton h-6 w-44 max-w-[60%]" />
         <div className="skeleton h-3 w-28" />
@@ -69,7 +69,7 @@ export default function EditorSkeleton() {
   }, [setHideFooter, setSidebar, setToolbar])
 
   return (
-    <div className="min-h-[calc(100dvh-3.5rem)] px-3 py-4 sm:px-6">
+    <div className="editor-page px-3 py-4 sm:px-6">
       <TimelineSkeleton />
     </div>
   )

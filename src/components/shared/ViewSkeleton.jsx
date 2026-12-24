@@ -62,16 +62,16 @@ function GridSkeleton() {
 function MapSkeleton() {
   return (
     <div className="rounded-xl bg-surface border border-gray-200/60 overflow-hidden">
-      {/* Match MapView's 500px container so the lazy-load swap doesn't shift layout */}
-      <div className="skeleton h-[500px] w-full rounded-none" />
+      {/* Same height class as MapView's container so the lazy-load swap doesn't shift layout */}
+      <div className="skeleton view-frame w-full rounded-none" />
     </div>
   )
 }
 
 function GraphSkeleton() {
   return (
-    // Match GraphView's 500px bordered container so the lazy-load swap doesn't shift layout
-    <div className="flex items-center justify-center rounded-xl border border-gray-200/60 bg-surface h-[500px]">
+    // Same height class as GraphView's bordered container so the lazy-load swap doesn't shift layout
+    <div className="flex items-center justify-center rounded-xl border border-gray-200/60 bg-surface view-frame">
       <div className="relative w-64 h-64">
         {/* Nodes */}
         {[

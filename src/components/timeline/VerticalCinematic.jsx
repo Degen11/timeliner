@@ -20,12 +20,12 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
     <div
       ref={ref}
       data-vt-id={event.id}
-      className={`relative flex items-start gap-0 ${side === 'left' ? 'flex-row' : 'flex-row-reverse'} scroll-reveal-card ${revealed ? 'revealed' : ''}`}
+      className={`relative flex items-start gap-0 flex-row-reverse ${side === 'left' ? 'sm:flex-row' : ''} scroll-reveal-card ${revealed ? 'revealed' : ''}`}
       style={{ transitionDelay: `${index * 60}ms` }}
     >
-      {/* Card */}
+      {/* Card. Phones have room for one column: spine on the left, every card beside it */}
       <div
-        className="group w-[calc(50%-28px)] cursor-pointer"
+        className="group min-w-0 flex-1 sm:flex-none sm:w-[calc(50%-28px)] cursor-pointer"
         onClick={handleClick}
         role={editable ? 'button' : undefined}
         tabIndex={editable ? 0 : undefined}
@@ -93,10 +93,9 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
 
           {/* Accent stripe */}
           <div
-            className="absolute top-0 h-full w-1 rounded-full"
+            className={`absolute top-0 left-0 h-full w-1 rounded-full ${side === 'left' ? 'sm:left-auto sm:right-0' : ''}`}
             style={{
               backgroundColor: accentColor,
-              [side === 'left' ? 'right' : 'left']: 0,
               opacity: 0.7,
             }}
           />
@@ -104,7 +103,7 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
       </div>
 
       {/* Center connector area */}
-      <div className="relative flex flex-col items-center w-14 shrink-0 pt-5">
+      <div className="relative flex flex-col items-center w-9 sm:w-14 shrink-0 pt-5">
         {/* Dot */}
         <div
           className={`w-4 h-4 rounded-full ring-[3px] ring-canvas z-10 shadow-md scroll-reveal-dot ${revealed ? 'revealed' : ''}`}
@@ -115,13 +114,13 @@ function CinematicCard({ event, side, editable, onEdit, index }) {
         />
         {/* Connector line to card */}
         <div
-          className={`absolute top-[28px] h-px w-[calc(50%-8px)] ${side === 'left' ? 'left-0' : 'right-0'}`}
+          className={`absolute top-[28px] h-px w-[calc(50%-8px)] right-0 ${side === 'left' ? 'sm:left-0 sm:right-auto' : ''}`}
           style={{ backgroundColor: `${accentColor}40` }}
         />
       </div>
 
       {/* Spacer for the other side */}
-      <div className="w-[calc(50%-28px)]" />
+      <div className="hidden sm:block sm:w-[calc(50%-28px)]" />
 
       {renderLightbox({ photos, lightboxIndex, setLightboxIndex, event })}
     </div>
@@ -133,7 +132,7 @@ function CinematicSpine() {
   return (
     <div
       ref={ref}
-      className={`absolute left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent -translate-x-1/2 ${revealed ? 'cinematic-spine-revealed' : ''}`}
+      className={`absolute left-[18px] sm:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent -translate-x-1/2 ${revealed ? 'cinematic-spine-revealed' : ''}`}
       style={{ opacity: revealed ? 1 : 0, transition: 'opacity 0.3s ease' }}
     />
   )
@@ -161,7 +160,7 @@ function VerticalCinematic({
         {groups.map(({ year, events: yearEvents }) => (
           <div key={year} className="relative pb-2">
             {/* Year marker on spine — sticky */}
-            <div className="sticky top-(--sticky-top) z-10 flex justify-center -mx-4 px-4 mb-4 py-1 pointer-events-none" style={{ backgroundColor: 'var(--color-canvas)' }}>
+            <div className="sticky top-(--sticky-top) z-10 flex sm:justify-center -mx-4 pl-[3.25rem] pr-4 sm:px-4 mb-4 py-1 pointer-events-none" style={{ backgroundColor: 'var(--color-canvas)' }}>
               <div className="pointer-events-auto">
                 <h2 className="font-display text-[21px] font-medium text-text-strong py-1.5">
                   {year}

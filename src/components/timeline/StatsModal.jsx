@@ -92,12 +92,12 @@ function PeriodChart({ histogram, onPick }) {
         })}
       </div>
       <div
-        className="grid text-center text-[13px] text-text-default"
+        className="grid text-center text-[11px] sm:text-[13px] text-text-default"
         style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }}
         aria-hidden="true"
       >
         {bins.map((bin, i) => (
-          <span key={bin.from} className="truncate">
+          <span key={bin.from} className="sm:truncate whitespace-nowrap">
             {!thinLabels || i % 2 === 0 ? periodLabel(bin, size) : ''}
           </span>
         ))}
@@ -119,7 +119,7 @@ function BarList({ title, rows, onPick, total, showColors = false }) {
           type="button"
           onClick={() => onPick(name)}
           aria-label={`${name}: ${pluralize(count, 'event')}. Filter timeline`}
-          className="-mx-1.5 grid h-9 sm:h-8 grid-cols-[minmax(0,9.25rem)_minmax(0,1fr)_1.75rem] items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+          className="-mx-1.5 grid h-11 sm:h-8 grid-cols-[minmax(0,9.25rem)_minmax(0,1fr)_1.75rem] items-center gap-2 rounded-md px-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
         >
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-text-strong">
             {showColors && (
@@ -184,7 +184,7 @@ export default function StatsModal({ open, onClose, events, photoCount }) {
             {spanLabel && <span className="text-text-default">, {spanLabel}</span>}
           </h2>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2">
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2 shrink-0">
           <X size={16} />
         </Button>
       </div>

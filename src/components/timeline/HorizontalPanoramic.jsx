@@ -15,11 +15,12 @@ import {
   getISOMonth,
   formatEventDate,
 } from '@/utils/dateUtils'
-import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
+import { getEventColor, HORIZONTAL_RENDER_CAP, PHONE_AXIS_Y } from '@/utils/constants'
+import useIsMobile from '@/hooks/useIsMobile'
 
 const YEAR_WIDTH = 240
 // Midway down, so the tallest photo card fits on either side of the line
-const AXIS_Y = 350
+const TALL_AXIS_Y = 350
 const PADDING = 120
 const CARD_WIDTH = 200
 const CARD_GAP = 24
@@ -37,6 +38,7 @@ function PanoramicCard({
   index,
   depth,
   redate,
+  axisY,
 }) {
   const {
     photos, heroPhoto,
@@ -47,7 +49,7 @@ function PanoramicCard({
   const scale = depth === 0 ? 1 : depth === 1 ? 0.92 : 0.85
   const opacity = depth === 0 ? 1 : depth === 1 ? 0.9 : 0.8
 
-  const topPos = isAbove ? AXIS_Y - 40 - depth * 20 : AXIS_Y + 40 + depth * 20
+  const topPos = isAbove ? axisY - 40 - depth * 20 : axisY + 40 + depth * 20
   const isRedating = redate.draggingId === event.id
   const dragOffset = redate.offsetFor(event.id)
   const delayClass = index > 0 && index <= 5 ? `scroll-reveal-delay-${index}` : ''
@@ -76,7 +78,7 @@ function PanoramicCard({
         {...redate.getDragProps(event)}
       >
         <div
-          className={`group rounded-2xl overflow-hidden bg-white/80 backdrop-blur-md border shadow-md cursor-pointer transition-all duration-200 hover:shadow-xl hover:-translate-y-1 ${
+          className={`group rounded-2xl overflow-hidden bg-white/80 backdrop-blur-md pointer-coarse:bg-white pointer-coarse:backdrop-blur-none border shadow-md cursor-pointer transition-all duration-200 hover:shadow-xl hover:-translate-y-1 ${
             isSelected ? 'border-2 shadow-lg' : 'border-gray-200/60'
           }`}
           style={isSelected ? { borderColor: color.dot } : undefined}
@@ -193,7 +195,10 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
     })
   })()
 
-  const svgHeight = 700
+  // Without photos the cards are short, so a phone can show the whole height
+  const isMobile = useIsMobile()
+  const axisY = isMobile && !eventPositions.some((p) => p.hasPhoto) ? PHONE_AXIS_Y : TALL_AXIS_Y
+  const svgHeight = axisY * 2
   const redate = useRedateDrag({ editable, pxPerYear: YEAR_WIDTH })
 
   const handleSelect = (id) => {
@@ -215,7 +220,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
       )}
     <div
       ref={containerRef}
-      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface touch-pan-y scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface overscroll-x-contain scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       {...scrollProps}
     >
       <div className="relative" style={{ width: totalWidth, minHeight: svgHeight }}>
@@ -247,9 +252,9 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
           </defs>
           <line
             x1={0}
-            y1={AXIS_Y}
+            y1={axisY}
             x2={totalWidth}
-            y2={AXIS_Y}
+            y2={axisY}
             stroke="url(#axis-gradient)"
             strokeWidth={2}
           />
@@ -261,15 +266,15 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
               <g key={year}>
                 <line
                   x1={x}
-                  y1={AXIS_Y - 16}
+                  y1={axisY - 16}
                   x2={x}
-                  y2={AXIS_Y + 16}
+                  y2={axisY + 16}
                   stroke="var(--color-gray-300)"
                   strokeWidth={1}
                 />
                 <text
                   x={x}
-                  y={AXIS_Y + 32}
+                  y={axisY + 32}
                   className="text-[12px] font-bold"
                   fill="var(--color-text-muted)"
                   textAnchor="middle"
@@ -284,7 +289,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
           {eventPositions.map(({ event, x, isAbove, color, depth }, i) => {
             const isSelected = selectedId === event.id
             const dotR = isSelected ? 7 : depth === 0 ? 5 : 4
-            const connectorEnd = isAbove ? AXIS_Y - 38 - depth * 20 : AXIS_Y + 38 + depth * 20
+            const connectorEnd = isAbove ? axisY - 38 - depth * 20 : axisY + 38 + depth * 20
 
             const dragOffset = redate.offsetFor(event.id)
 
@@ -293,7 +298,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
                 {/* Connector */}
                 <line
                   x1={x}
-                  y1={AXIS_Y}
+                  y1={axisY}
                   x2={x}
                   y2={connectorEnd}
                   stroke={color.dot}
@@ -303,12 +308,12 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
                 />
                 {/* Glow behind dot when selected */}
                 {isSelected && (
-                  <circle cx={x} cy={AXIS_Y} r={14} fill={color.dot} opacity={0.12} />
+                  <circle cx={x} cy={axisY} r={14} fill={color.dot} opacity={0.12} />
                 )}
                 {/* Dot */}
                 <circle
                   cx={x}
-                  cy={AXIS_Y}
+                  cy={axisY}
                   r={dotR}
                   fill={color.dot}
                   className="timeline-dot-enter"
@@ -334,6 +339,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
             index={i}
             depth={depth}
             redate={redate}
+            axisY={axisY}
           />
         ))}
 
@@ -343,7 +349,7 @@ function HorizontalPanoramic({ events, editable = false, onEditEvent }) {
           return (
             <RedateLabel
               x={pos.x + redate.offsetFor(pos.event.id)}
-              y={AXIS_Y - 14}
+              y={axisY - 14}
               preview={redate.preview(pos.event)}
             />
           )

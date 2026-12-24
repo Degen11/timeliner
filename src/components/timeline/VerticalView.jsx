@@ -190,6 +190,7 @@ function VerticalView({
   groupZoom = 'year',
   selectedEventIds,
   onToggleSelect,
+  selecting = false,
   onEditEvent,
   searchQuery = '',
 }) {
@@ -319,7 +320,7 @@ function VerticalView({
                                   : undefined
                               }
                             >
-                              <EventCard event={event} editable={editable} swipeable compact={compact} underYear={groupZoom === 'year'} isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                              <EventCard event={event} editable={editable} swipeable compact={compact} underYear={groupZoom === 'year'} isSelected={isSelected} onSelect={selecting ? onToggleSelect : undefined} onEdit={onEditEvent} searchQuery={searchQuery} />
                             </div>
                           </ScrollRevealCard>
                         </>
@@ -341,8 +342,7 @@ function VerticalView({
   return (
     <div
       ref={parentRef}
-      style={{ height: 'calc(100dvh - 8rem)', overflow: 'auto' }}
-      className="app-scroll"
+      className="view-scroller overflow-auto app-scroll"
     >
       <YearScrubber years={scrubberYears} activeYear={activeYear} onJump={jumpToYear} />
       <div
@@ -450,7 +450,7 @@ function VerticalView({
                         : undefined
                     }
                   >
-                    <EventCard event={event} editable={editable} swipeable compact={compact} isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                    <EventCard event={event} editable={editable} swipeable compact={compact} isSelected={isSelected} onSelect={selecting ? onToggleSelect : undefined} onEdit={onEditEvent} searchQuery={searchQuery} />
                   </div>
                 </div>
               </div>

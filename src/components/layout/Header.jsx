@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CloudOff, Check, Loader2, TriangleAlert } from 'lucide-react'
-import Logo from './Logo'
+import Logo, { LogoIcon } from './Logo'
 import useTimelineStore from '@/store/useTimelineStore'
 import { pushUnsynced } from '@/store/remoteSync'
 import { TOAST_DURATION } from '@/utils/constants'
@@ -132,10 +132,11 @@ function Header({ toolbarContent, inPage = false }) {
         {/* With a toolbar, phones get the compact logo inside the toolbar's own first row */}
         <Link
           to="/"
-          className={`no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${inPage ? 'lg:hidden' : ''}`}
+          className={`tap-pad no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${inPage ? 'lg:hidden' : ''}`}
           aria-label="Home"
         >
-          <Logo size="sm" />
+          {/* Tablets need the room for the timeline's name */}
+          {toolbarContent ? <LogoIcon size={28} /> : <Logo size="sm" />}
         </Link>
         {!toolbarContent && (
           <span className="text-xs text-text-muted hidden sm:inline">

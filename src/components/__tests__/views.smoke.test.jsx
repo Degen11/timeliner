@@ -357,7 +357,8 @@ describe('card placement', () => {
     const cards = [...container.querySelectorAll('[data-vt-id]')]
     expect(cards.map((c) => c.dataset.vtId)).toEqual(['e1', 'e2', 'e3'])
     // The coloured stripe sits on the edge that faces the middle line
-    const isLeft = cards.map((c) => c.querySelector('.h-full.w-1').style.right !== '')
+    // (from tablets up; phones line every card up beside one spine)
+    const isLeft = cards.map((c) => c.querySelector('.h-full.w-1').classList.contains('sm:right-0'))
     expect(isLeft).toEqual([true, false, true])
   })
 

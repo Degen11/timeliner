@@ -8,7 +8,7 @@ import useFileImport from '@/hooks/useFileImport'
 import useTextImport from '@/hooks/useTextImport'
 import { LogoIcon } from '@/components/layout/Logo'
 import { EASE_OUT, MOTION_DURATION, SAMPLE_TEXTS } from '@/utils/constants'
-import { pushModal, popModal } from '@/utils/modalStack'
+import useModalLayer from '@/hooks/useModalLayer'
 import { suggestTimelineName } from '@/utils/sourceText'
 import { pluralize } from '@/utils/ui'
 import { readImages, unreadPhotosMessage } from '@/utils/readImages'
@@ -98,7 +98,6 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
   const [adding, setAdding] = useState(false)
   // { events, text, added, skipped, isNew } once events are in the timeline
   const [done, setDone] = useState(null)
-  const [layer, setLayer] = useState(null)
   const boxRef = useRef(null)
   const headingRef = useRef(null)
 
@@ -134,20 +133,16 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
     stop()
     onClose()
   }
+  const zIndex = useModalLayer(open, close)
 
   useEffect(() => {
     if (!open) return
-    const entry = pushModal()
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- zIndex is assigned by the external modal stack when the screen opens
-    setLayer(entry)
     const trigger = document.activeElement
     const page = document.getElementById('root')
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     page?.setAttribute('inert', '')
     return () => {
-      popModal(entry.id)
-      setLayer(null)
       document.body.style.overflow = overflow
       page?.removeAttribute('inert')
       if (trigger instanceof HTMLElement && document.contains(trigger)) trigger.focus({ preventScroll: true })
@@ -364,7 +359,7 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
           aria-modal="true"
           aria-labelledby="import-title"
           className="fixed inset-0 overflow-y-auto overscroll-contain bg-sky text-[17px] leading-normal text-text-default"
-          style={{ zIndex: layer?.zIndex ?? 1100 }}
+          style={{ zIndex: zIndex ?? 1100 }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

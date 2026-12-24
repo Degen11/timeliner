@@ -250,6 +250,15 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 - Haptics: `haptic('light'|'medium'|'heavy')` from `utils/haptics.js` — light on selection taps (wired in `useCardClick` and the selection toggles), heavy on destructive actions.
 - `TimelinePage`'s load-more anchor uses a ref + `useEffect` on `paginated.length`, not `requestAnimationFrame` — `useTransition` defers the DOM update past the next rAF frame.
 
+### Mobile
+- Overlays register through `useModalLayer(open, onClose)`, which gives them a z-index and, on touch devices, a history entry so the back button closes the top one (`utils/modalStack.js`). A new full-screen overlay must use it. Filter changes replace the URL instead of pushing, so they never sit between a sheet and the page.
+- An overlay portaled to `<body>` from inside a sheet needs `pointer-events-auto`: an open sheet turns touches off for the rest of the page.
+- Touch targets: grow them with `pointer-coarse:` variants, or `tap-pad` (takes taps around a small link without changing its looks; `--tap-pad` / `--tap-pad-x` keep it off its neighbors). Desktop sizes stay as they are.
+- `short:` is a phone on its side. `view-frame` (map, graph), `view-scroller` (long virtualized lists) and `editor-page` in `index.css` size views to the room between the header and the tab bar; change them when that chrome changes height.
+- Horizontal views scroll natively under a finger; `useDragScroll` only handles mouse and pen.
+- Select mode: `selecting` on the grouped views passes `onSelect` to `EventCard`, where a tap anywhere picks the card.
+- Fixed popovers go through a clamp like `placeCalendar` so they stay on screen.
+
 ### Styling, a11y, theming
 - Visible copy calls the product **Timeliner**: never "Claude", "our AI", "we" or API talk, in errors too. The privacy policy is the one place that names the AI provider.
 - No sparkle, wand or star icons anywhere: Insights uses `ScanSearch`.

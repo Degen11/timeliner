@@ -137,7 +137,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
   const showDecades = decades.length >= DECADE_SHORTCUTS_MIN && decades.length <= DECADE_SHORTCUTS_MAX
 
   return (
-    <div role="group" aria-labelledby={labelId} className={`space-y-2 ${className}`}>
+    <div role="group" aria-labelledby={labelId} className={`year-range space-y-2 ${className}`}>
       <div className="flex items-center justify-between">
         <span id={labelId} className="text-xs font-semibold text-text-default">
           When
@@ -152,7 +152,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
             <button
               type="button"
               onClick={handleReset}
-              className="hover:text-text-default transition-colors duration-150 cursor-pointer"
+              className="tap-pad hover:text-text-default transition-colors duration-150 cursor-pointer"
             >
               Reset
             </button>
@@ -163,7 +163,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
       {!singleYear && (
         <>
           {/* Years you keep are dark, years filtered out stay light */}
-          <div className="flex items-end gap-[2px] h-10 px-[5px] filters-compact:hidden" aria-hidden="true">
+          <div className="flex items-end gap-[2px] h-10 px-(--thumb-half) filters-compact:hidden" aria-hidden="true">
             {bins.map((bin) => {
               const inRange = bin.to >= from && bin.from <= to
               const tone = bin.count === 0
@@ -180,12 +180,12 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
           </div>
 
           <div className="dual-range relative h-5 mx-0">
-            <div className="absolute left-[5px] right-[5px] top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-gray-300" />
+            <div className="absolute left-(--thumb-half) right-(--thumb-half) top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-gray-300" />
             <div
               className="absolute top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-highlight"
               style={{
-                left: `calc(5px + (100% - 10px) * ${pct(from) / 100})`,
-                right: `calc(5px + (100% - 10px) * ${1 - pct(to) / 100})`,
+                left: `calc(var(--thumb-half) + (100% - 2 * var(--thumb-half)) * ${pct(from) / 100})`,
+                right: `calc(var(--thumb-half) + (100% - 2 * var(--thumb-half)) * ${1 - pct(to) / 100})`,
               }}
             />
             <input
@@ -229,7 +229,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
           <PopoverTrigger asChild>
             <button
               type="button"
-              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs hover:text-text-default data-[state=open]:text-text-strong transition-colors duration-150 cursor-pointer ${hasPreciseDate ? 'font-medium text-text-strong' : 'text-text-muted'}`}
+              className={`tap-pad inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs hover:text-text-default data-[state=open]:text-text-strong transition-colors duration-150 cursor-pointer ${hasPreciseDate ? 'font-medium text-text-strong' : 'text-text-muted'}`}
             >
               Exact dates
               <ChevronDown size={12} aria-hidden="true" />
@@ -277,7 +277,7 @@ export default function YearRangeFilter({ events, dateFrom, dateTo, onChange, cl
                 type="button"
                 onClick={() => (active ? handleReset() : setRange(start, start + 9))}
                 aria-pressed={active}
-                className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 text-xs transition-colors duration-150 cursor-pointer ${
+                className={`tap-pad [--tap-pad:2px] [--tap-pad-x:2px] inline-flex h-7 pointer-coarse:h-8 items-center gap-1 rounded-full border px-2 text-xs transition-colors duration-150 cursor-pointer ${
                   active
                     ? 'border-text-strong bg-text-strong text-canvas'
                     : 'border-gray-200 bg-surface text-text-default hover:border-gray-300 hover:text-text-strong'

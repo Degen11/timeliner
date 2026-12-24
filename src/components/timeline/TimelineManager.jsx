@@ -56,7 +56,7 @@ function TimelineRow({
                 if (e.key === 'Enter') onRename(tl.id)
                 if (e.key === 'Escape') onCancelRename()
               }}
-              className={`flex-1 text-base sm:text-sm border rounded-lg px-2 py-0.5 focus:outline-none focus:border-secondary transition-colors ${
+              className={`min-w-0 flex-1 text-base sm:text-sm border rounded-lg px-2 py-0.5 pointer-coarse:h-10 focus:outline-none focus:border-secondary transition-colors ${
                 dark
                   ? 'border-sidebar-input-border bg-sidebar-input text-sidebar-text'
                   : 'border-gray-200 bg-canvas'
@@ -65,13 +65,13 @@ function TimelineRow({
             />
             <button
               onClick={() => onRename(tl.id)}
-              className="p-1 text-success cursor-pointer"
+              className="p-1 pointer-coarse:p-3 text-success cursor-pointer"
             >
               <Check size={12} />
             </button>
             <button
               onClick={onCancelRename}
-              className={`p-1 cursor-pointer ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
+              className={`p-1 pointer-coarse:p-3 cursor-pointer ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
             >
               <X size={12} />
             </button>
@@ -101,7 +101,7 @@ function TimelineRow({
               <Tooltip label="Rename">
                 <button
                   onClick={() => onStartRename(tl)}
-                  className={`p-1.5 cursor-pointer transition-colors duration-150 ${dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-text-muted hover:text-text-default'}`}
+                  className={`p-1.5 pointer-coarse:p-3 cursor-pointer transition-colors duration-150 ${dark ? 'text-sidebar-muted hover:text-sidebar-text' : 'text-text-muted hover:text-text-default'}`}
                   aria-label={`Rename ${tl.name}`}
                 >
                   <Pencil size={14} />
@@ -110,7 +110,7 @@ function TimelineRow({
               <Tooltip label={deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'Click again to confirm' : 'Delete'}>
                 <button
                   onClick={() => onDelete(tl.id)}
-                  className={`p-1.5 cursor-pointer transition-colors duration-150 ${deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'text-error' : dark ? 'text-sidebar-muted hover:text-error' : 'text-text-muted hover:text-error'}`}
+                  className={`p-1.5 pointer-coarse:p-3 cursor-pointer transition-colors duration-150 ${deleteConfirm.isArmed && pendingDeleteId === tl.id ? 'text-error' : dark ? 'text-sidebar-muted hover:text-error' : 'text-text-muted hover:text-error'}`}
                   aria-label={deleteConfirm.isArmed && pendingDeleteId === tl.id ? `Click again to confirm deleting ${tl.name}` : `Delete ${tl.name}`}
                 >
                   <Trash2 size={14} />
@@ -234,7 +234,7 @@ export default function TimelineManager({ dark = false, children }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={`w-[304px] p-0 ${
+        className={`w-[304px] max-w-[calc(100vw-1rem)] p-0 ${
           dark ? 'border-sidebar-input-border bg-sidebar-surface' : ''
         }`}
       >
@@ -288,7 +288,7 @@ export default function TimelineManager({ dark = false, children }) {
           {events.length > 0 && !activeTimelineId && (
             <button
               onClick={handleSaveCurrent}
-              className={`flex w-full items-center gap-2 px-2 py-1.5 text-sm rounded-lg transition-colors duration-150 cursor-pointer ${
+              className={`flex w-full items-center gap-2 px-2 py-1.5 pointer-coarse:py-3 text-sm rounded-lg transition-colors duration-150 cursor-pointer ${
                 dark
                   ? 'text-sidebar-text hover:bg-sidebar-hover'
                   : 'text-text-default hover:bg-surface-raised'
@@ -322,7 +322,7 @@ export default function TimelineManager({ dark = false, children }) {
           ) : (
             <button
               onClick={() => setShowNewInput(true)}
-              className={`flex w-full items-center gap-2 px-2 py-1.5 text-sm text-secondary rounded-lg transition-colors duration-150 cursor-pointer ${
+              className={`flex w-full items-center gap-2 px-2 py-1.5 pointer-coarse:py-3 text-sm text-secondary rounded-lg transition-colors duration-150 cursor-pointer ${
                 dark ? 'hover:bg-sidebar-hover' : 'hover:bg-soft-accent'
               }`}
             >

@@ -44,7 +44,7 @@ export default function Shell({ children }) {
                     'outline-none',
                     'flex-1',
                     isShared && 'mx-auto w-full max-w-5xl px-4 py-10',
-                    isApp && 'bg-canvas pb-20 lg:pb-3'
+                    isApp && 'bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pb-3'
                   )}
                 >
                   {children}

@@ -68,9 +68,23 @@ function EventDateColumn({ event, underYear }) {
   )
 }
 
+function SelectMark({ checked }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ${
+        checked ? 'border-highlight bg-highlight text-ink' : 'border-gray-400 bg-surface'
+      }`}
+    >
+      {checked && <Check size={14} strokeWidth={3} />}
+    </span>
+  )
+}
+
 // `underYear`: a year heading sits beside the card, so the date column skips
-// the year. `fill`: stretch to the height of the grid cell.
-function EventCard({ event, compact = false, editable = false, swipeable = false, isSelected = false, underYear = false, fill = false, onEdit, searchQuery = '' }) {
+// the year. `fill`: stretch to the height of the grid cell. `onSelect`: touch
+// select mode, where a tap anywhere on the card picks it.
+function EventCard({ event, compact = false, editable = false, swipeable = false, isSelected = false, underYear = false, fill = false, onSelect, onEdit, searchQuery = '' }) {
   const [lightboxIndex, setLightboxIndex] = useState(null)
   const [copied, setCopied] = useState(false)
 
@@ -135,7 +149,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
   const openEventDetail = useTimelineStore((s) => s.openEventDetail)
 
   // Touch swipe: left deletes (with the usual undo toast), right toggles the flag
-  const swipeEnabled = swipeable && editable && !CAN_HOVER
+  const swipeEnabled = swipeable && editable && !CAN_HOVER && !onSelect
   const swipeX = useMotionValue(0)
   const flagHintOpacity = useTransform(swipeX, [0, SWIPE_ACTION_PX], [0, 1])
   const deleteHintOpacity = useTransform(swipeX, [-SWIPE_ACTION_PX, 0], [1, 0])
@@ -158,6 +172,14 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
     }
   }
 
+  // Capture phase, so person, tag and photo buttons inside the card pick it too
+  const handleSelectTap = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    haptic('light')
+    onSelect(event.id)
+  }
+
   const handleCardClick = (e) => {
     // A swipe ends with a click; swallow it so it doesn't open the detail view
     // or toggle selection in the wrapping view
@@ -177,7 +199,8 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
     if (e.target !== e.currentTarget) return
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      openEventDetail(event)
+      if (onSelect) onSelect(event.id)
+      else openEventDetail(event)
     }
   }
 
@@ -190,11 +213,13 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
     <motion.div
       data-vt-id={event.id}
       className={cardCls}
+      onClickCapture={onSelect && handleSelectTap}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
       role="button"
       tabIndex={0}
-      aria-label={`View details for ${event.title}`}
+      aria-label={onSelect ? `Select ${event.title}` : `View details for ${event.title}`}
+      aria-pressed={onSelect ? isSelected : undefined}
       style={swipeEnabled ? { ...cardStyle, x: swipeX } : cardStyle}
       data-event-card
       {...(swipeEnabled && {
@@ -209,6 +234,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
     >
       {compact ? (
         <div className="flex items-center gap-3">
+          {onSelect && <SelectMark checked={isSelected} />}
           <span className="min-w-12 max-w-32 shrink-0 truncate text-sm font-medium text-secondary">
             {formatEventDateShort(event)}
           </span>
@@ -221,7 +247,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                 type="button"
                 data-no-edit
                 onClick={openReview}
-                className="shrink-0 text-flag hover:text-flag/80 transition-colors cursor-pointer"
+                className="tap-pad shrink-0 text-flag hover:text-flag/80 transition-colors cursor-pointer"
                 aria-label={`Flagged: ${event.flagReason || 'ambiguous date'}. Click to review.`}
               >
                 <Flag size={13} />
@@ -294,16 +320,16 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
 
             <div className="flex min-w-0 items-start gap-3 px-4 pt-0.5 pb-4 @md:px-5">
               <div className="flex-1 min-w-0">
-                <h3 className="font-display text-[25px] sm:text-[27px] font-medium leading-[1.15] text-text-strong" title={event.title}>
+                <h3 className="wrap-anywhere font-display text-[25px] sm:text-[27px] font-medium leading-[1.15] text-text-strong" title={event.title}>
                   <SearchHighlight text={event.title} query={searchQuery} />
                 </h3>
                 {event.description && (
-                  <p className="mt-1 text-[15px] text-text-default leading-relaxed">
+                  <p className="wrap-anywhere mt-1 text-[15px] text-text-default leading-relaxed">
                     <SearchHighlight text={event.description} query={searchQuery} />
                   </p>
                 )}
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 pointer-coarse:gap-y-2.5 empty:hidden">
                 {(event.location || event.people?.length > 0 || event.recurrence) && (
                   <div className="contents text-sm text-secondary">
                     {event.location && (
@@ -323,7 +349,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); togglePersonFilter(person) }}
-                                  className={`rounded-sm cursor-pointer transition-colors duration-100 underline-offset-[3px] ${
+                                  className={`tap-pad [--tap-pad:4px] rounded-sm text-left cursor-pointer transition-colors duration-100 underline-offset-[3px] ${
                                     active
                                       ? 'font-medium text-text-strong underline decoration-highlight decoration-2'
                                       : 'hover:text-text-strong hover:underline'
@@ -363,7 +389,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                             key={tag}
                             type="button"
                             onClick={(e) => { e.stopPropagation(); toggleTagFilter(tag) }}
-                            className={`inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm capitalize cursor-pointer transition-colors duration-100 underline-offset-4 ${
+                            className={`tap-pad [--tap-pad:4px] inline-flex items-center gap-1.5 rounded-sm py-0.5 text-sm capitalize cursor-pointer transition-colors duration-100 underline-offset-4 ${
                               active
                                 ? 'font-semibold text-text-strong underline decoration-2'
                                 : 'text-text-default hover:text-text-strong'
@@ -426,6 +452,9 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                 )}
               </div>
 
+              {onSelect ? (
+                <div className="absolute right-3 top-3"><SelectMark checked={isSelected} /></div>
+              ) : (
               <div className="absolute right-3 top-3 flex items-center gap-0.5">
                 {/* Phones: one actions menu instead of stacked edit/copy icons */}
                 <div className="sm:hidden -mr-2 -mt-1.5" data-no-edit onClick={(e) => e.stopPropagation()}>
@@ -492,6 +521,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                   </Tooltip>
                 </div>
               </div>
+              )}
             </div>
           </div>
 
@@ -512,7 +542,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
                 <button
                   type="button"
                   onClick={openReview}
-                  className="shrink-0 rounded-md border border-flag/30 bg-surface px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-flag-light dark:text-rose-300 transition-colors duration-150 cursor-pointer"
+                  className="tap-pad shrink-0 rounded-md border border-flag/30 bg-surface px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-flag-light dark:text-rose-300 transition-colors duration-150 cursor-pointer"
                   aria-label={`Check date: ${event.flagReason || 'ambiguous date'}`}
                 >
                   Check date
