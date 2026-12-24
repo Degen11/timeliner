@@ -181,6 +181,16 @@ describe('hydrateFromRemote', () => {
     expect(sync).not.toHaveBeenCalled()
   })
 
+  it('opens the latest timeline from the cloud when this browser has none', async () => {
+    fetchRemoteData.mockResolvedValue([
+      remote('tl_A', [ev('a')], '2030-01-02T00:00:00.000Z'), remote('tl_B', [ev('b')], '2030-01-01T00:00:00.000Z'),
+    ])
+    const { state } = makeStore({ timelines: [], activeTimelineId: null, events: [] })
+    await state.hydrateFromRemote()
+    expect(state.activeTimelineId).toBe('tl_A')
+    expect(state.events.map((e) => e.id)).toEqual(['a'])
+  })
+
   it('keeps a timeline with unsynced local edits and pushes it up', async () => {
     markUnsynced('tl_A')
     fetchRemoteData.mockResolvedValue([remote('tl_A', [ev('stale')])])

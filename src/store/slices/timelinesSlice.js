@@ -229,6 +229,13 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
           const remoteHasEvents = remoteTimelines.find((t) => t.id === activeId)?.events.length > 0
           // Otherwise keep the live events; pushUnsynced finishes any sync below
           if (active && remoteHasEvents && !keepsLocal(activeId)) updates.events = active.events
+        } else if (localTimelines.length === 0 && get().events.length === 0) {
+          // This browser lost its timelines but the cloud still has them: open
+          // the latest, or they'd sit unseen behind the landing page
+          const latest = merged.reduce((a, b) => ((b.updatedAt || '') > (a.updatedAt || '') ? b : a))
+          switchHistory(latest.id)
+          updates.activeTimelineId = latest.id
+          updates.events = latest.events
         }
 
         set(updates)
