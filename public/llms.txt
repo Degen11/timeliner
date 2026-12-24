@@ -1,0 +1,30 @@
+# Timeliner
+
+> Timeliner is a free web app that turns written text into an interactive timeline. Paste a biography, journal, family history, research notes or project log, and it finds the dates, people and places and puts them in order. No account needed.
+
+Every event is shown for checking before it is saved, next to the words it came from. Vague dates ("spring 1946") are flagged so the person can pick what fits. Timelines are stored in the person's own browser, with optional cloud sync.
+
+## Pages
+
+- [Timeliner](https://www.timeliner.app/): What it does, worked examples, and answers to common questions. The editor opens from this page and needs JavaScript.
+- [Privacy Policy](https://www.timeliner.app/privacy): What stays in the browser, what is sent for text extraction and sync, retention, and third parties.
+
+## What it does
+
+- Input: pasted text up to 200,000 characters, or a CSV, calendar (.ics), Markdown or JSON file.
+- Each event can hold a title, description, date or date range, people, place, tags, photos and links. Dates can be exact, or only as precise as a month, year or decade.
+- Views: vertical, horizontal, grid, map, and a graph of who was there and when.
+- Insights: points out long gaps, likely missing events and dates that don't add up.
+- Export: PDF, poster image, print, CSV, calendar (.ics), Markdown, plain text, and a JSON backup.
+- Works offline after the first visit, except for extracting events from new text.
+- Price: free.
+
+## Shared timelines
+
+People can publish a read-only copy of a timeline at `https://www.timeliner.app/share/{id}`. These links expire after 30, 90 or 365 days. They belong to the person who made them, are marked noindex, and are not listed anywhere. When someone gives you a link, fetch it to read its events as plain HTML.
+
+## Common questions
+
+- Is it free? Yes. There is nothing to pay and no account to make.
+- Can other people see a timeline? Only if its owner makes a share link.
+- How does a timeline move to another device? Export a backup file and open it there.

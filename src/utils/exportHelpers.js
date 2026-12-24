@@ -1,7 +1,7 @@
 import { saveAs } from 'file-saver'
 import Papa from 'papaparse'
 import { formatEventDate, groupByYear } from './dateUtils'
-import { getTagPalette, getEventColor } from './constants'
+import { SITE_URL, getTagPalette, getEventColor } from './constants'
 
 // formatEventForClipboard and printTimeline live in ./exportText (no heavy
 // deps) so eager consumers don't pull in the file-saver/papaparse chunk.
@@ -336,7 +336,7 @@ export async function downloadPDF(events) {
 
   pdf.setTextColor(...COL.link)
   pdf.setFont('helvetica', 'bold')
-  pdf.textWithLink('Timeliner', M + countW, y, { url: 'https://timeliner.app' })
+  pdf.textWithLink('Timeliner', M + countW, y, { url: SITE_URL })
   y += 4
 
   pdf.setDrawColor(...COL.divider)

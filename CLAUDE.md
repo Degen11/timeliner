@@ -62,12 +62,12 @@ api/                      # Vercel serverless functions
 | Path | Component | Purpose |
 |------|-----------|---------|
 | `/` | `HomePage` | Landing page on a first visit, else the editor (`TimelinePage`, lazy) |
-| `/timeline` | `Navigate` | Redirect to `/` |
+| `/timeline` | `Navigate` | Redirect to `/` (308 from Vercel, `Navigate` once the app is cached) |
 | `/s?id=...` | `SharedViewPage` | Read-only shared timeline (noindex) |
 | `/privacy` | `PrivacyPolicyPage` | Privacy policy (prerendered to `dist/privacy.html`) |
-| `*` | `NotFoundPage` | 404 (noindex — the SPA rewrite returns 200) |
+| `*` | `NotFoundPage` | 404 (noindex; prerendered to `dist/404.html`, served with a real 404 status) |
 
-Vercel rewrites: `/share/:id` → `api/share.js`, `/og/:id` → `api/og.js`, `/privacy` → `privacy.html`, everything else → `index.html`.
+Vercel rewrites: `/share/:id` → `api/share.js`, `/og/:id` → `api/og.js`, `/privacy` → `privacy.html`, `/s` → `s.html` (a noindex shell with no landing-page content), or → `api/share.js` when a link-preview bot or assistant opens `/s?id=`. There is no catch-all: **a new client route needs its own rewrite**, or it answers 404. The service worker's navigation fallback skips `/share/`, `/og/`, `/api/` and anything with a file extension.
 
 ### Hydration (on mount in App.jsx)
 
@@ -170,6 +170,7 @@ Two Zod schemas: `eventSchema` (strict, internal) and `looseEventSchema` (coerce
 ```sh
 npm run dev          # Vite dev server (port 5173)
 npm run build        # Production build → dist/, then scripts/prerender.mjs bakes / and /privacy into static HTML
+npm run check:crawl  # after a build: crawls dist/ without JavaScript through vercel.json's routing; CI runs it
 npm run lint         # ESLint
 npm run test         # Vitest run (npm run test:watch for watch mode)
 npm run test:tz      # date tests under 6 timezones (UTC-11 to UTC+14, DST zones); CI runs it
@@ -255,9 +256,11 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 - Fonts are self-hosted via Fontsource (imported in `main.jsx`); headings are Barlow Condensed 500 (`font-display`), everything else is Public Sans (`font-sans`). Don't reintroduce Google Fonts links.
 
 ### SEO & metadata
-- Per-route `<head>` tags go through `useDocumentMeta({ title, description, canonical, ogImage, noindex })`; its defaults mirror the static tags in `index.html` — change both together. Pass `noindex: true` for user content and error pages.
+- The canonical host is `https://www.timeliner.app` (`SITE_URL` in `constants.js`); the bare domain redirects to it. Don't swap the two: everyone's timelines live in browser storage for the `www` origin.
+- Per-route `<head>` tags go through `useDocumentMeta({ title, description, canonical, ogImage, noindex })`; its defaults mirror the static tags in `index.html` — change both together. Pass `noindex: true` for user content and error pages; without a `canonical` of its own such a page carries none.
 - `scripts/prerender.mjs` renders `/` and `/privacy` in jsdom after `vite build`. Anything rendered on the landing page's first paint must work without IndexedDB/Supabase, and `TimelinePage`'s `AnimatePresence initial={false}` keeps first-paint content visible (no opacity-0 entrance) — don't remove it.
-- The FAQPage JSON-LD in `index.html` must match `LANDING_FAQ` in `components/landing/data.js` (a test compares them). New public routes go in `public/sitemap.xml` and the prerender `ROUTES`.
+- The FAQPage JSON-LD in `index.html` must match `LANDING_FAQ` in `components/landing/data.js` (a test compares them). New public routes go in `vercel.json` rewrites, `public/sitemap.xml`, `public/llms.txt` and the prerender `ROUTES`. Keep `llms.txt` true when features change.
+- Shared timelines are never indexable: `X-Robots-Tag: noindex` on `/s`, `/share/:id` and `/og/:id`, and `robots.txt` keeps AI training and indexing crawlers off them. Assistants fetching a link for a person (`READER_UA_RE` in `api/share.js`) get the events as plain HTML; link previews get the title only. Names added there go in the `/s` rewrite in `vercel.json` too.
 - `public/og-image.png` is generated from `scripts/og-image.html`, and `buildShareImageTree` in `api/og.js` draws shared timelines the same way (change both together); bump the `?v=` cache-buster in `index.html`, `useDocumentMeta.js` and `api/og.js` (`FALLBACK_IMAGE`) when it changes.
 
 ### API endpoints

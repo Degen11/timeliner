@@ -36,6 +36,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Crawl the built site
+        run: npm run check:crawl
+
   dependabot-auto-merge:
     name: Dependabot auto-merge
     needs: build
