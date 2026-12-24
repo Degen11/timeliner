@@ -1,13 +1,13 @@
 <!doctype html>
 <!--
-  Source for public/og-image.png (1200x630), in the landing page's look: a sentence
-  with its dates marked, each one dropping onto the timeline below it.
+  Source for public/og-image.png (1200x630): a page of someone's writing with its
+  dates marked, each one pulled out to a timeline at the edge.
   To regenerate: open this file in Chromium with a 1200x630 viewport, screenshot it
   to public/og-image.png, then bump the ?v= cache-buster everywhere og-image.png is
   referenced (index.html, src/hooks/useDocumentMeta.js, api/og.js).
-  api/og.js draws shared timelines with the same colors, type and logo but its own
-  layout (a shared timeline has events, not the text they came from): change the
-  colors, type or logo in both together.
+  api/og.js draws shared timelines with the same type, logo and dot colors, but its
+  own layout and background (a shared timeline has events, not the text they came
+  from): change the type, logo or dots in both together.
 -->
 <html><head><meta charset="utf-8">
 <link rel="stylesheet" href="../node_modules/@fontsource/barlow-condensed/500.css">
@@ -15,28 +15,23 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body { position: relative; background: #dbe6fa; color: #1f1e1c; font: 500 24px 'Public Sans Variable', sans-serif; }
-  h1 { position: absolute; left: 60px; top: 38px; font: 500 116px/.94 'Barlow Condensed'; letter-spacing: -1px; }
-  .brand { position: absolute; right: 60px; top: 178px; display: flex; align-items: center; gap: 16px; font-size: 46px; font-weight: 700; letter-spacing: -1px; }
-  .timeline { position: absolute; inset: 335px 0 0; background: #fff; }
-  .text {
-    position: absolute; left: 60px; top: 290px; width: 1080px; height: 90px; display: flex; align-items: center; justify-content: center;
-    background: #fff; border-radius: 20px; box-shadow: 0 14px 34px rgba(24,48,104,.18);
-    font-size: 30px; letter-spacing: -.3px; white-space: pre;
+  body { position: relative; background: #ffe6d0; color: #1f1e1c; font: 500 27px/58px 'Public Sans Variable', sans-serif; }
+  .brand { position: absolute; left: 56px; top: 52px; display: flex; align-items: center; gap: 14px; font-size: 40px; font-weight: 700; letter-spacing: -1px; }
+  h1 { position: absolute; left: 56px; bottom: 48px; font: 500 112px/.94 'Barlow Condensed'; letter-spacing: -1px; white-space: nowrap; }
+  /* Each date ends its line, so no connector crosses the words */
+  .page {
+    position: absolute; left: 530px; top: -30px; width: 440px; height: 690px; padding: 58px 32px;
+    background: #fff; box-shadow: 0 18px 44px rgba(120,60,10,.18); white-space: nowrap;
   }
-  mark { padding: 3px 8px; margin: 0 -2px; border-radius: 8px; background: #ffd9b8; color: inherit; font-weight: 700; }
-  .line { position: absolute; left: 0; right: 0; top: 448px; height: 6px; background: #f97316; }
-  /* --x, the middle of the date each one belongs to, is set below */
-  .ev { position: absolute; top: 380px; left: var(--x); width: 0; }
-  .drop { position: absolute; left: -2px; top: 0; width: 4px; height: 60px; background: #fdb77d; }
-  .dot { position: absolute; left: -22px; top: 49px; width: 44px; height: 44px; border: 7px solid #fff; border-radius: 50%; }
-  .what { position: absolute; top: 102px; left: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 28px; font-weight: 700; }
-  .year { display: block; font: 500 72px/1 'Barlow Condensed'; }
+  mark { padding: 3px 5px; margin: 0 -3px; border-radius: 7px; background: #ffd9b8; color: inherit; font-weight: 700; }
+  svg.connectors { position: absolute; inset: 0; }
+  .line { position: absolute; left: 1030px; top: 0; bottom: 0; width: 6px; background: #f97316; }
+  .dot { position: absolute; left: 1014px; width: 38px; height: 38px; border: 6px solid #ffe6d0; border-radius: 50%; }
+  .year { position: absolute; left: 1062px; font: 500 60px/60px 'Barlow Condensed'; }
 </style></head>
 <body>
-  <h1>Turn a page of writing<br>into a timeline</h1>
   <div class="brand">
-    <svg width="64" height="64" viewBox="0 0 64 64">
+    <svg width="56" height="56" viewBox="0 0 64 64">
       <rect width="64" height="64" rx="14" fill="#1f1e1c"/>
       <line x1="12" y1="32" x2="52" y2="32" stroke="#fafaf9" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
       <circle cx="16" cy="32" r="4" fill="#fafaf9" opacity="0.55"/>
@@ -45,18 +40,35 @@
     </svg>
     timeliner
   </div>
-  <div class="timeline"></div>
+  <h1>Turn a page<br>of writing<br>into a<br>timeline</h1>
+  <div class="page">
+    My grandfather James was<br>
+    born in Wisconsin in <mark>1928</mark>.<br>
+    In the spring of <mark>1946</mark><br>
+    he enlisted in the Army.<br>
+    He met Eleanor in <mark>1950</mark><br>
+    at a campus dance, and<br>
+    they were married in <mark>1952</mark>.<br>
+    They left for Chicago in <mark>1956</mark><br>
+    when he took a job at<br>
+    an aerospace company.
+  </div>
+  <svg class="connectors" width="1200" height="630"></svg>
   <div class="line"></div>
-  <div class="ev"><div class="drop"></div><div class="dot" style="background:#1f8ea3"></div><div class="what"><span class="year">1867</span>Born in Warsaw</div></div>
-  <div class="ev"><div class="drop"></div><div class="dot" style="background:#dc8420"></div><div class="what"><span class="year">1891</span>Moves to Paris</div></div>
-  <div class="ev"><div class="drop"></div><div class="dot" style="background:#9055b5"></div><div class="what"><span class="year">1903</span>Nobel in Physics</div></div>
-  <div class="text"><span>Born in <mark>1867</mark>, Marie moved to Paris in <mark>1891</mark> and won a Nobel in <mark>1903</mark>.</span></div>
   <script>
+    // Draws a connector, dot and year for each marked date
+    const DOTS = ['#1f8ea3', '#4673d1', '#d64f6c', '#d64f6c', '#dc8420']
     document.fonts.ready.then(() => {
-      const events = document.querySelectorAll('.ev')
+      const connectors = document.querySelector('.connectors')
       document.querySelectorAll('mark').forEach((mark, i) => {
-        const { left, width } = mark.getBoundingClientRect()
-        events[i].style.setProperty('--x', `${Math.round(left + width / 2)}px`)
+        const { right, top, height } = mark.getBoundingClientRect()
+        const from = top + height / 2
+        const to = 75 + i * 120
+        connectors.innerHTML += `<path fill="none" stroke="#f97316" stroke-width="3" d="M${right + 14} ${from} H950 C990 ${from} 980 ${to} 1030 ${to}"/>`
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          `<div class="dot" style="top:${to - 19}px;background:${DOTS[i]}"></div><div class="year" style="top:${to - 31}px">${mark.textContent}</div>`
+        )
       })
     })
   </script>
