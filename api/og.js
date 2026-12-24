@@ -154,7 +154,10 @@ function titleFontSize(title) {
 
 // Satori takes React-element-shaped objects; this keeps the tree readable
 // without JSX (api/ is plain JS).
-function h(type, style, ...children) {
+// Satori follows browser defaults (content-box, static), but this layout is drawn
+// with padding inside each width and later siblings painting over the line.
+function h(type, ownStyle, ...children) {
+  const style = { boxSizing: 'border-box', position: 'relative', ...ownStyle }
   const flat = children.flat().filter((c) => c !== null && c !== undefined && c !== false)
   // Satori rejects an empty children array on a non-flex div, so leave it off.
   if (flat.length === 0) return { type, props: { style } }
