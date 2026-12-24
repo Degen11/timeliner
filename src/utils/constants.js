@@ -23,6 +23,10 @@ export const RECURRENCE_OPTIONS = [
   { value: 'custom', label: 'Custom' },
 ]
 
+// The canonical host: the bare domain redirects here. index.html, public/ and
+// scripts/prerender.mjs spell it out; src/test/seo.test.js checks they agree.
+export const SITE_URL = 'https://www.timeliner.app'
+
 export const STORAGE_KEY = 'timeliner_data'
 
 // Longest paste the import accepts. Text over PARSE_CHUNK_SIZE is split on

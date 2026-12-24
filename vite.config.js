@@ -17,6 +17,10 @@ export default defineConfig({
         // unicode-range subset, and precaching would download every script's file
         // up front. They're cached on first use instead.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Navigations fall back to the cached app, except the ones the server
+        // answers itself: share links (a returning visitor would otherwise get the
+        // app's 404 instead of the redirect), images, and files like /llms.txt.
+        navigateFallbackDenylist: [/^\/(api|share|og)\//, /^\/[^?]*\.\w+(\?|$)/],
         runtimeCaching: [
           {
             urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'font',

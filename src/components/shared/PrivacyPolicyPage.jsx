@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
+import { SITE_URL } from '@/utils/constants'
 
-const LAST_UPDATED = 'September 20, 2026'
+// Also the page's lastmod in public/sitemap.xml
+const LAST_UPDATED = { iso: '2026-09-20', text: 'September 20, 2026' }
 
 function Section({ title, children }) {
   return (
@@ -18,7 +20,7 @@ export default function PrivacyPolicyPage() {
     title: 'Privacy Policy — Timeliner',
     description:
       'How Timeliner handles your data: what stays in your browser, what goes to AI extraction and optional cloud sync, and what is never collected.',
-    canonical: 'https://timeliner.app/privacy',
+    canonical: `${SITE_URL}/privacy`,
   })
 
   return (
@@ -32,7 +34,7 @@ export default function PrivacyPolicyPage() {
       </Link>
 
       <h1 className="font-display text-4xl font-medium text-text-strong">Privacy Policy</h1>
-      <p className="text-xs text-text-muted mt-2">Last updated: {LAST_UPDATED}</p>
+      <p className="text-xs text-text-muted mt-2">Last updated: <time dateTime={LAST_UPDATED.iso}>{LAST_UPDATED.text}</time></p>
 
       <p className="mt-6 text-sm text-text-default leading-relaxed">
         Timeliner is a local-first app: the text you paste, the events it extracts, and any

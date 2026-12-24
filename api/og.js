@@ -293,6 +293,8 @@ function fallback(res) {
 
 export default async function handler(req, res) {
   applySecurityHeaders(res)
+  // The image shows a shared timeline's title and events: keep it out of image search
+  res.setHeader('X-Robots-Tag', 'noindex')
 
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return res.status(405).json({ error: 'Method not allowed' })
