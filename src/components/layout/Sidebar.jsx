@@ -28,6 +28,7 @@ import SidebarContent from './SidebarContent'
 import Logo, { LogoIcon } from './Logo'
 import { SiGithub } from '@icons-pack/react-simple-icons'
 import { EASE_OUT, SPRING } from '@/utils/constants'
+import useModalLayer from '@/hooks/useModalLayer'
 
 function SidebarLogo({ iconOnly = false }) {
   if (iconOnly) {
@@ -83,7 +84,7 @@ function SidebarFooter({ collapsed = false, onShowShortcuts }) {
       <span className="flex-1" />
       <Link
         to="/privacy"
-        className={`${footerLinkClass} px-1.5 text-xs underline-offset-2 hover:underline`}
+        className={`${footerLinkClass} px-1.5 py-3.5 lg:py-0 text-xs underline-offset-2 hover:underline`}
       >
         Privacy
       </Link>
@@ -93,7 +94,7 @@ function SidebarFooter({ collapsed = false, onShowShortcuts }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Degen Hill's website"
-          className={`${footerLinkClass} p-1.5`}
+          className={`${footerLinkClass} p-3.5 lg:p-1.5`}
         >
           <Globe size={14} />
         </a>
@@ -103,7 +104,7 @@ function SidebarFooter({ collapsed = false, onShowShortcuts }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="GitHub"
-        className={`${footerLinkClass} p-1.5`}
+        className={`${footerLinkClass} p-3.5 lg:p-1.5`}
       >
         <SiGithub size={14} />
       </a>
@@ -112,7 +113,7 @@ function SidebarFooter({ collapsed = false, onShowShortcuts }) {
 }
 
 const actionBtnClass =
-  'flex items-center gap-2.5 w-full rounded-lg px-2.5 py-2 text-sm text-text-default hover:bg-surface-raised active:bg-gray-200 dark:text-sidebar-text dark:hover:bg-sidebar-hover dark:active:bg-sidebar-active transition-colors duration-150 cursor-pointer'
+  'flex items-center gap-2.5 w-full rounded-lg px-2.5 py-3 lg:py-2 text-sm text-text-default hover:bg-surface-raised active:bg-gray-200 dark:text-sidebar-text dark:hover:bg-sidebar-hover dark:active:bg-sidebar-active transition-colors duration-150 cursor-pointer'
 
 function SidebarActions({ photoCount, onPhotoLibOpen, onExportOpen }) {
   return (
@@ -141,7 +142,7 @@ function IconButton({ icon, label, onClick, badge, variant, dark = false }) {
       <button
         onClick={onClick}
         aria-label={typeof label === 'string' ? label : undefined}
-        className={`relative rounded-lg p-2 transition-colors duration-150 cursor-pointer ${
+        className={`relative rounded-lg p-3.5 lg:p-2 transition-colors duration-150 cursor-pointer ${
           isFlagged
             ? 'text-flag hover:bg-flag/10 active:bg-flag/20'
             : dark
@@ -354,14 +355,17 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
 
 export function SidebarDrawer({ open, onClose, photoCount, onPhotoLibOpen, onShowShortcuts }) {
   const [exportModalOpen, setExportModalOpen] = useState(false)
+  useModalLayer(open, onClose)
 
   return (
     <Drawer.Root direction="left" open={open} onOpenChange={(o) => !o && onClose()}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-30 bg-black/40 lg:hidden" />
         <Drawer.Content
-          className="fixed inset-y-0 left-0 z-40 w-full max-w-xs bg-surface dark:bg-sidebar-bg shadow-2xl flex flex-col lg:hidden"
+          className="fixed inset-y-0 left-0 z-40 w-full max-w-xs bg-surface dark:bg-sidebar-bg shadow-2xl flex flex-col safe-area-top safe-area-bottom pl-[env(safe-area-inset-left,0px)] lg:hidden"
+          aria-describedby={undefined}
         >
+          <Drawer.Title className="sr-only">Filters and more</Drawer.Title>
           <div className="flex items-center justify-between border-b border-gray-200 dark:border-sidebar-border px-3 py-3.5 shrink-0">
             <SidebarLogo />
             <button
@@ -372,14 +376,18 @@ export function SidebarDrawer({ open, onClose, photoCount, onPhotoLibOpen, onSho
               <X size={18} />
             </button>
           </div>
-          <div className="flex-1 min-h-0 overflow-hidden px-4 py-3">
-            <SidebarContent />
+          {/* The filters fold to fit; a phone on its side is too short even for
+              that, so there the body keeps a workable height and scrolls */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="min-h-[30rem] flex-1 px-4 py-3">
+              <SidebarContent />
+            </div>
+            <SidebarActions
+              photoCount={photoCount}
+              onPhotoLibOpen={onPhotoLibOpen}
+              onExportOpen={() => setExportModalOpen(true)}
+            />
           </div>
-          <SidebarActions
-            photoCount={photoCount}
-            onPhotoLibOpen={onPhotoLibOpen}
-            onExportOpen={() => setExportModalOpen(true)}
-          />
           <SidebarFooter onShowShortcuts={onShowShortcuts} />
           {exportModalOpen && (
             <Suspense fallback={null}>

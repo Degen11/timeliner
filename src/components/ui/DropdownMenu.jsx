@@ -13,7 +13,7 @@ const DropdownMenuSubTrigger = ({ className, inset, children, ref, ...props }) =
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      'flex items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none cursor-pointer select-none',
+      'flex items-center gap-2 rounded-lg px-3 py-2 pointer-coarse:min-h-11 text-sm outline-none cursor-pointer select-none',
       'text-text-default transition-colors duration-150',
       'focus:bg-surface-raised data-[state=open]:bg-surface-raised',
       inset && 'pl-8',
@@ -40,13 +40,15 @@ const DropdownMenuSubContent = ({ className, ref, ...props }) => (
 )
 DropdownMenuSubContent.displayName = 'DropdownMenuSubContent'
 
-const DropdownMenuContent = ({ className, sideOffset = 4, ref, ...props }) => (
+const DropdownMenuContent = ({ className, sideOffset = 4, collisionPadding = 8, ref, ...props }) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      collisionPadding={collisionPadding}
       className={cn(
-        'z-[1100] min-w-[8rem] overflow-hidden rounded-xl border border-gray-200 bg-surface py-1.5 shadow-lg',
+        // Scrolls when the window is shorter than the menu (a phone on its side)
+        'z-[1100] min-w-[8rem] max-h-(--radix-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-surface py-1.5 shadow-lg',
         'radix-select-animate',
         className
       )}
@@ -60,7 +62,7 @@ const DropdownMenuItem = ({ className, inset, ref, ...props }) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none cursor-pointer select-none',
+      'relative flex items-center gap-2 rounded-lg px-3 py-2 pointer-coarse:min-h-11 text-sm outline-none cursor-pointer select-none',
       'text-text-default transition-colors duration-150',
       'focus:bg-surface-raised focus:text-text-strong',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
@@ -76,7 +78,7 @@ const DropdownMenuCheckboxItem = ({ className, children, checked, ref, ...props 
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      'relative flex items-center rounded-lg py-2 pl-8 pr-2 text-sm outline-none cursor-pointer select-none',
+      'relative flex items-center rounded-lg py-2 pointer-coarse:min-h-11 pl-8 pr-2 text-sm outline-none cursor-pointer select-none',
       'text-text-default transition-colors duration-150',
       'focus:bg-surface-raised focus:text-text-strong',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
@@ -99,7 +101,7 @@ const DropdownMenuRadioItem = ({ className, children, ref, ...props }) => (
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      'relative flex items-center rounded-lg py-2 pl-8 pr-2 text-sm outline-none cursor-pointer select-none',
+      'relative flex items-center rounded-lg py-2 pointer-coarse:min-h-11 pl-8 pr-2 text-sm outline-none cursor-pointer select-none',
       'text-text-default transition-colors duration-150',
       'focus:bg-surface-raised focus:text-text-strong',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',

@@ -10,7 +10,9 @@ const filterParsers = {
   to: parseAsString.withDefault(''),
 }
 
-const nuqsOptions = { history: 'push', shallow: false }
+// Replace, not push: the store drives the URL, so an entry per filter would only
+// put dead steps between the reader and the page they came from
+const nuqsOptions = { history: 'replace', shallow: false }
 
 /**
  * Bidirectional sync between URL search params and Zustand filter state.

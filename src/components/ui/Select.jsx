@@ -98,7 +98,7 @@ const SelectItem = ({ className, children, ref, ...props }) => (
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full items-center rounded-lg py-2 pl-8 pr-2 text-sm text-text-default outline-none cursor-pointer',
+      'relative flex w-full items-center rounded-lg py-2 pointer-coarse:min-h-11 pl-8 pr-2 text-sm text-text-default outline-none cursor-pointer',
       'select-none transition-colors duration-150',
       'focus:bg-surface-raised focus:text-text-strong',
       'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',

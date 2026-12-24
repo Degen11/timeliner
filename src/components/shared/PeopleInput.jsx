@@ -57,7 +57,7 @@ function PeopleChips({ people, value, onChange, placeholder, id }) {
               type="button"
               onClick={() => removeAt(i)}
               aria-label={`Remove ${name}`}
-              className="flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded text-text-muted hover:bg-gray-200 hover:text-text-strong cursor-pointer"
+              className="tap-pad [--tap-pad:8px] flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded text-text-muted hover:bg-gray-200 hover:text-text-strong cursor-pointer"
             >
               <X size={12} strokeWidth={2.5} />
             </button>
@@ -87,7 +87,7 @@ function PeopleChips({ people, value, onChange, placeholder, id }) {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => accept(person, onChange)}
-              className={`w-full text-left px-3 py-2 text-sm cursor-pointer transition-colors duration-150 ${
+              className={`w-full text-left px-3 py-2 pointer-coarse:py-3 text-sm cursor-pointer transition-colors duration-150 ${
                 i === activeIndex
                   ? 'bg-secondary/10 text-secondary'
                   : 'text-text-default hover:bg-surface-raised'
@@ -141,7 +141,7 @@ function PeopleInput({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => accept(person, onChange)}
-              className={`w-full text-left px-3 py-2 text-sm cursor-pointer transition-colors duration-150 ${
+              className={`w-full text-left px-3 py-2 pointer-coarse:py-3 text-sm cursor-pointer transition-colors duration-150 ${
                 i === activeIndex
                   ? 'bg-secondary/10 text-secondary'
                   : 'text-text-default hover:bg-surface-raised'

@@ -266,8 +266,7 @@ function MapView({ events }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: MOTION_DURATION.SLOW, ease: EASE_OUT }}
-        className="rounded-xl border border-gray-200/60 overflow-hidden"
-        style={{ height: 500 }}
+        className="view-frame rounded-xl border border-gray-200/60 overflow-hidden"
       >
         <MapContainer
           center={[20, 0]}

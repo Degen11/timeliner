@@ -4,6 +4,8 @@ import Header from './Header'
 import Footer from './Footer'
 import BottomTabBar from './BottomTabBar'
 import Toast from '@/components/shared/Toast'
+import useTimelineStore from '@/store/useTimelineStore'
+import { IS_FIRST_VISIT } from '@/lib/dataService'
 import { useState } from 'react'
 import { ToolbarContext, FooterContext, SidebarContext, MobileTabContext, BareContext } from './shellContexts'
 
@@ -19,6 +21,10 @@ export default function Shell({ children }) {
 
   // The editor: a white page set into the pale blue frame, next to the sidebar
   const isApp = footerHidden && !isShared
+  // The editor's header holds the search and tools, which arrive with the
+  // events. Keep their room from the start so the page doesn't jump down.
+  const hydrating = useTimelineStore((s) => s._hydrating)
+  const awaitingToolbar = pathname === '/' && !IS_FIRST_VISIT && hydrating && !toolbarContent
 
   return (
     <BareContext.Provider value={setBare}>
@@ -36,7 +42,7 @@ export default function Shell({ children }) {
               {sidebarContent}
 
               <div className={clsx('flex-1 min-w-0 flex flex-col', isApp && 'app-page lg:pr-3')}>
-                {!bare && <Header toolbarContent={toolbarContent} inPage={isApp} />}
+                {!bare && <Header toolbarContent={toolbarContent} inPage={isApp} tall={awaitingToolbar} />}
                 <main
                   id="main-content"
                   tabIndex={-1}
@@ -44,7 +50,7 @@ export default function Shell({ children }) {
                     'outline-none',
                     'flex-1',
                     isShared && 'mx-auto w-full max-w-5xl px-4 py-10',
-                    isApp && 'bg-canvas pb-20 lg:pb-3'
+                    isApp && 'bg-canvas pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pb-3'
                   )}
                 >
                   {children}

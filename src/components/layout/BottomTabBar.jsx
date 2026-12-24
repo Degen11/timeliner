@@ -13,8 +13,8 @@ const tabs = [
 
 function BottomTabBar({ activeTab = 'timeline', onTabChange }) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-lg border-t border-gray-200 lg:hidden safe-area-bottom safe-area-x">
-      <div className="flex items-center justify-around h-16">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-lg border-t border-gray-200 lg:hidden safe-area-bottom safe-area-x">
+      <div className="flex items-center justify-around h-16 short:h-12">
         {tabs.map(({ key, label, icon: Icon }) => {
           const isActive = activeTab === key
           const isAdd = key === 'add'
@@ -24,7 +24,7 @@ function BottomTabBar({ activeTab = 'timeline', onTabChange }) {
               <button
                 key={key}
                 onClick={() => onTabChange(key)}
-                className="flex flex-1 flex-col items-center justify-center gap-1 h-full cursor-pointer touch-target group"
+                className="flex flex-1 flex-col short:flex-row items-center justify-center gap-1 short:gap-2 h-full cursor-pointer touch-target group"
                 aria-label="Add event"
               >
                 <span className="flex h-8 w-11 items-center justify-center rounded-[10px] bg-highlight group-active:scale-[0.92] transition-transform duration-150">
@@ -40,10 +40,11 @@ function BottomTabBar({ activeTab = 'timeline', onTabChange }) {
               key={key}
               onClick={() => onTabChange(key)}
               className={clsx(
-                'relative flex flex-col items-center justify-center gap-1 flex-1 h-full cursor-pointer transition-colors duration-150 touch-target active:opacity-70',
+                'relative flex flex-col short:flex-row items-center justify-center gap-1 short:gap-2 flex-1 h-full cursor-pointer transition-colors duration-150 touch-target active:opacity-70',
                 isActive ? 'text-text-strong' : 'text-text-muted'
               )}
               aria-label={label}
+              aria-current={isActive ? 'page' : undefined}
             >
               {isActive && (
                 <motion.div

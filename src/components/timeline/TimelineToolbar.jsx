@@ -666,7 +666,7 @@ export default function ToolbarContent({
       {/* ── Mobile: name + menu, then search / filters / view ── */}
       <div className="sm:hidden flex flex-col gap-2 py-2">
         <div className="flex items-center gap-2.5">
-          <Link to="/" aria-label="Home" className="shrink-0 text-text-strong no-underline">
+          <Link to="/" aria-label="Home" className="tap-pad shrink-0 text-text-strong no-underline">
             <LogoIcon size={28} />
           </Link>
           <TimelineManager>
@@ -716,13 +716,13 @@ export default function ToolbarContent({
       </div>
 
       {/* ── Tablet / desktop ── */}
-      <div className="hidden sm:flex items-center justify-between gap-3 min-h-[72px]">
+      <div className="hidden sm:flex items-center justify-between gap-3 min-h-[72px] short:min-h-14">
         <div className="flex flex-1 items-center gap-3 min-w-0">
           <Tooltip label="Filters">
             <button
               onClick={() => setDrawerOpen(true)}
               aria-label="Filters"
-              className="lg:hidden flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-sm text-text-default hover:bg-surface-raised active:bg-surface-raised transition-colors duration-150 cursor-pointer"
+              className="lg:hidden flex items-center justify-center gap-1.5 rounded-[11px] border border-gray-200 h-[42px] w-[42px] text-sm text-text-default hover:bg-surface-raised active:bg-surface-raised transition-colors duration-150 cursor-pointer"
             >
               <SlidersHorizontal size={14} />
               <span className="hidden xl:inline">Filters</span>

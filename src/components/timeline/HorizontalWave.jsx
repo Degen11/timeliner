@@ -13,26 +13,27 @@ import {
   getISOMonth,
   formatEventDate,
 } from '@/utils/dateUtils'
-import { getEventColor, HORIZONTAL_RENDER_CAP } from '@/utils/constants'
+import { getEventColor, HORIZONTAL_RENDER_CAP, PHONE_AXIS_Y, PHONE_WAVE_AMPLITUDE } from '@/utils/constants'
+import useIsMobile from '@/hooks/useIsMobile'
 
 const YEAR_WIDTH = 220
 // Midway down, so the tallest photo card fits above a crest and below a trough
-const CENTER_Y = 350
-const WAVE_AMPLITUDE = 120
+const TALL_CENTER_Y = 350
+const TALL_AMPLITUDE = 120
 const PADDING = 80
 const CARD_WIDTH = 180
 
-function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, index }) {
+function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, index, centerY, amplitude }) {
   const {
     photos, heroPhoto,
     lightboxIndex, setLightboxIndex, handleClick, handleDoubleClick,
   } = useEventCard(event, { editable, onEdit, onSelect })
   const { ref, revealed } = useScrollReveal()
-  const isAbove = y < CENTER_Y
+  const isAbove = y < centerY
 
   // Card positioned so it extends from the wave point outward
   const cardTop = isAbove ? y - 16 : y + 16
-  const distFromCenter = Math.abs(y - CENTER_Y) / WAVE_AMPLITUDE
+  const distFromCenter = Math.abs(y - centerY) / amplitude
   const scaleFactor = 0.85 + distFromCenter * 0.15 // Cards at peaks are slightly larger
   const delayClass = index > 0 && index <= 5 ? `scroll-reveal-delay-${index}` : ''
 
@@ -54,7 +55,7 @@ function WaveCard({ event, x, y, editable, onEdit, onSelect, isSelected, color, 
         onPointerDown={(e) => e.stopPropagation()}
       >
         <div
-          className={`group rounded-2xl overflow-hidden bg-white/85 backdrop-blur-md border cursor-pointer transition-all duration-200 hover:shadow-xl ${
+          className={`group rounded-2xl overflow-hidden bg-white/85 backdrop-blur-md pointer-coarse:bg-white pointer-coarse:backdrop-blur-none border cursor-pointer transition-all duration-200 hover:shadow-xl ${
             isSelected
               ? 'shadow-2xl border-2'
               : 'shadow-md hover:-translate-y-1 border-gray-200/60'
@@ -143,6 +144,13 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
     return PADDING + (year - minYear) * YEAR_WIDTH + (month / 12) * YEAR_WIDTH
   }
 
+  // Without photos the cards are short, so a phone can show the whole height
+  const isMobile = useIsMobile()
+  const hasPhotos = useTimelineStore((s) => visibleEvents.some((e) => e.photos?.some((p) => s.photoMap[p])))
+  const flat = isMobile && !hasPhotos
+  const centerY = flat ? PHONE_AXIS_Y : TALL_CENTER_Y
+  const amplitude = flat ? PHONE_WAVE_AMPLITUDE : TALL_AMPLITUDE
+
   // Compute wave path and event positions on the wave
   const { wavePath, eventPositions, yearMarkers } = (() => {
     const points = []
@@ -152,7 +160,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
     // Generate smooth wave points
     for (let px = 0; px <= totalSpan; px += 4) {
       const x = PADDING + px
-      const waveY = CENTER_Y + Math.sin((px / totalSpan) * Math.PI * 3) * WAVE_AMPLITUDE
+      const waveY = centerY + Math.sin((px / totalSpan) * Math.PI * 3) * amplitude
       points.push({ x, y: waveY })
     }
 
@@ -166,7 +174,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
     for (const event of sorted) {
       const x = getX(event)
       const normalizedX = (x - PADDING) / totalSpan
-      const waveY = CENTER_Y + Math.sin(normalizedX * Math.PI * 3) * WAVE_AMPLITUDE
+      const waveY = centerY + Math.sin(normalizedX * Math.PI * 3) * amplitude
       const color = getEventColor(event)
       eventPositions.push({ event, x, y: waveY, color })
     }
@@ -181,7 +189,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
     return { wavePath, eventPositions, yearMarkers }
   })()
 
-  const svgHeight = 740
+  const svgHeight = centerY * 2 + 40
 
   const handleSelect = (id) => {
     if (wasDragged()) return
@@ -199,7 +207,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
       )}
     <div
       ref={containerRef}
-      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface touch-pan-y scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+      className={`overflow-x-auto relative rounded-xl border border-gray-200 bg-surface overscroll-x-contain scroll-momentum mobile-hide-scrollbar ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       {...scrollProps}
     >
       <div className="relative" style={{ width: totalWidth, minHeight: svgHeight }}>
@@ -245,9 +253,9 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
             <g key={year}>
               <line
                 x1={x}
-                y1={CENTER_Y - WAVE_AMPLITUDE - 30}
+                y1={centerY - amplitude - 30}
                 x2={x}
-                y2={CENTER_Y + WAVE_AMPLITUDE + 30}
+                y2={centerY + amplitude + 30}
                 stroke="var(--color-gray-200)"
                 strokeWidth={0.5}
                 strokeDasharray="6 6"
@@ -255,7 +263,7 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
               />
               <text
                 x={x}
-                y={CENTER_Y + WAVE_AMPLITUDE + 50}
+                y={centerY + amplitude + 50}
                 className="text-[12px] font-bold"
                 fill="var(--color-text-muted)"
                 textAnchor="middle"
@@ -301,6 +309,8 @@ function HorizontalWave({ events, editable = false, onEditEvent }) {
             isSelected={selectedId === event.id}
             color={color}
             index={i}
+            centerY={centerY}
+            amplitude={amplitude}
           />
         ))}
       </div>

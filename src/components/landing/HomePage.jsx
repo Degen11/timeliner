@@ -3,6 +3,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
 import { IS_FIRST_VISIT } from '@/lib/dataService'
 import Landing from './Landing'
+import EditorSkeleton from '@/components/shared/EditorSkeleton'
 
 // lazy() holds its first render back for about 300 ms even when the code is
 // already here, so an editor that finished loading is used directly
@@ -59,7 +60,7 @@ export default function HomePage() {
         } />
   }
   return (
-    <Suspense fallback={<div className="min-h-dvh" />}>
+    <Suspense fallback={<div className="min-h-dvh px-3 sm:px-6 py-8" aria-hidden="true"><EditorSkeleton /></div>}>
       <Editor openImport={editor === 'paste' || editor === 'file' ? editor : false} />
     </Suspense>
   )

@@ -3,6 +3,9 @@
 /* Enable class-based dark mode with Tailwind's dark: prefix */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* A phone on its side: every row of chrome costs a fifth of the screen */
+@custom-variant short (@media (orientation: landscape) and (max-height: 30rem) and (max-width: 63.99rem));
+
 /* Sidebar folding, by the height each part really gets (containers set in
    SidebarContent). sidebar-short: the review card goes to one line. Then the
    filters drop the decade shortcuts, the year histogram, and last put the
@@ -495,6 +498,56 @@ body {
     --sticky-top: 4.5rem;
   }
 }
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 30rem) {
+  .app-page {
+    --sticky-top: 3.5rem;
+  }
+}
+/* Map and graph: whole on screen between the header and the tab bar */
+.view-frame {
+  height: 500px;
+}
+/* Long lists scroll inside their own box */
+.view-scroller {
+  height: calc(100dvh - 8rem);
+}
+.editor-page {
+  min-height: calc(100dvh - 3.5rem);
+}
+@media (max-width: 63.99rem) {
+  .view-frame {
+    height: clamp(16rem, 100dvh - 16rem, 500px);
+  }
+  /* On phones and tablets the list ends right at the tab bar, so the page around
+     it never scrolls: header + sort row + tab bar + 1rem of padding on top.
+     The negative margin takes back the padding under the list. */
+  .view-scroller {
+    --chrome: 14.625rem;
+    height: max(14rem, 100dvh - var(--chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    margin-bottom: -2rem;
+  }
+  .editor-page {
+    --chrome: 12.5rem;
+    min-height: calc(100dvh - var(--chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 640px) and (max-width: 63.99rem) {
+  .view-scroller {
+    --chrome: 11.6875rem;
+  }
+  .editor-page {
+    --chrome: 9.5625rem;
+  }
+}
+@media (min-width: 640px) and (max-width: 63.99rem) and (orientation: landscape) and (max-height: 30rem) {
+  .view-scroller {
+    --chrome: 9.8125rem;
+    margin-bottom: -3rem;
+  }
+  .editor-page {
+    --chrome: 8.5625rem;
+  }
+}
 /* Rounded bottom of the white page: pinned to the window while the page
    scrolls behind it, so the frame shows on every side */
 .app-page-edge {
@@ -744,8 +797,42 @@ html {
 
 /* ── Mobile-first touch & scroll optimizations ── */
 
+/* Taps answer with the control's own pressed style, straight away: no grey
+   flash, no wait for a double-tap zoom. iOS also stops growing text on its
+   side in landscape. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+a,
+button,
+input,
+label,
+select,
+textarea,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 /* Minimum 44x44px touch targets (WCAG 2.5.5) */
 @media (pointer: coarse) {
+  /* A small link or button that keeps its looks but takes taps around it.
+     --tap-pad is how far past its edges, 10px unless a neighbor is closer. */
+  .tap-pad {
+    position: relative;
+  }
+  .tap-pad::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--tap-pad, 10px)) calc(-1 * var(--tap-pad-x, 6px));
+  }
+  /* iOS zooms the page in on any field with text under 16px, whatever the
+     width of the screen; tablets and phones on their side included */
+  input:not([type='range'], [type='checkbox'], [type='radio']),
+  textarea {
+    font-size: max(16px, 1em);
+  }
   .touch-target {
     min-height: 44px;
     min-width: 44px;
@@ -768,6 +855,10 @@ html {
   border-radius: 1.25rem 1.25rem 0 0;
   max-height: calc(100vh - env(safe-area-inset-top, 0px) - 2rem);
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 2rem);
+}
+/* Reaching the end of a sheet's list shouldn't start moving what's behind it */
+.bottom-sheet .overflow-y-auto {
+  overscroll-behavior: contain;
 }
 
 /* Hide scrollbar on mobile for cleaner look */
@@ -952,6 +1043,10 @@ html {
 /* ── Dual-thumb range slider (YearRangeFilter) ──
    Two native range inputs stacked on one track; only their thumbs take
    pointer events, so each stays keyboard- and screen-reader-accessible. */
+/* --thumb-half lines the track and histogram up with the thumb's travel */
+.year-range {
+  --thumb-half: 5px;
+}
 .dual-range input[type='range'] {
   position: absolute;
   inset: 0;
@@ -990,6 +1085,21 @@ html {
   border: 1.5px solid var(--color-focus-ring);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   cursor: grab;
+}
+@media (pointer: coarse) {
+  .year-range {
+    --thumb-half: 10px;
+  }
+  .dual-range input[type='range']::-webkit-slider-thumb {
+    width: 20px;
+    height: 28px;
+    border-radius: 7px;
+  }
+  .dual-range input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 28px;
+    border-radius: 7px;
+  }
 }
 .dual-range input[type='range']:active::-webkit-slider-thumb {
   cursor: grabbing;

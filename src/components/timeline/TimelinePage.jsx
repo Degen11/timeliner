@@ -1,3 +1,4 @@
+import EditorSkeleton from '@/components/shared/EditorSkeleton'
 import { useState, useEffect, useRef, useTransition } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
@@ -36,64 +37,64 @@ function ActiveFilterBar({ filters, setFilters, clearFilters, filteredCount, tot
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="overflow-hidden"
     >
-      <div className="flex items-center gap-2 rounded-lg bg-gray-100/80 dark:bg-white/[0.06] border border-gray-200/60 px-3 py-2 mb-3 text-xs">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 rounded-lg bg-gray-100/80 dark:bg-white/[0.06] border border-gray-200/60 px-3 py-2 mb-3 text-xs">
         <SlidersHorizontal size={12} className="text-text-muted shrink-0" />
         <span className="text-text-muted shrink-0">
           Showing <span className="font-semibold text-text-default"><AnimatedCount value={filteredCount} /></span> of <AnimatedCount value={totalCount} /> event{totalCount !== 1 ? 's' : ''}
         </span>
-        <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+        <div className="order-last flex basis-full items-center gap-2 sm:order-none sm:basis-0 sm:gap-1.5 flex-wrap flex-1 min-w-0">
           {!!filters.search && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-text-muted border border-gray-200/60">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1.5 sm:gap-1 sm:px-2 sm:py-0.5 text-xs text-text-muted border border-gray-200/60">
               &ldquo;{filters.search}&rdquo;
               <button
                 onClick={() => setFilters({ ...filters, search: '' })}
-                className="hover:text-text-strong cursor-pointer"
+                className="tap-pad hover:text-text-strong cursor-pointer"
                 aria-label="Clear search filter"
               >
-                <X size={10} />
+                <X className="size-3 sm:size-2.5" />
               </button>
             </span>
           )}
           {filters.people.map((p) => (
-            <span key={p} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-text-muted border border-gray-200/60">
+            <span key={p} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1.5 sm:gap-1 sm:px-2 sm:py-0.5 text-xs text-text-muted border border-gray-200/60">
               {p}
               <button
                 onClick={() => setFilters({ ...filters, people: filters.people.filter((x) => x !== p) })}
-                className="hover:text-text-strong cursor-pointer"
+                className="tap-pad hover:text-text-strong cursor-pointer"
                 aria-label={`Remove ${p} filter`}
               >
-                <X size={10} />
+                <X className="size-3 sm:size-2.5" />
               </button>
             </span>
           ))}
           {filters.tags.map((t) => (
-            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-text-muted border border-gray-200/60">
+            <span key={t} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1.5 sm:gap-1 sm:px-2 sm:py-0.5 text-xs text-text-muted border border-gray-200/60">
               {t}
               <button
                 onClick={() => setFilters({ ...filters, tags: filters.tags.filter((x) => x !== t) })}
-                className="hover:text-text-strong cursor-pointer"
+                className="tap-pad hover:text-text-strong cursor-pointer"
                 aria-label={`Remove ${t} filter`}
               >
-                <X size={10} />
+                <X className="size-3 sm:size-2.5" />
               </button>
             </span>
           ))}
           {(!!filters.dateFrom || !!filters.dateTo) && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs text-text-muted border border-gray-200/60">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1.5 sm:gap-1 sm:px-2 sm:py-0.5 text-xs text-text-muted border border-gray-200/60">
               {filters.dateFrom || '…'} – {filters.dateTo || '…'}
               <button
                 onClick={() => setFilters({ ...filters, dateFrom: '', dateTo: '' })}
-                className="hover:text-text-strong cursor-pointer"
+                className="tap-pad hover:text-text-strong cursor-pointer"
                 aria-label="Clear date range filter"
               >
-                <X size={10} />
+                <X className="size-3 sm:size-2.5" />
               </button>
             </span>
           )}
         </div>
         <button
           onClick={clearFilters}
-          className="text-xs text-text-muted hover:text-text-strong transition-colors duration-150 cursor-pointer whitespace-nowrap"
+          className="tap-pad max-sm:ml-auto text-xs text-text-muted hover:text-text-strong transition-colors duration-150 cursor-pointer whitespace-nowrap"
         >
           Clear all
         </button>
@@ -243,7 +244,7 @@ export default function TimelinePage({ openImport = false }) {
         className={clsx(
           'flex-1 relative overflow-x-clip no-overscroll',
           // The landing page runs edge to edge
-          showLanding ? 'min-h-dvh' : 'px-3 sm:px-6 py-4 min-h-[calc(100dvh-3.5rem)]'
+          showLanding ? 'min-h-dvh' : 'px-3 sm:px-6 py-4 editor-page'
         )}
       >
         {/* initial={false}: whatever renders first (landing for first visits) appears
@@ -257,27 +258,9 @@ export default function TimelinePage({ openImport = false }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION_DURATION.NORMAL, ease: EASE }}
-            className="space-y-5 py-4"
+            className="py-4"
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="skeleton h-5 w-28 rounded-lg" />
-              <div className="flex items-center gap-2">
-                <div className="skeleton h-8 w-48 rounded-xl" />
-                <div className="skeleton h-8 w-20 rounded-lg hidden sm:block" />
-              </div>
-            </div>
-            <div className="skeleton h-5 w-16 rounded" />
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-xl bg-surface border border-gray-200/60 p-5 space-y-3">
-                <div className="skeleton h-3 w-20 rounded" />
-                <div className="skeleton h-4 w-52 rounded" />
-                <div className="skeleton h-3 w-full rounded" style={{ maxWidth: '80%' }} />
-                <div className="flex gap-2">
-                  <div className="skeleton h-5 w-16 rounded-full" />
-                  <div className="skeleton h-5 w-14 rounded-full" />
-                </div>
-              </div>
-            ))}
+            <EditorSkeleton />
           </motion.div>
         ) : showLanding ? (
           <motion.div
@@ -326,7 +309,7 @@ export default function TimelinePage({ openImport = false }) {
               />
             ) : (
               <>
-                {/* Mobile selection mode toggle — only the classic Vertical and
+                {/* Touch selection mode toggle — only the classic Vertical and
                     Grid views wire up per-card selection (see TimelineViewRenderer),
                     so hide the toggle elsewhere to avoid a dead button. */}
                 {(
@@ -335,13 +318,16 @@ export default function TimelinePage({ openImport = false }) {
                 ) && (
                   <div
                     className={clsx(
-                      'flex items-center justify-between mb-1 -mr-1 sm:hidden',
+                      // Touch tablets need it too: they have no Shift-click
+                      'flex items-center justify-between mb-1 -mr-1 sm:[@media(hover:hover)]:hidden',
                       // Tuck into the page's top padding unless a banner sits above
                       !hasFilters && '-mt-6'
                     )}
                   >
                     <SortBar />
                     <button
+                      type="button"
+                      aria-pressed={selectionMode}
                       onClick={() => {
                         setSelectionMode((m) => !m)
                         if (selectionMode) clearSelection()
@@ -366,17 +352,6 @@ export default function TimelinePage({ openImport = false }) {
                     exit={{ opacity: 0, y: -6, scale: 0.995 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   >
-                    {activeView === VIEWS.HORIZONTAL && (
-                      <div className="sm:hidden mb-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 flex items-center justify-between gap-2">
-                        <span>Swipe to scroll. Best on wider screens.</span>
-                        <button
-                          onClick={() => useTimelineStore.getState().setActiveView(VIEWS.VERTICAL)}
-                          className="font-medium text-amber-900 underline underline-offset-2 whitespace-nowrap cursor-pointer touch-target"
-                        >
-                          Switch
-                        </button>
-                      </div>
-                    )}
                     <TimelineViewRenderer
                       activeView={activeView}
                       verticalDesign={verticalDesign}
@@ -386,6 +361,7 @@ export default function TimelinePage({ openImport = false }) {
                       verticalCompact={verticalCompact}
                       selectedEventIds={selectedEventIds}
                       onToggleSelect={handleToggleSelect}
+                      selecting={selectionMode}
                       onEditEvent={setEditingEvent}
                       searchQuery={filters.search}
                     />

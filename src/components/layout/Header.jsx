@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { CloudOff, Check, Loader2 } from 'lucide-react'
-import Logo from './Logo'
+import Logo, { LogoIcon } from './Logo'
 import useTimelineStore from '@/store/useTimelineStore'
 import { TOAST_DURATION } from '@/utils/constants'
 import { Tooltip } from '@/components/ui/Tooltip'
@@ -98,7 +98,7 @@ export function SaveStatus() {
 
 // `inPage`: on desktop the bar is the rounded top of the white page, with a
 // strip of the frame showing above it; on phones it stays on the frame
-function Header({ toolbarContent, inPage = false }) {
+function Header({ toolbarContent, inPage = false, tall = false }) {
   const isScrolled = useIsScrolled()
 
   return (
@@ -110,16 +110,18 @@ function Header({ toolbarContent, inPage = false }) {
         className={clsx(
           'flex min-h-14 items-center gap-3 border-b px-4 transition-colors duration-300',
           isScrolled ? 'border-gray-200' : 'border-transparent',
+          tall && 'max-sm:min-h-[7.25rem] sm:min-h-[4.5rem] short:min-h-14',
           inPage && 'lg:mt-3 lg:rounded-t-[22px] lg:bg-canvas lg:px-6'
         )}
       >
         {/* With a toolbar, phones get the compact logo inside the toolbar's own first row */}
         <Link
           to="/"
-          className={`no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${inPage ? 'lg:hidden' : ''}`}
+          className={`tap-pad no-underline text-text-strong rounded-lg shrink-0 ${toolbarContent ? 'hidden sm:inline-flex' : ''} ${inPage ? 'lg:hidden' : ''}`}
           aria-label="Home"
         >
-          <Logo size="sm" />
+          {/* Tablets need the room for the timeline's name */}
+          {toolbarContent ? <LogoIcon size={28} /> : <Logo size="sm" />}
         </Link>
         {!toolbarContent && (
           <span className="text-xs text-text-muted hidden sm:inline">

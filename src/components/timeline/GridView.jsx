@@ -68,6 +68,7 @@ function GridView({
   groupZoom = 'year',
   selectedEventIds,
   onToggleSelect,
+  selecting = false,
   onEditEvent,
   searchQuery = '',
 }) {
@@ -118,7 +119,7 @@ function GridView({
                     )}
                     onClick={renderSelectHandler(event.id)}
                   >
-                    <EventCard event={event} fill editable={editable} swipeable isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                    <EventCard event={event} fill editable={editable} swipeable isSelected={isSelected} onSelect={selecting ? onToggleSelect : undefined} onEdit={onEditEvent} searchQuery={searchQuery} />
                   </div>
                 </ScrollRevealGridCard>
               )
@@ -158,7 +159,7 @@ function GridView({
                         )}
                         onClick={renderSelectHandler(event.id)}
                       >
-                        <EventCard event={event} editable={editable} swipeable isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                        <EventCard event={event} editable={editable} swipeable isSelected={isSelected} onSelect={selecting ? onToggleSelect : undefined} onEdit={onEditEvent} searchQuery={searchQuery} />
                       </div>
                     </ScrollRevealGridCard>
                   )
@@ -174,8 +175,7 @@ function GridView({
   return (
     <div
       ref={parentRef}
-      style={{ height: 'calc(100dvh - 8rem)', overflow: 'auto' }}
-      className="app-scroll"
+      className="view-scroller overflow-auto app-scroll"
     >
       <div
         style={{
@@ -240,7 +240,7 @@ function GridView({
                       )}
                       onClick={renderSelectHandler(event.id)}
                     >
-                      <EventCard event={event} editable={editable} swipeable isSelected={isSelected} onEdit={onEditEvent} searchQuery={searchQuery} />
+                      <EventCard event={event} editable={editable} swipeable isSelected={isSelected} onSelect={selecting ? onToggleSelect : undefined} onEdit={onEditEvent} searchQuery={searchQuery} />
                     </div>
                   )
                 })}

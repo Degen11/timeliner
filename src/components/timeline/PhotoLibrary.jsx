@@ -192,7 +192,7 @@ export default function PhotoLibrary({ open, onClose }) {
       label="Photo library"
       open={open}
       onClose={onClose}
-      className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 max-h-[85vh] flex flex-col overflow-hidden modal-surface"
+      className="bg-white sm:rounded-2xl shadow-2xl w-full max-w-4xl sm:mx-4 max-h-[92dvh] sm:max-h-[85vh] flex flex-col overflow-hidden modal-surface"
     >
       {/* ─── Header ─── */}
       <div className={`shrink-0 px-5 sm:px-6 pt-5 ${allPhotos.length ? 'border-b border-gray-200' : ''}`}>
@@ -229,13 +229,13 @@ export default function PhotoLibrary({ open, onClose }) {
         </div>
 
         {/* ─── Tabs + Search row ─── */}
-        <div className={allPhotos.length ? 'flex items-end justify-between gap-4' : 'hidden'}>
-          <div className="flex gap-0.5">
+        <div className={allPhotos.length ? 'flex flex-col-reverse sm:flex-row sm:items-end sm:justify-between gap-1 sm:gap-4' : 'hidden'}>
+          <div className="flex gap-0.5 max-sm:-mx-3">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`-mb-px px-3 pb-2.5 pt-2 text-sm font-medium transition-colors cursor-pointer ${
+                className={`-mb-px px-3 pb-3 pt-2.5 sm:pb-2.5 sm:pt-2 text-sm font-medium transition-colors cursor-pointer ${
                   activeTab === tab.key
                     ? 'text-text-strong border-b-2 border-text-strong'
                     : 'text-text-default hover:text-text-strong border-b-2 border-transparent'
@@ -262,12 +262,13 @@ export default function PhotoLibrary({ open, onClose }) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search photos…"
-                className="w-48 rounded-[9px] border border-transparent bg-soft-accent dark:bg-surface-raised py-1.5 pl-8 pr-3 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:border-secondary focus:ring-2 focus:ring-secondary/10 focus:outline-none transition-all"
+                className="w-full sm:w-48 rounded-[9px] border border-transparent bg-soft-accent dark:bg-surface-raised py-2.5 sm:py-1.5 pl-8 pr-3 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:border-secondary focus:ring-2 focus:ring-secondary/10 focus:outline-none transition-all"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  aria-label="Clear search"
+                  className="absolute inset-y-0 right-0 flex w-10 sm:w-7 items-center justify-center text-gray-400 hover:text-gray-600 cursor-pointer"
                 >
                   <X size={12} />
                 </button>
@@ -453,7 +454,7 @@ function PhotoTile({
       </div>
 
       {/* Action bar — always visible on touch devices, hover-reveal on desktop */}
-      <div className="absolute bottom-0 left-0 right-0 translate-y-0 [@media(hover:hover)]:translate-y-full [@media(hover:hover)]:group-hover:translate-y-0 transition-transform duration-200 bg-white/95 backdrop-blur-sm border-t border-gray-100">
+      <div className="[@media(hover:hover)]:absolute bottom-0 left-0 right-0 [@media(hover:hover)]:translate-y-full [@media(hover:hover)]:group-hover:translate-y-0 transition-transform duration-200 bg-white/95 backdrop-blur-sm border-t border-gray-100">
         <div className="flex">
           {onAssign && (
             <ActionButton
@@ -498,7 +499,7 @@ function ActionButton({ icon, label, onClick, className = '' }) {
         e.stopPropagation()
         onClick()
       }}
-      className={`flex-1 flex items-center justify-center gap-1 py-2.5 sm:py-2 text-[11px] font-medium transition-colors cursor-pointer active:opacity-70 ${className}`}
+      className={`pointer-coarse:min-h-11 flex-1 flex items-center justify-center gap-1 py-2.5 sm:py-2 text-[11px] font-medium transition-colors cursor-pointer active:opacity-70 ${className}`}
       title={label}
     >
       {icon}
