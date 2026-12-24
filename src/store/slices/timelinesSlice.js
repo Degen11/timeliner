@@ -246,6 +246,9 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       // When importing external events (e.g. shared timeline), persist the
       // current timeline first so its data isn't lost.
       if (eventsOverride) {
+        // Saving now would replace timelines that haven't been read yet
+        if (get()._hydrating || get()._loadError) await get().hydrateLocalData()
+        if (get()._loadError) return null
         persistActiveTimeline(get, set)
       }
 

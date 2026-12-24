@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 vi.mock('@/utils/haptics', () => ({ haptic: vi.fn() }))
 vi.mock('@/lib/dataService', () => ({
   loadLocal: () => null,
+  loadLocalAsync: vi.fn(),
+  migrateToIndexedDB: vi.fn(() => Promise.resolve()),
   saveLocal: vi.fn(() => Promise.resolve({ ok: true })),
   IS_FIRST_VISIT: false,
   initPhotos: vi.fn(() => Promise.resolve({})),
@@ -22,7 +24,7 @@ vi.mock('@/lib/photoStore', () => ({ getPhotoBlob: vi.fn(() => Promise.resolve(n
 
 import useTimelineStore from '../useTimelineStore'
 import { getTimelinePhotoNames } from '../selectors'
-import { initPhotos, removePhoto } from '@/lib/dataService'
+import { initPhotos, loadLocalAsync, removePhoto } from '@/lib/dataService'
 import { deleteRemotePhoto } from '@/lib/photoSync'
 import { revokeAllObjectUrls } from '@/lib/photoStore'
 import { UNDO_WINDOW_MS } from '@/utils/constants'
@@ -168,5 +170,22 @@ describe('switching timelines', () => {
     store().selectEvents(['a2', 'a3'])
     store().undo()
     expect(store().selectedEventIds).toEqual(['a2'])
+  })
+})
+
+describe('copying a shared timeline before the saved ones are read', () => {
+  beforeEach(() => useTimelineStore.setState({ _hydrating: true, _loadError: false, timelines: [], events: [], activeTimelineId: null }))
+
+  it('reads them first', async () => {
+    loadLocalAsync.mockResolvedValue({ timelines: [tl('tl_A', [ev('a1')])], events: [ev('a1')], activeTimelineId: 'tl_A' })
+    await store().saveCurrentAsTimeline('Copy', [ev('x')])
+    expect(store().timelines.map((t) => t.name)).toEqual(['tl_A', 'Copy'])
+    expect(store().timelines[0].events).toHaveLength(1)
+  })
+
+  it('copies nothing when they can’t be read', async () => {
+    loadLocalAsync.mockRejectedValue(new Error('locked'))
+    expect(await store().saveCurrentAsTimeline('Copy', [ev('x')])).toBeNull()
+    expect(store().timelines).toEqual([])
   })
 })
