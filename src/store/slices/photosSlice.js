@@ -1,4 +1,4 @@
-import { TOAST_DURATION } from '@/utils/constants'
+import { TOAST_DURATION, UNDO_WINDOW_MS } from '@/utils/constants'
 import {
   initPhotos,
   savePhotos,
@@ -11,7 +11,40 @@ import { getPhotoBlob } from '@/lib/photoStore'
 import { commitEvents } from './eventsSlice'
 import { pluralize } from '@/utils/ui'
 
+// Photos deleted a moment ago: filename → { url, index, timer }. The files stay
+// until the undo window closes, so Undo and Ctrl+Z can bring them back.
+const pendingDeletes = new Map()
+
+const isLinked = (events, filename) => events?.some((e) => e.photos?.includes(filename))
+
 export function createPhotosSlice(set, get, { persist, sync }) {
+  const usedElsewhere = (filename) => {
+    const { timelines, activeTimelineId } = get()
+    return timelines.some((t) => t.id !== activeTimelineId && isLinked(t.events, filename))
+  }
+
+  const restorePhoto = (filename) => {
+    const pending = pendingDeletes.get(filename)
+    if (!pending) return
+    clearTimeout(pending.timer)
+    pendingDeletes.delete(filename)
+    const photoOrder = [...get().photoOrder]
+    if (!photoOrder.includes(filename)) photoOrder.splice(pending.index, 0, filename)
+    set({ photoMap: { ...get().photoMap, [filename]: pending.url }, photoOrder })
+    persist({ ...get(), photoOrder })
+  }
+
+  const linkTo = (filename, hasPhoto) =>
+    commitEvents(get, set, (events) =>
+      events.map((e) => {
+        const has = Boolean(e.photos?.includes(filename))
+        if (has === hasPhoto(e)) return e
+        const others = (e.photos || []).filter((p) => p !== filename)
+        return { ...e, photos: has ? others : [...others, filename] }
+      }),
+      { persist, sync }
+    )
+
   return {
     photoMap: {},
     photoOrder: [],
@@ -98,20 +131,69 @@ export function createPhotosSlice(set, get, { persist, sync }) {
       )
     },
 
+    /**
+     * Link a photo to one event only, or to none (`eventId` null), as a single
+     * undo step.
+     */
+    relinkPhoto: (filename, eventId) => linkTo(filename, (e) => e.id === eventId),
+
+    /**
+     * Delete a photo, with Undo. The file goes once the undo window closes,
+     * unless the photo is linked again by then.
+     */
     deletePhoto: (filename) => {
-      const { [filename]: _, ...rest } = get().photoMap
+      const timelineId = get().activeTimelineId
+      const linkedIds = new Set(get().events.filter((e) => e.photos?.includes(filename)).map((e) => e.id))
+      const relink = () => {
+        if (linkedIds.size > 0 && get().activeTimelineId === timelineId)
+          linkTo(filename, (e) => linkedIds.has(e.id) || Boolean(e.photos?.includes(filename)))
+      }
+      const unlink = () => {
+        if (linkedIds.size > 0) linkTo(filename, () => false)
+      }
+
+      // The file belongs to another timeline too, so it only leaves this one
+      if (usedElsewhere(filename)) {
+        unlink()
+        get().showToast('Photo removed from this timeline. Another one still uses it.', {
+          duration: TOAST_DURATION.MEDIUM,
+          actionLabel: 'Undo',
+          onAction: relink,
+        })
+        return
+      }
+
+      const { [filename]: url, ...rest } = get().photoMap
+      const index = Math.max(0, get().photoOrder.indexOf(filename))
       const photoOrder = get().photoOrder.filter((n) => n !== filename)
+      const timer = setTimeout(() => {
+        if (isLinked(get().events, filename) || usedElsewhere(filename)) {
+          restorePhoto(filename)
+          return
+        }
+        pendingDeletes.delete(filename)
+        removePhoto(filename)
+        deleteRemotePhoto(filename) // Remove from Supabase Storage
+      }, UNDO_WINDOW_MS)
+      pendingDeletes.set(filename, { url, index, timer })
       set({ photoMap: rest, photoOrder })
-      removePhoto(filename)
-      deleteRemotePhoto(filename) // Remove from Supabase Storage
-      commitEvents(get, set, (events) =>
-        events.map((e) =>
-          e.photos?.includes(filename)
-            ? { ...e, photos: e.photos.filter((p) => p !== filename) }
-            : e
-        ),
-        { persist, sync }
-      )
+      persist({ ...get(), photoOrder })
+      unlink()
+      get().showToast('Photo deleted', {
+        duration: TOAST_DURATION.MEDIUM,
+        actionLabel: 'Undo',
+        onAction: () => {
+          restorePhoto(filename)
+          relink()
+        },
+      })
+    },
+
+    /** After undo or redo: photos the events link to again aren't deleted. */
+    _keepLinkedPhotos: () => {
+      for (const filename of [...pendingDeletes.keys()]) {
+        if (isLinked(get().events, filename)) restorePhoto(filename)
+      }
     },
 
     reorderPhotos: (fromName, toName) => {
@@ -130,12 +212,12 @@ export function createPhotosSlice(set, get, { persist, sync }) {
     hydratePhotos: async () => {
       const photos = await initPhotos()
       if (Object.keys(photos).length > 0) {
-        const currentOrder = get().photoOrder
-        const photoKeys = Object.keys(photos)
-        const validOrder = currentOrder.filter((name) => name in photos)
-        const newPhotos = photoKeys.filter((name) => !validOrder.includes(name))
+        // Photos added while these were loading stay
+        const photoMap = { ...photos, ...get().photoMap }
+        const validOrder = get().photoOrder.filter((name) => name in photoMap)
+        const newPhotos = Object.keys(photoMap).filter((name) => !validOrder.includes(name))
         const photoOrder = [...validOrder, ...newPhotos]
-        set({ photoMap: photos, photoOrder })
+        set({ photoMap, photoOrder })
       }
     },
 
@@ -143,6 +225,10 @@ export function createPhotosSlice(set, get, { persist, sync }) {
 
     syncRemotePhotos: async () => {
       const { downloaded, failedUploads } = await syncPhotosToRemote(get().photoMap)
+      for (const filename of Object.keys(downloaded || {})) {
+        // Deleted here while the cloud's list was loading
+        if (pendingDeletes.has(filename)) delete downloaded[filename]
+      }
       if (downloaded && Object.keys(downloaded).length > 0) {
         const photoMap = { ...get().photoMap, ...downloaded }
         const currentOrder = get().photoOrder

@@ -9,6 +9,7 @@ import { formatEventDate } from '@/utils/dateUtils'
 import { haptic } from '@/utils/haptics'
 import { readImages, unreadPhotosMessage } from '@/utils/readImages'
 import { pluralize } from '@/utils/ui'
+import { getTimelinePhotoNames } from '@/store/selectors'
 
 const TABS = [
   { key: 'all', label: 'All' },
@@ -18,10 +19,10 @@ const TABS = [
 
 export default function PhotoLibrary({ open, onClose }) {
   const photoMap = useTimelineStore((s) => s.photoMap)
-  const photoOrder = useTimelineStore((s) => s.photoOrder)
+  const photoNames = useTimelineStore(getTimelinePhotoNames)
   const events = useTimelineStore((s) => s.events)
   const attachPhotoToEvent = useTimelineStore((s) => s.attachPhotoToEvent)
-  const detachPhotoFromEvent = useTimelineStore((s) => s.detachPhotoFromEvent)
+  const relinkPhoto = useTimelineStore((s) => s.relinkPhoto)
   const deletePhoto = useTimelineStore((s) => s.deletePhoto)
   const addToPhotoMap = useTimelineStore((s) => s.addToPhotoMap)
   const reorderPhotos = useTimelineStore((s) => s.reorderPhotos)
@@ -31,7 +32,8 @@ export default function PhotoLibrary({ open, onClose }) {
   const setUploadProgress = useTimelineStore((s) => s.setPhotoUploadProgress)
 
   const [lightboxIndex, setLightboxIndex] = useState(null)
-  const [assigningPhoto, setAssigningPhoto] = useState(null)
+  // { name, replace }: the photo being linked, and whether that moves it
+  const [assigning, setAssigning] = useState(null)
   const [activeTab, setActiveTab] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isDragging, setIsDragging] = useState(false)
@@ -48,7 +50,7 @@ export default function PhotoLibrary({ open, onClose }) {
       if (all.length > 0) showToast('Only image files work here.', { variant: 'error' })
       return
     }
-    const { entries, failed } = await readImages(images, setUploadProgress)
+    const { entries, failed } = await readImages(images, setUploadProgress, Object.keys(useTimelineStore.getState().photoMap))
     setUploadProgress(null)
     const added = Object.keys(entries).length
     if (added > 0) {
@@ -125,12 +127,7 @@ export default function PhotoLibrary({ open, onClose }) {
   }
 
   // ─── Photo data ─────────────────────────────────────────
-  const ordered = [...photoOrder]
-  const mapKeys = Object.keys(photoMap)
-  for (const key of mapKeys) {
-    if (!ordered.includes(key)) ordered.push(key)
-  }
-  const allPhotos = ordered.filter((name) => name in photoMap).map((name) => ({ name, url: photoMap[name] }))
+  const allPhotos = photoNames.map((name) => ({ name, url: photoMap[name] }))
 
   const getAttachedEvents = (filename) => events.filter((e) => e.photos?.includes(filename))
 
@@ -167,21 +164,9 @@ export default function PhotoLibrary({ open, onClose }) {
   }
 
   // ─── Actions ────────────────────────────────────────────
-  const handleDeletePhoto = (filename) => {
-    deletePhoto(filename)
-    showToast('Photo deleted')
-  }
-
   const handleDetachAll = (filename) => {
-    const evts = events.filter((e) => e.photos?.includes(filename))
-    evts.forEach((e) => detachPhotoFromEvent(filename, e.id))
+    relinkPhoto(filename, null)
     showToast('Photo unlinked')
-  }
-
-  const handleRelink = (filename) => {
-    const evts = events.filter((e) => e.photos?.includes(filename))
-    evts.forEach((e) => detachPhotoFromEvent(filename, e.id))
-    setAssigningPhoto(filename)
   }
 
   return (
@@ -346,10 +331,10 @@ export default function PhotoLibrary({ open, onClose }) {
                   onDrop={(e) => handlePhotoDrop(e, photo.name)}
                   onDragEnd={handlePhotoDragEnd}
                   onView={() => setLightboxIndex(allPhotos.findIndex((p) => p.name === photo.name))}
-                  onAssign={!isLinked ? () => setAssigningPhoto(photo.name) : undefined}
-                  onRelink={isLinked ? () => handleRelink(photo.name) : undefined}
+                  onAssign={!isLinked ? () => setAssigning({ name: photo.name }) : undefined}
+                  onRelink={isLinked ? () => setAssigning({ name: photo.name, replace: true }) : undefined}
                   onDetach={isLinked ? () => handleDetachAll(photo.name) : undefined}
-                  onDelete={() => handleDeletePhoto(photo.name)}
+                  onDelete={() => deletePhoto(photo.name)}
                 />
               )
             })}
@@ -358,15 +343,16 @@ export default function PhotoLibrary({ open, onClose }) {
       </div>
 
       {/* ─── Assign dropdown ─── */}
-      {assigningPhoto && (
+      {assigning && (
         <AssignDropdown
           events={events}
           onAttach={(eventId) => {
-            attachPhotoToEvent(assigningPhoto, eventId)
-            setAssigningPhoto(null)
+            if (assigning.replace) relinkPhoto(assigning.name, eventId)
+            else attachPhotoToEvent(assigning.name, eventId)
+            setAssigning(null)
             showToast('Photo linked')
           }}
-          onClose={() => setAssigningPhoto(null)}
+          onClose={() => setAssigning(null)}
         />
       )}
 

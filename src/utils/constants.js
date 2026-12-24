@@ -36,6 +36,8 @@ export const STORAGE_KEY = 'timeliner_data'
 export const MAX_TEXT_LENGTH = 200_000
 export const PARSE_CHUNK_SIZE = 40_000
 export const PARSE_CHUNK_CONCURRENCY = 2
+// Photo names one /api/parse request may carry (its MAX_PHOTO_FILENAMES)
+export const MAX_PARSE_PHOTOS = 100
 
 // Drag-to-redate on the horizontal views: pointer travel before a press
 // becomes a drag, so a click still opens the card

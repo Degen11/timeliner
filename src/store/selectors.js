@@ -200,6 +200,30 @@ export function getAllTags(events) {
   return [...set].sort()
 }
 
+let photoNamesCache = null
+
+/**
+ * Names of the photos that belong with the open timeline: linked to one of its
+ * events or not linked anywhere yet. Photos are kept per device, so the ones
+ * only another timeline uses are left out. Remembers its last answer, since
+ * selectors run on every store change.
+ */
+export function getTimelinePhotoNames({ photoMap, photoOrder, events, timelines, activeTimelineId }) {
+  const inputs = [photoMap, photoOrder, events, timelines, activeTimelineId]
+  if (photoNamesCache?.inputs.every((input, i) => input === inputs[i])) return photoNamesCache.names
+  const elsewhere = new Set()
+  for (const timeline of timelines) {
+    if (timeline.id === activeTimelineId) continue
+    for (const e of timeline.events || []) for (const name of e.photos || []) elsewhere.add(name)
+  }
+  for (const e of events) for (const name of e.photos || []) elsewhere.delete(name)
+  const names = [...new Set([...photoOrder, ...Object.keys(photoMap)])].filter(
+    (name) => name in photoMap && !elsewhere.has(name)
+  )
+  photoNamesCache = { inputs, names }
+  return names
+}
+
 export function getFlaggedEvents(events) {
   return events.filter((e) => e.flagged)
 }

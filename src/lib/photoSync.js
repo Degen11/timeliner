@@ -13,9 +13,21 @@ function isOnline() {
   return supabase !== null
 }
 
+// Storage refuses keys with anything but plain ASCII letters, digits and a few
+// signs, so "Été 1994.jpg" (or a Mac screenshot, whose name holds a narrow
+// no-break space) could never be uploaded. Other characters travel as
+// "=<hex>=". Names that were fine before keep their key.
+const encodeName = (filename) =>
+  filename.replace(/[^A-Za-z0-9_!.*'() &$=@;:+,?-]/gu, (c) => `=${c.codePointAt(0).toString(16)}=`)
+const decodeName = (key) =>
+  key.replace(/=([0-9a-f]{2,6})=/g, (match, hex) => {
+    const code = parseInt(hex, 16)
+    return code <= 0x10ffff ? String.fromCodePoint(code) : match
+  })
+
 /** Build the storage path for a photo: {deviceId}/{filename} */
 function storagePath(filename) {
-  return `${getDeviceId()}/${filename}`
+  return `${getDeviceId()}/${encodeName(filename)}`
 }
 
 // ─── Upload ──────────────────────────────────────────────
@@ -188,7 +200,7 @@ export async function listRemotePhotos() {
     // Filter out folder placeholders (name === '.emptyFolderPlaceholder')
     return (data || [])
       .filter((f) => f.name && f.name !== '.emptyFolderPlaceholder')
-      .map((f) => f.name)
+      .map((f) => decodeName(f.name))
   } catch (err) {
     console.error('[photoSync] list exception:', err.message)
     return []

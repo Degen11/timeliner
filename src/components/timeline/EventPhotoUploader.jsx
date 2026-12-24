@@ -4,6 +4,7 @@ import { X, Upload } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { readImages, unreadPhotosMessage } from '@/utils/readImages'
 import { pluralize } from '@/utils/ui'
+import { getTimelinePhotoNames } from '@/store/selectors'
 
 /**
  * A popover for attaching photos to a specific event.
@@ -11,6 +12,7 @@ import { pluralize } from '@/utils/ui'
  */
 export default function EventPhotoUploader({ eventId, open, onClose, anchorRef, zIndex = 1200 }) {
   const photoMap = useTimelineStore((s) => s.photoMap)
+  const photoNames = useTimelineStore(getTimelinePhotoNames)
   const events = useTimelineStore((s) => s.events)
   const addToPhotoMap = useTimelineStore((s) => s.addToPhotoMap)
   const attachPhotoToEvent = useTimelineStore((s) => s.attachPhotoToEvent)
@@ -23,9 +25,9 @@ export default function EventPhotoUploader({ eventId, open, onClose, anchorRef, 
   const fileRef = useRef(null)
 
   // Find unattached photos (not linked to any event)
-  const unattached = Object.entries(photoMap).filter(([name]) => {
-    return !events.some((e) => e.photos?.includes(name))
-  })
+  const unattached = photoNames
+    .filter((name) => !events.some((e) => e.photos?.includes(name)))
+    .map((name) => [name, photoMap[name]])
 
   // Position popover relative to anchor
   useEffect(() => {
@@ -87,7 +89,7 @@ export default function EventPhotoUploader({ eventId, open, onClose, anchorRef, 
     const { entries, failed } = await readImages(files, (progress) => {
       setLocalProgress(progress)
       setUploadProgress(progress)
-    })
+    }, Object.keys(useTimelineStore.getState().photoMap))
     const names = Object.keys(entries)
     if (names.length > 0) {
       addToPhotoMap(entries)

@@ -1,16 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// dataService (used by both slices) and the photo-lifecycle helpers are mocked;
+// dataService (used by both slices) is mocked;
 // we exercise the real slice + real eventsSlice history module.
 vi.mock('@/utils/haptics', () => ({ haptic: vi.fn() }))
-vi.mock('@/lib/photoStore', () => ({ revokeAllObjectUrls: vi.fn() }))
-vi.mock('@/lib/photoSync', () => ({ clearRemotePhotoUrls: vi.fn() }))
 vi.mock('@/lib/dataService', () => ({
   IS_FIRST_VISIT: false,
   removeEventRemote: vi.fn(() => Promise.resolve()),
   loadLocalAsync: vi.fn(() => Promise.resolve(null)),
   migrateToIndexedDB: vi.fn(() => Promise.resolve()),
-  clearPhotos: vi.fn(),
   checkRemoteConnection: vi.fn(() => Promise.resolve(false)),
   fetchRemoteData: vi.fn(() => Promise.resolve([])),
   syncTimelineRemote: vi.fn(() => Promise.resolve()),
@@ -22,7 +19,7 @@ vi.mock('@/lib/dataService', () => ({
 import { createEventsSlice, resetHistory, switchHistory } from '../slices/eventsSlice'
 import { createTimelinesSlice as makeTimelines } from '../slices/timelinesSlice'
 import { checkRemoteConnection, fetchRemoteData, loadLocalAsync, removeTimelineRemote, syncEventsRemote } from '@/lib/dataService'
-import { markUnsynced, hasUnsyncedChanges, getDeletedTimelines } from '@/lib/syncState'
+import { markUnsynced, clearUnsynced, hasUnsyncedChanges, getDeletedTimelines } from '@/lib/syncState'
 
 const ev = (id) => ({
   id, title: id, description: null, dateStart: '2020-01-01', dateEnd: null,
@@ -31,7 +28,7 @@ const ev = (id) => ({
 })
 
 const tl = (id, events = []) => ({
-  id, name: id, events, photoMap: {},
+  id, name: id, events,
   sortOrder: 'date-asc', activeView: 'vertical',
   createdAt: '2020-01-01T00:00:00.000Z', updatedAt: '2020-01-01T00:00:00.000Z',
 })
@@ -223,13 +220,13 @@ describe('hydrateFromRemote', () => {
     expect(state.events.map((e) => e.id)).toEqual(['r'])
   })
 
-  it('keeps the local photoMap when taking a remote timeline', async () => {
+  it('leaves the photos alone when taking a remote timeline', async () => {
     fetchRemoteData.mockResolvedValue([remote('tl_A', [ev('r')])])
-    const local = { ...tl('tl_A', [ev('a')]), photoMap: { 'p.jpg': 'blob:1' } }
-    const { state } = makeStore({ timelines: [local], activeTimelineId: 'tl_A', events: [ev('a')] })
+    const { state } = makeStore({ timelines: [tl('tl_A', [ev('a')])], activeTimelineId: 'tl_A', events: [ev('a')] })
+    state.photoMap = { 'p.jpg': 'blob:1' }
 
     await state.hydrateFromRemote()
-    expect(state.timelines[0].photoMap).toEqual({ 'p.jpg': 'blob:1' })
+    expect(state.photoMap).toEqual({ 'p.jpg': 'blob:1' })
   })
 
   it('changes nothing when offline or when remote has no data', async () => {
@@ -380,5 +377,54 @@ describe('ensureActiveTimeline', () => {
     expect(state.activeTimelineId).toMatch(/^tl_/)
     expect(hasUnsyncedChanges(state.activeTimelineId)).toBe(true)
     expect(sync).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ─── Things that happen while the cloud copy is loading ───
+
+describe('hydrateFromRemote while the app is in use', () => {
+  let answer
+  beforeEach(() => {
+    answer = undefined
+    localStorage.clear()
+    checkRemoteConnection.mockResolvedValue(true)
+    fetchRemoteData.mockReset().mockImplementation(() => new Promise((r) => { answer = r }))
+    syncEventsRemote.mockReset().mockResolvedValue()
+  })
+  it('keeps an edit that was made and synced before the answer arrived', async () => {
+    const { state } = makeStore({ timelines: [tl('tl_A', [ev('a')])], activeTimelineId: 'tl_A', events: [ev('a')] })
+    const done = state.hydrateFromRemote()
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'))
+    state.addEvent(ev('new'))
+    clearUnsynced('tl_A', markUnsynced('tl_A')) // synced already
+    answer([tl('tl_A', [ev('a')])])
+    await done
+    expect(state.events.map((e) => e.id)).toEqual(['a', 'new'])
+  })
+
+  it('doesn’t bring back a timeline deleted before the answer arrived', async () => {
+    const { state } = makeStore({ timelines: [tl('tl_A', [ev('a')]), tl('tl_B', [ev('b')])], activeTimelineId: 'tl_A', events: [ev('a')] })
+    const done = state.hydrateFromRemote()
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'))
+    state.deleteTimeline('tl_B')
+    await vi.waitFor(() => expect(getDeletedTimelines()).toEqual([])) // already gone from the cloud too
+    answer([tl('tl_A', [ev('a')]), tl('tl_B', [ev('b')])])
+    await done
+    expect(state.timelines.map((t) => t.id)).toEqual(['tl_A'])
+  })
+
+  it('keeps the events of a timeline that isn’t open when the cloud has none for it', async () => {
+    fetchRemoteData.mockReset().mockResolvedValue([tl('tl_A', [ev('a')]), tl('tl_B', [])])
+    const { state } = makeStore({ timelines: [tl('tl_A', [ev('a')]), tl('tl_B', [ev('b')])], activeTimelineId: 'tl_A', events: [ev('a')] })
+    await state.hydrateFromRemote()
+    expect(state.timelines.find((t) => t.id === 'tl_B').events.map((e) => e.id)).toEqual(['b'])
+  })
+
+  it('still sends waiting edits when the first connection check fails', async () => {
+    checkRemoteConnection.mockResolvedValue(false)
+    markUnsynced('tl_B')
+    const { state } = makeStore({ timelines: [tl('tl_A', [ev('a')]), tl('tl_B', [ev('b')])], activeTimelineId: 'tl_A', events: [ev('a')] })
+    await state.hydrateFromRemote()
+    expect(syncEventsRemote).toHaveBeenCalledWith('tl_B', [ev('b')])
   })
 })

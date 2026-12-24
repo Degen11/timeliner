@@ -273,7 +273,6 @@ export async function syncPhotosToRemote(localPhotoMap) {
 // Using re-exports instead of wrapper functions eliminates indirection.
 export {
   putPhotos as savePhotos,
-  clearAllPhotos as clearPhotos,
   deletePhoto as removePhoto,
 } from './photoStore'
 export {

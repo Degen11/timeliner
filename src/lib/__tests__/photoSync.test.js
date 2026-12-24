@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const download = vi.fn()
+const upload = vi.fn(() => Promise.resolve({ error: null }))
+const list = vi.fn()
 const createSignedUrl = vi.fn()
 const remove = vi.fn(() => Promise.resolve({ error: null }))
 vi.mock('../supabase', () => ({
-  supabase: { storage: { from: () => ({ download, createSignedUrl, remove }) } },
+  supabase: { storage: { from: () => ({ download, createSignedUrl, remove, upload, list }) } },
   getDeviceId: () => 'secret-device-id',
 }))
 
-import { getRemotePhotoUrl, clearRemotePhotoUrls, deleteRemotePhoto } from '../photoSync'
+import { getRemotePhotoUrl, clearRemotePhotoUrls, deleteRemotePhoto, uploadPhoto, listRemotePhotos } from '../photoSync'
 
 let n = 0
 beforeEach(() => {
@@ -60,5 +62,17 @@ describe('getRemotePhotoUrl', () => {
     // A fresh call downloads again
     await getRemotePhotoUrl('a.jpg')
     expect(download).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('file names storage refuses', () => {
+  it('uploads them under a key it accepts and reads the same name back', async () => {
+    const names = ['Été 1994.jpg', 'Screenshot 3.04.05\u202fPM.png', '家族#1.jpg', 'plain (2).jpg']
+    for (const name of names) await uploadPhoto(name, new Blob(['x']))
+    const keys = upload.mock.calls.map(([path]) => path.split('/')[1])
+    for (const key of keys) expect(key).toMatch(/^[A-Za-z0-9_!.*'() &$=@;:+,?-]+$/)
+    expect(keys.at(-1)).toBe('plain (2).jpg')
+    list.mockResolvedValue({ data: keys.map((name) => ({ name })), error: null })
+    expect(await listRemotePhotos()).toEqual(names)
   })
 })

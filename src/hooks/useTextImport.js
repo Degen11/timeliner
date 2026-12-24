@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { findNearDuplicates } from '@/utils/dedupeHelpers'
-import { IMPORT_SETTLE_MS, PARSE_CHUNK_CONCURRENCY, PARSE_CHUNK_SIZE, prefersReducedMotion } from '@/utils/constants'
+import { matchPhotoNames } from '@/utils/readImages'
+import { IMPORT_SETTLE_MS, MAX_PARSE_PHOTOS, PARSE_CHUNK_CONCURRENCY, PARSE_CHUNK_SIZE, generateId, prefersReducedMotion } from '@/utils/constants'
 import { splitTextIntoChunks } from '@/utils/chunkText'
 import { streamParse, runWithConcurrency, ParseRequestError } from '@/lib/parseStream'
 import { pluralize } from '@/utils/ui'
@@ -52,9 +53,11 @@ export default function useTextImport() {
   const read = async (job, indexes, controller, isRepeat) => {
     const handleEvent = (chunkIndex) => (incoming) => {
       if (controller.signal.aborted || isRepeat(incoming, chunkIndex)) return
-      const event = job.usedIds.has(incoming.id)
-        ? { ...incoming, id: `evt_${crypto.randomUUID().slice(0, 12)}` }
-        : incoming
+      const event = {
+        ...incoming,
+        ...(job.usedIds.has(incoming.id) && { id: generateId() }),
+        photos: matchPhotoNames(incoming.photos, job.photoFilenames),
+      }
       job.usedIds.add(event.id)
       job.received.push({ event, chunk: chunkIndex })
       const match = findNearDuplicates([event], job.existing)[0]
@@ -98,7 +101,9 @@ export default function useTextImport() {
     return { notice, canRetry: failures.length > 0, retrying: false }
   }
 
-  const start = async ({ text, photoFilenames, compareWithTimeline }) => {
+  const start = async ({ text, photoFilenames: allPhotos, compareWithTimeline }) => {
+    // The rest still reach the library, to link by hand
+    const photoFilenames = allPhotos.slice(0, MAX_PARSE_PHOTOS)
     const chunks = splitTextIntoChunks(text, PARSE_CHUNK_SIZE)
     const controller = new AbortController()
     abortRef.current = controller

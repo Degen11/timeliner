@@ -13,7 +13,6 @@ vi.mock('../photoStore', () => ({
   getPhoto: vi.fn(() => Promise.resolve(null)),
   getPhotoBlob: vi.fn(() => Promise.resolve(null)),
   putPhotos: vi.fn(),
-  clearAllPhotos: vi.fn(),
   deletePhoto: vi.fn(),
 }))
 vi.mock('../photoSync', () => ({

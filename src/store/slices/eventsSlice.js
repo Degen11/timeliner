@@ -49,6 +49,17 @@ function removePendingDeletes(eventIds) {
   updatePendingDeletes((pending) => pending.filter((d) => !idSet.has(d.eventId)))
 }
 
+/** Events that are back on the timeline (undo, redo) must not be deleted later. */
+function keepRestored(timelineId, events) {
+  try {
+    if (!localStorage.getItem(PENDING_DELETES_KEY)) return
+  } catch {
+    return
+  }
+  const liveIds = new Set(events.map((e) => e.id))
+  updatePendingDeletes((pending) => pending.filter((d) => d.timelineId !== timelineId || !liveIds.has(d.eventId)))
+}
+
 /**
  * Flush any pending deletes that survived a crash/tab close.
  * Called once during store initialization.
@@ -266,6 +277,13 @@ export function createEventsSlice(set, get, { persist, sync }) {
    * timer → remote call → undo cancel).
    */
   function deleteWithUndo(ids, message) {
+    // Undo from the keyboard or toolbar doesn't come through this toast, so
+    // look again before deleting for good
+    const stillDeleted = (id) => {
+      const { activeTimelineId, events, timelines } = get()
+      const live = activeTimelineId === timelineId ? events : timelines?.find((t) => t.id === timelineId)?.events
+      return !live?.some((e) => e.id === id)
+    }
     const timelineId = get().activeTimelineId
     const eventIds = [...ids]
 
@@ -280,7 +298,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
       ? setTimeout(() => {
           if (!undone) {
             removePendingDeletes(eventIds)
-            Promise.all(eventIds.map((id) => removeEventRemote(timelineId, id))).catch((err) => {
+            Promise.all(eventIds.filter(stillDeleted).map((id) => removeEventRemote(timelineId, id))).catch((err) => {
               console.error('[Timeliner] Remote delete failed:', err?.message)
               get()._setSaveStatus('error')
               // The next sync removes them too: syncEvents drops remote events that
@@ -584,6 +602,8 @@ export function createEventsSlice(set, get, { persist, sync }) {
       const canUndo = undoStack.length > 0
       const canRedo = true
       set({ events: previous, canUndo, canRedo })
+      keepRestored(get().activeTimelineId, previous)
+      get()._keepLinkedPhotos?.()
       persist({ ...get(), events: previous })
       sync(get)
       get().showToast('Undone')
@@ -598,6 +618,8 @@ export function createEventsSlice(set, get, { persist, sync }) {
       const canUndo = true
       const canRedo = redoStack.length > 0
       set({ events: next, canUndo, canRedo })
+      keepRestored(get().activeTimelineId, next)
+      get()._keepLinkedPhotos?.()
       persist({ ...get(), events: next })
       sync(get)
       get().showToast('Redone')

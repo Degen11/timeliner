@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/utils/haptics', () => ({ haptic: vi.fn() }))
 vi.mock('@/lib/dataService', () => ({ removeEventRemote: vi.fn(() => Promise.resolve()) }))
@@ -845,5 +845,35 @@ describe('moveEventDate (drag-to-redate)', () => {
     state.moveEventDate('b', 3)
     expect(state.events.map((e) => e.dateStart)).toEqual(['2001-02-03', null])
     expect(state.showToast).not.toHaveBeenCalled()
+  })
+})
+
+describe('deletes that were undone without the toast', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    resetHistory()
+    removeEventRemote.mockClear()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('Ctrl+Z keeps the event in the cloud', () => {
+    const event = makeEvent()
+    const { state } = makeStore([event])
+    state.deleteEvent(event.id)
+    state.undo()
+    expect(localStorage.getItem('timeliner_pending_deletes')).toBeNull()
+    vi.advanceTimersByTime(UNDO_WINDOW_MS)
+    expect(removeEventRemote).not.toHaveBeenCalled()
+  })
+
+  it('still deletes the ones that stay deleted', () => {
+    const [a, b] = [makeEvent(), makeEvent()]
+    const { state } = makeStore([a, b])
+    state.deleteEvent(a.id)
+    state.deleteEvent(b.id)
+    state.undo()
+    vi.advanceTimersByTime(UNDO_WINDOW_MS)
+    expect(removeEventRemote.mock.calls).toEqual([['tl_test', a.id]])
   })
 })

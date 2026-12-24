@@ -177,8 +177,10 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
 
   const addPhotos = async () => {
     if (photos.length === 0) return
-    const { entries, failed } = await readImages(photos.map((p) => p.file))
     const store = useTimelineStore.getState()
+    // Under the names the events were matched to
+    const files = photos.map((p) => (p.file.name === p.name ? p.file : new File([p.file], p.name, { type: p.file.type })))
+    const { entries, failed } = await readImages(files)
     if (failed < photos.length) store.addToPhotoMap(entries)
     if (failed > 0) store.showToast(unreadPhotosMessage(failed), { variant: 'error' })
     return photos.length - failed
