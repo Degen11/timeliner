@@ -10,7 +10,7 @@ Timeliner is a local-first, AI-powered timeline editor. Users paste unstructured
 - **UI**: Radix UI primitives, Framer Motion 12, lucide-react, sonner (toasts), vaul (mobile drawers), class-variance-authority + clsx + tailwind-merge (`cn()`), react-hotkeys-hook, nuqs (URL state)
 - **Data**: Dexie 4 (IndexedDB), Supabase (optional sync), Zod 4, date-fns 4, lz-string (share URLs)
 - **Views/export**: Leaflet + react-leaflet (lazy), @tanstack/react-virtual, jsPDF + PapaParse + file-saver
-- **Tooling**: Vitest 4 (jsdom + @testing-library/react), ESLint 10 flat config (react-hooks 7, which carries the React Compiler rules, plus react-refresh), vite-plugin-pwa, @vercel/analytics
+- **Tooling**: Vitest 5 (jsdom + @testing-library/react), ESLint 10 flat config (react-hooks 7, which carries the React Compiler rules, plus react-refresh), vite-plugin-pwa, @vercel/analytics
 
 ## Architecture
 

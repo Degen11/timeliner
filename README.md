@@ -44,7 +44,7 @@ Turning a wall of unstructured text (a life story, a research writeup, a set of 
 
 ### Prerequisites
 
-- Node.js 20.19+, 22.13+ or 24+ (`.nvmrc` pins 22)
+- Node.js 22.22.2+, 24.15+ or 26+ (`.nvmrc` pins 22)
 - npm
 
 ### Install & Run
