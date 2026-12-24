@@ -20,11 +20,13 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  * the timeline: the caller adds events after the person has checked them.
  *
  * found: { events, duplicates: { [eventId]: titleOfExistingEvent }, finished,
- * total, notice }
+ * total, notice, canRetry, retrying }. `canRetry`: part of the text couldn't be
+ * read, and retryMissing() goes back for it.
  */
 export default function useTextImport() {
   const [found, setFound] = useState(null)
   const abortRef = useRef(null)
+  const jobRef = useRef(null)
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const stop = () => {
@@ -45,30 +47,17 @@ export default function useTextImport() {
     setFound({ events, duplicates, finished: 1, total: 1, notice: null })
   }
 
-  const start = async ({ text, photoFilenames, compareWithTimeline }) => {
-    const chunks = splitTextIntoChunks(text, PARSE_CHUNK_SIZE)
-    const existing = compareWithTimeline ? useTimelineStore.getState().events : []
-    const controller = new AbortController()
-    abortRef.current = controller
-    setFound({ events: [], duplicates: {}, finished: 0, total: chunks.length, notice: null })
-
-    // Events found so far, with the chunk each came from. Chunks don't overlap,
-    // but an event told across a paragraph break can be found by both
-    // neighbours: drop a near-duplicate of one from another chunk.
-    const received = []
-    const usedIds = new Set()
+  // Reads the given chunks of `job.chunks` and adds what they hold to `found`.
+  // `isRepeat(event, chunkIndex)` says whether an event is one it already has.
+  const read = async (job, indexes, controller, isRepeat) => {
     const handleEvent = (chunkIndex) => (incoming) => {
-      if (controller.signal.aborted) return
-      if (chunks.length > 1) {
-        const fromOtherChunks = received.filter((r) => r.chunk !== chunkIndex).map((r) => r.event)
-        if (findNearDuplicates([incoming], fromOtherChunks).length > 0) return
-      }
-      const event = usedIds.has(incoming.id)
+      if (controller.signal.aborted || isRepeat(incoming, chunkIndex)) return
+      const event = job.usedIds.has(incoming.id)
         ? { ...incoming, id: `evt_${crypto.randomUUID().slice(0, 12)}` }
         : incoming
-      usedIds.add(event.id)
-      received.push({ event, chunk: chunkIndex })
-      const match = findNearDuplicates([event], existing)[0]
+      job.usedIds.add(event.id)
+      job.received.push({ event, chunk: chunkIndex })
+      const match = findNearDuplicates([event], job.existing)[0]
       setFound((f) => f && {
         ...f,
         events: [...f.events, event],
@@ -76,45 +65,101 @@ export default function useTextImport() {
       })
     }
 
-    const results = await runWithConcurrency(chunks, PARSE_CHUNK_CONCURRENCY, async (chunk, i) => {
+    return runWithConcurrency(indexes, PARSE_CHUNK_CONCURRENCY, async (i) => {
       let result
       try {
-        result = await streamParse({ text: chunk, photoFilenames, signal: controller.signal, onEvent: handleEvent(i) })
+        result = await streamParse({
+          text: job.chunks[i],
+          photoFilenames: job.photoFilenames,
+          signal: controller.signal,
+          onEvent: handleEvent(i),
+        })
       } catch (err) {
         result = { error: err }
       }
       if (!controller.signal.aborted) setFound((f) => f && { ...f, finished: f.finished + 1 })
       return result
     }, controller.signal)
+  }
+
+  // Remembers which chunks failed, for retryMissing, and says so in the notice
+  const settle = (job, indexes, results) => {
+    const failures = results.filter((r) => r?.error)
+    job.missing = indexes.filter((_, n) => results[n]?.error)
+    let notice = null
+    if (failures.length > 0) {
+      const what = job.chunks.length > 1
+        ? `${pluralize(failures.length, 'part')} of your text couldn’t be read.`
+        : 'The reading stopped partway through.'
+      notice = `${what} ${errorMessage(failures[0].error)}`
+    } else if (results.some((r) => r?.truncated)) {
+      notice = 'Your text was long, so some events may be missing. Pasting it in smaller pieces catches more.'
+    }
+    return { notice, canRetry: failures.length > 0, retrying: false }
+  }
+
+  const start = async ({ text, photoFilenames, compareWithTimeline }) => {
+    const chunks = splitTextIntoChunks(text, PARSE_CHUNK_SIZE)
+    const controller = new AbortController()
+    abortRef.current = controller
+    // Events found so far, with the chunk each came from
+    const job = {
+      chunks,
+      photoFilenames,
+      existing: compareWithTimeline ? useTimelineStore.getState().events : [],
+      received: [],
+      usedIds: new Set(),
+      missing: [],
+    }
+    jobRef.current = job
+    setFound({ events: [], duplicates: {}, finished: 0, total: chunks.length, notice: null })
+
+    // Chunks don't overlap, but an event told across a paragraph break can be
+    // found by both neighbours: drop a near-duplicate of one from another chunk.
+    const indexes = chunks.map((_, i) => i)
+    const results = await read(job, indexes, controller, (event, chunk) => {
+      const others = job.received.filter((r) => r.chunk !== chunk).map((r) => r.event)
+      return findNearDuplicates([event], others).length > 0
+    })
 
     if (controller.signal.aborted) return { status: 'stopped' }
 
-    const failures = results.filter((r) => r?.error)
-    if (received.length === 0) {
+    if (job.received.length === 0) {
       abortRef.current = null
       setFound(null)
-      return failures.length > 0
-        ? { status: 'failed', message: errorMessage(failures[0].error) }
-        : { status: 'none' }
+      const failed = results.find((r) => r?.error)
+      return failed ? { status: 'failed', message: errorMessage(failed.error) } : { status: 'none' }
     }
 
     // Let the last event land before the screen changes
     if (!prefersReducedMotion()) await wait(IMPORT_SETTLE_MS)
     if (controller.signal.aborted) return { status: 'stopped' }
     abortRef.current = null
-
-    let notice = null
-    if (failures.length > 0) {
-      const what = chunks.length > 1
-        ? `${pluralize(failures.length, 'part')} of your text couldn’t be read.`
-        : 'The reading stopped partway through.'
-      notice = `${what} ${errorMessage(failures[0].error)} You can add these events now and paste the rest later.`
-    } else if (results.some((r) => r?.truncated)) {
-      notice = 'Your text was long, so some events may be missing. Pasting it in smaller pieces catches more.'
-    }
-    setFound((f) => f && { ...f, notice })
+    const outcome = settle(job, indexes, results)
+    setFound((f) => f && { ...f, ...outcome })
     return { status: 'found' }
   }
 
-  return { found, start, stop, load, reset }
+  // Reads the chunks that failed once more. What's already found stays, picks
+  // and all; anything read a second time is dropped.
+  const retryMissing = async () => {
+    const job = jobRef.current
+    if (!job?.missing.length || abortRef.current) return
+    const controller = new AbortController()
+    abortRef.current = controller
+    setFound((f) => f && { ...f, retrying: true })
+    const before = job.received.map((r) => r.event)
+    const indexes = job.missing
+    const results = await read(job, indexes, controller, (event) => findNearDuplicates([event], before).length > 0)
+    if (controller.signal.aborted) {
+      // Closed halfway: the same parts are still missing
+      setFound((f) => f && { ...f, retrying: false })
+      return
+    }
+    abortRef.current = null
+    const outcome = settle(job, indexes, results)
+    setFound((f) => f && { ...f, ...outcome })
+  }
+
+  return { found, start, stop, load, reset, retryMissing }
 }

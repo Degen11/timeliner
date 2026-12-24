@@ -9,6 +9,7 @@ import { uploadPhotos } from '@/lib/photoSync'
 import { deleteRemotePhoto } from '@/lib/photoSync'
 import { getPhotoBlob } from '@/lib/photoStore'
 import { commitEvents } from './eventsSlice'
+import { pluralize } from '@/utils/ui'
 
 export function createPhotosSlice(set, get, { persist, sync }) {
   return {
@@ -33,6 +34,18 @@ export function createPhotosSlice(set, get, { persist, sync }) {
             duration: TOAST_DURATION.LONG,
           })
         }
+        if (result?.ok === false) {
+          get().showToast('This browser couldn’t save your photos. Its storage may be full, so they’ll be gone after a reload.', {
+            variant: 'error',
+            duration: TOAST_DURATION.LONG,
+          })
+        }
+        if (result?.unreadable?.length) {
+          get().showToast(`Timeliner couldn’t read ${result.unreadable.join(', ')}. Try saving it as a JPG or PNG.`, {
+            variant: 'error',
+            duration: TOAST_DURATION.LONG,
+          })
+        }
         // Upload to Supabase Storage in the background
         const uploadable = Object.keys(entries).filter((f) => !result?.oversized?.includes(f))
         const blobs = await Promise.all(uploadable.map((f) => getPhotoBlob(f).then((b) => [f, b])))
@@ -49,8 +62,8 @@ export function createPhotosSlice(set, get, { persist, sync }) {
           if (failed.length > 0) {
             if (import.meta.env.DEV) console.warn(`[photoSync] ${failed.length} photo upload(s) failed:`, failed)
             get().showToast(
-              `${failed.length} photo${failed.length > 1 ? 's' : ''} failed to upload — will retry next session`,
-              { variant: 'error', duration: TOAST_DURATION.MEDIUM }
+              `${pluralize(failed.length, 'photo')} saved on this device but not in the cloud yet. Timeliner tries again next time you open it.`,
+              { variant: 'warning', duration: TOAST_DURATION.LONG }
             )
           }
         } else {
@@ -139,8 +152,8 @@ export function createPhotosSlice(set, get, { persist, sync }) {
       }
       if (failedUploads > 0) {
         get().showToast(
-          `${failedUploads} photo${failedUploads > 1 ? 's' : ''} failed to sync — will retry next session`,
-          { variant: 'error', duration: TOAST_DURATION.LONG }
+          `${pluralize(failedUploads, 'photo')} saved on this device but not in the cloud yet. Timeliner tries again next time you open it.`,
+          { variant: 'warning', duration: TOAST_DURATION.LONG }
         )
       }
     },

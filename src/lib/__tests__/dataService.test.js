@@ -132,3 +132,25 @@ describe('saveLocal', () => {
     expect(ls.somethingIrrelevant).toBeUndefined()
   })
 })
+
+describe('when IndexedDB fails', () => {
+  beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
+
+  it('passes a failed read on instead of looking empty', async () => {
+    loadData.mockRejectedValue(new Error('UnknownError'))
+    await expect(loadLocalAsync()).rejects.toThrow()
+  })
+
+  it('reports a failed write', async () => {
+    saveData.mockResolvedValue({ ok: false })
+    expect(await saveLocal({ events: [{ id: 'e1' }], timelines: [] })).toEqual({ ok: false })
+    saveData.mockResolvedValue()
+    expect(await saveLocal({ events: [{ id: 'e1' }], timelines: [] })).toEqual({ ok: true })
+  })
+
+  it('never writes an empty state over data it couldn’t read or hasn’t read yet', async () => {
+    await saveLocal({ events: [], timelines: [], _loadError: true })
+    await saveLocal({ events: [], timelines: [], _hydrating: true })
+    expect(saveData).not.toHaveBeenCalled()
+  })
+})

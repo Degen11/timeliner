@@ -23,7 +23,7 @@ describe('TimelineViewRenderer', () => {
   it('contains a crashing view in its error boundary', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<TimelineViewRenderer activeView="vertical" events={[]} />)
-    expect(screen.getByText('View failed to render')).toBeInTheDocument()
+    expect(screen.getByText('This view ran into a problem')).toBeInTheDocument()
     expect(screen.getByText('vertical exploded')).toBeInTheDocument()
     errorSpy.mockRestore()
   })

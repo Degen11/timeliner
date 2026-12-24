@@ -157,7 +157,7 @@ describe('share.js handler', () => {
     mockSupabase.insert.mockResolvedValueOnce({ error: new Error('db error') })
     await handler(makeReq('POST', { body: { events: SAMPLE_EVENTS } }), res)
     expect(res.statusCode).toBe(500)
-    expect(res.body.error).toMatch(/Failed to create share/)
+    expect(res.body.error).toMatch(/couldn’t be created/)
   })
 
   // ── GET — retrieve share ───────────────────────────────
@@ -173,8 +173,14 @@ describe('share.js handler', () => {
     expect(res.statusCode).toBe(400)
   })
 
+  it('GET returns 503, not 404, when the database fails', async () => {
+    mockSupabase.single.mockResolvedValueOnce({ data: null, error: { code: '57014', message: 'statement timeout' } })
+    await handler(makeReq('GET', { query: { id: 'abc123' } }), res)
+    expect(res.statusCode).toBe(503)
+  })
+
   it('GET returns 404 when share is not found', async () => {
-    mockSupabase.single.mockResolvedValueOnce({ data: null, error: new Error('not found') })
+    mockSupabase.single.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116', message: 'no rows' } })
     await handler(makeReq('GET', { query: { id: 'abc123' } }), res)
     expect(res.statusCode).toBe(404)
   })

@@ -158,7 +158,6 @@ export default function TimelineManager({ dark = false, children }) {
     if (pendingDeleteId) {
       deleteTimeline(pendingDeleteId)
       setPendingDeleteId(null)
-      showToast('Timeline deleted')
     }
   })
 
@@ -220,7 +219,7 @@ export default function TimelineManager({ dark = false, children }) {
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-semibold text-text-strong">
-                {activeName || 'Untitled timeline'}
+                {activeName || (events.length > 0 ? 'Untitled timeline' : 'No timeline open')}
               </span>
               <span className="truncate text-xs text-text-muted">
                 <AnimatedCount value={events.length} /> event{events.length !== 1 ? 's' : ''}

@@ -53,7 +53,8 @@ export async function uploadPhoto(filename, blob) {
  * Returns { succeeded: string[], failed: string[] }
  */
 export async function uploadPhotos(entries) {
-  if (!isOnline()) return { succeeded: [], failed: Object.keys(entries) }
+  // No cloud set up: nothing to upload to, which isn't a failure
+  if (!isOnline()) return { succeeded: [], failed: [] }
 
   const results = await Promise.allSettled(
     Object.entries(entries).map(async ([filename, blob]) => {

@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Upload } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
+import { readImages, unreadPhotosMessage } from '@/utils/readImages'
+import { pluralize } from '@/utils/ui'
 
 /**
  * A popover for attaching photos to a specific event.
@@ -73,52 +75,30 @@ export default function EventPhotoUploader({ eventId, open, onClose, anchorRef, 
     return () => document.removeEventListener('keydown', handle)
   }, [open, onClose])
 
-  const handleUpload = (e) => {
-    const files = Array.from(e.target.files).filter((f) => f.type.startsWith('image/'))
-    if (files.length === 0) return
-    setUploading(true)
-    setLocalProgress({ loaded: 0, total: files.length })
-    setUploadProgress({ loaded: 0, total: files.length })
-
-    const entries = {}
-    let loaded = 0
-    let failed = 0
-    files.forEach((file) => {
-      const reader = new FileReader()
-      const onDone = () => {
-        loaded++
-        setLocalProgress({ loaded, total: files.length })
-        setUploadProgress({ loaded, total: files.length })
-        if (loaded === files.length) {
-          if (Object.keys(entries).length > 0) {
-            addToPhotoMap(entries)
-            Object.keys(entries).forEach((name) => {
-              attachPhotoToEvent(name, eventId)
-            })
-          }
-          const attached = Object.keys(entries).length
-          if (failed > 0) {
-            showToast(`${attached} photo${attached !== 1 ? 's' : ''} attached, ${failed} failed to read`, { variant: 'warning' })
-          } else {
-            showToast(`${attached} photo${attached !== 1 ? 's' : ''} attached`)
-          }
-          setUploading(false)
-          setLocalProgress(null)
-          setUploadProgress(null)
-          onClose()
-        }
-      }
-      reader.onloadend = () => {
-        entries[file.name] = reader.result
-        onDone()
-      }
-      reader.onerror = () => {
-        failed++
-        onDone()
-      }
-      reader.readAsDataURL(file)
-    })
+  const handleUpload = async (e) => {
+    const chosen = Array.from(e.target.files)
     e.target.value = ''
+    const files = chosen.filter((f) => f.type.startsWith('image/'))
+    if (files.length === 0) {
+      if (chosen.length > 0) showToast('Only image files work here.', { variant: 'error' })
+      return
+    }
+    setUploading(true)
+    const { entries, failed } = await readImages(files, (progress) => {
+      setLocalProgress(progress)
+      setUploadProgress(progress)
+    })
+    const names = Object.keys(entries)
+    if (names.length > 0) {
+      addToPhotoMap(entries)
+      names.forEach((name) => attachPhotoToEvent(name, eventId))
+      showToast(`${pluralize(names.length, 'photo')} attached`, { variant: 'success' })
+    }
+    if (failed > 0) showToast(unreadPhotosMessage(failed), { variant: 'error' })
+    setUploading(false)
+    setLocalProgress(null)
+    setUploadProgress(null)
+    if (names.length > 0) onClose()
   }
 
   const handlePickExisting = (filename) => {

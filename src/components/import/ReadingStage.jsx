@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { formatEventDate } from '@/utils/dateUtils'
-import { getEventColor, prefersReducedMotion } from '@/utils/constants'
+import useDelayed from '@/hooks/useDelayed'
+import { SLOW_WAIT_MS, getEventColor, prefersReducedMotion } from '@/utils/constants'
 import { locateEvent, markText } from '@/utils/sourceText'
 import { pluralize } from '@/utils/ui'
 import { SIDE_BUTTON, SPLIT } from './styles'
@@ -18,6 +19,8 @@ function follow(box, item, block) {
 /** The wait: dates light up in the text while their events arrive beside it. */
 export default function ReadingStage({ text, found, onStop }) {
   const { events, finished, total } = found
+  // Nothing new for a while: say it's still going
+  const slow = useDelayed(true, SLOW_WAIT_MS, `${events.length}-${finished}`)
   const textRef = useRef(null)
   const listRef = useRef(null)
   const spots = events.map((e) => locateEvent(text, e))
@@ -55,6 +58,7 @@ export default function ReadingStage({ text, found, onStop }) {
           <span role="status" aria-live="polite" className="font-semibold text-text-strong">
             {events.length ? `${pluralize(events.length, 'event')} so far` : 'Looking for dates…'}
             {total > 1 && ` (part ${Math.min(finished + 1, total)} of ${total})`}
+            {slow && <span className="block text-base font-normal">Still going. This one is taking longer than usual.</span>}
           </span>
         </div>
       </div>

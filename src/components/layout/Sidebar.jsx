@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Drawer } from 'vaul'
 import { Link } from 'react-router-dom'
@@ -23,7 +23,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 import { Tooltip } from '@/components/ui/Tooltip'
 // Lazy so the heavy export chunk (jsPDF/PapaParse/file-saver) stays off the
 // critical path — it loads only when the export modal is first opened.
-const ExportModal = lazy(() => import('./ExportModal'))
+import LazyExportModal from './LazyExportModal'
 import SidebarContent from './SidebarContent'
 import Logo, { LogoIcon } from './Logo'
 import { SiGithub } from '@icons-pack/react-simple-icons'
@@ -212,6 +212,7 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
   return (
     <motion.aside
       className="hidden lg:flex flex-col shrink-0 bg-frame sticky top-0 h-screen z-40 overflow-hidden"
+      initial={false}
       animate={{ width: collapsed ? 64 : 280 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
     >
@@ -342,11 +343,7 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
       )}
       </AnimatePresence>
 
-      {exportModalOpen && (
-        <Suspense fallback={null}>
-          <ExportModal open={exportModalOpen} onClose={() => setExportModalOpen(false)} />
-        </Suspense>
-      )}
+      <LazyExportModal open={exportModalOpen} onClose={() => setExportModalOpen(false)} />
 
       <SidebarFooter collapsed={collapsed} onShowShortcuts={onShowShortcuts} />
     </motion.aside>
@@ -389,11 +386,7 @@ export function SidebarDrawer({ open, onClose, photoCount, onPhotoLibOpen, onSho
             />
           </div>
           <SidebarFooter onShowShortcuts={onShowShortcuts} />
-          {exportModalOpen && (
-            <Suspense fallback={null}>
-              <ExportModal open={exportModalOpen} onClose={() => setExportModalOpen(false)} />
-            </Suspense>
-          )}
+          <LazyExportModal open={exportModalOpen} onClose={() => setExportModalOpen(false)} />
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

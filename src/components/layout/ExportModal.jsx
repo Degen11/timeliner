@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Link2, FileText, Table, Braces, CalendarDays, Printer, FileDown, ImageDown, Copy, Check, Loader2 } from 'lucide-react'
+import { X, Link2, FileText, Table, Braces, CalendarDays, Printer, FileDown, ImageDown, Copy, Check, Loader2, TriangleAlert } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import {
   exportJSON,
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { SPRING } from '@/utils/constants'
 import { getFilteredEvents } from '@/store/selectors'
+import { isOffline } from '@/utils/request'
 import { pluralize } from '@/utils/ui'
 
 const EXPIRY_OPTIONS = [
@@ -49,10 +50,36 @@ function Segmented({ name, legend, options, value, onChange }) {
   )
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const input = document.createElement('input')
+    input.value = text
+    document.body.appendChild(input)
+    input.select()
+    const ok = Boolean(document.execCommand?.('copy'))
+    document.body.removeChild(input)
+    return ok
+  }
+}
+
+// PDF and poster fetch their own code first, which needs a connection
+const NOT_DOWNLOADED = /dynamically imported module|module script|error loading/i
+function exportErrorMessage(err) {
+  if (isOffline()) return 'You’re offline, and this export needs a connection. Backup and Spreadsheet work without one.'
+  if (NOT_DOWNLOADED.test(err?.message)) return 'Part of the export didn’t download. Check your connection and try again.'
+  return 'That file couldn’t be made. Try again, or pick another format.'
+}
+
 function ShareSection({ events, showToast }) {
   const [shareUrl, setShareUrl] = useState(null)
   const [isSharing, setIsSharing] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [error, setError] = useState(null)
+  // The whole timeline sits in the link because the server couldn't keep it
+  const [packed, setPacked] = useState(false)
   const [expiresInDays, setExpiresInDays] = useState(90)
 
   const timelines = useTimelineStore((s) => s.timelines)
@@ -65,65 +92,43 @@ function ShareSection({ events, showToast }) {
     return 'Timeline'
   })()
 
+  const copyUrl = async (url) => {
+    const ok = await copyText(url)
+    if (ok) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
+    return ok
+  }
+
   const handleShare = async () => {
     setIsSharing(true)
+    setError(null)
+    let url
+    let offlineLink = false
     try {
-      const result = await createServerShare(
-        events,
-        { title: timelineName, eventCount: events.length },
-        expiresInDays
-      )
-      setShareUrl(result.url)
-      let copiedOk = true
-      try {
-        await navigator.clipboard.writeText(result.url)
-      } catch {
-        copiedOk = false
-      }
-      if (copiedOk) {
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-        showToast('Share link created and copied', { variant: 'success' })
-      } else {
-        // Don't claim it was copied when the clipboard write failed.
-        showToast('Share link created — copy it from the field below')
-      }
-    } catch {
-      const { url, tooLarge } = encodeTimeline(events)
-      if (tooLarge) {
-        showToast('Timeline too large for sharing. Try exporting as a file instead.', {
-          variant: 'error',
-        })
-      } else {
-        setShareUrl(url)
-        try {
-          await navigator.clipboard.writeText(url)
-        } catch {
-          // clipboard fallback handled by copy button
-        }
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-        showToast('Share link copied (local fallback)')
+      url = (await createServerShare(events, { title: timelineName, eventCount: events.length }, expiresInDays)).url
+    } catch (err) {
+      // Small timelines fit inside the link itself, which needs no server
+      url = encodeTimeline(events).url
+      offlineLink = true
+      if (!url) {
+        setError(`${err.message} Your timeline is safe. Try again, or send a Backup file from below.`)
+        setIsSharing(false)
+        return
       }
     }
+    setShareUrl(url)
+    setPacked(offlineLink)
+    if (await copyUrl(url)) showToast('Share link created and copied', { variant: 'success' })
+    else showToast('Share link created. Copy it from the field.')
     setIsSharing(false)
   }
 
   const handleCopy = async () => {
     if (!shareUrl) return
-    try {
-      await navigator.clipboard.writeText(shareUrl)
-    } catch {
-      const input = document.createElement('input')
-      input.value = shareUrl
-      document.body.appendChild(input)
-      input.select()
-      document.execCommand('copy')
-      document.body.removeChild(input)
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-    showToast('Link copied')
+    if (await copyUrl(shareUrl)) showToast('Link copied', { variant: 'success' })
+    else showToast('Your browser blocked copying. Select the link and copy it yourself.', { variant: 'error' })
   }
 
   return (
@@ -189,9 +194,20 @@ function ShareSection({ events, showToast }) {
             className="inline-flex h-11 sm:h-9 items-center gap-2 rounded-[10px] bg-highlight px-4 text-[13px] font-semibold text-ink transition-colors duration-150 hover:bg-highlight-hover disabled:opacity-50 cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
           >
             {isSharing && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-            {isSharing ? 'Creating link…' : 'Create & copy link'}
+            {isSharing ? 'Creating link…' : error ? 'Try again' : 'Create & copy link'}
           </button>
         </div>
+      )}
+      {shareUrl && packed && (
+        <p className="text-[13px] text-text-default sm:pl-12">
+          The server didn’t answer, so this long link holds the whole timeline itself. It works the same, but never expires.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="flex items-start gap-1.5 text-[13px] text-error sm:pl-12">
+          <TriangleAlert size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {error}
+        </p>
       )}
     </section>
   )
@@ -242,9 +258,10 @@ export default function ExportModal({ open, onClose }) {
     try {
       await fn()
       showToast(toastMsg, { variant: 'success' })
-    } catch {
+    } catch (err) {
       // Keep the modal open so the user can retry without reopening it
-      showToast('Export failed. Please try again.', { variant: 'error' })
+      console.error('[Timeliner] Export failed:', err)
+      showToast(exportErrorMessage(err), { variant: 'error' })
       setExportingKey(null)
       return
     }
@@ -315,7 +332,8 @@ export default function ExportModal({ open, onClose }) {
           </div>
         )}
 
-        <ShareSection events={events} showToast={showToast} />
+        {/* A link holds one choice of events, so changing it starts over */}
+        <ShareSection key={canScope ? scope : 'all'} events={events} showToast={showToast} />
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <section aria-labelledby="export-read" className="flex flex-col gap-0.5">

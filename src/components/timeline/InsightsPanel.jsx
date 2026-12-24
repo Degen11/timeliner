@@ -8,7 +8,8 @@ import { Tooltip } from '@/components/ui/Tooltip'
 import LocationInput from '@/components/shared/LocationInput'
 import { getYearSpan } from '@/store/selectors'
 import { formatEventDate, getISOYear } from '@/utils/dateUtils'
-import { generateId } from '@/utils/constants'
+import useDelayed from '@/hooks/useDelayed'
+import { SLOW_WAIT_MS, generateId } from '@/utils/constants'
 import { pluralize } from '@/utils/ui'
 
 const TYPE_CONFIG = {
@@ -256,6 +257,7 @@ const LOADING_STEPS = [
 ]
 
 function LoadingState() {
+  const slow = useDelayed(true, SLOW_WAIT_MS)
   const stepIndex = useRef(0)
   const [currentStep, setCurrentStep] = useState(LOADING_STEPS[0])
 
@@ -271,7 +273,7 @@ function LoadingState() {
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center" role="status">
       <Loader2 size={22} className="mb-3 animate-spin text-highlight" aria-hidden="true" />
       <p className="text-sm font-medium text-text-strong">Reading your timeline</p>
-      <p className="mt-1 text-xs text-text-default">{currentStep}</p>
+      <p className="mt-1 text-xs text-text-default">{slow ? 'Still going. Long timelines can take up to a minute.' : currentStep}</p>
     </div>
   )
 }
@@ -384,9 +386,13 @@ export default function InsightsPanel({ onEditEvent }) {
     ? new Date(checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : null
 
+  const isEmpty = events.length === 0
+  const failed = error && !data
   const heading = loading
     ? 'Checking your timeline'
-    : error
+    : isEmpty
+      ? 'Nothing to check yet'
+    : failed
       ? 'Couldn’t check the timeline'
       : visibleInsights.length > 0
         ? `${visibleInsights.length} ${visibleInsights.length === 1 ? 'thing' : 'things'} worth a look`
@@ -400,6 +406,13 @@ export default function InsightsPanel({ onEditEvent }) {
       .filter(([type]) => typeCounts[type])
       .map(([type, cfg]) => ({ value: type, label: `${cfg.label} ${typeCounts[type]}`, dot: cfg.dot })),
   ]
+
+  // The last results stay on screen when checking again doesn't work
+  const recheckFailed = error && data && (
+    <p role="alert" className="rounded-[10px] border border-gray-200 bg-surface-raised px-3 py-2 text-[13px] text-text-default">
+      <strong className="font-semibold text-text-strong">Checking again didn’t work.</strong> {error} This is what turned up last time.
+    </p>
+  )
 
   return (
     <AnimatedModal
@@ -415,7 +428,7 @@ export default function InsightsPanel({ onEditEvent }) {
             Insights
           </p>
           <h2 className="font-display text-3xl font-medium text-text-strong" aria-live="polite">{heading}</h2>
-          {!loading && data && (
+          {!loading && data && !isEmpty && (
             <p className="text-[13px] text-text-default">
               Timeliner checked {pluralize(events.length, 'event')}
               {checkedLabel && ` at ${checkedLabel}`}
@@ -423,7 +436,7 @@ export default function InsightsPanel({ onEditEvent }) {
             </p>
           )}
         </div>
-        {data && !loading && (
+        {data && !loading && !isEmpty && (
           <Button variant="secondary" size="sm" onClick={fetchInsights} className="rounded-[9px] sm:h-9">
             <RefreshCw size={13} />
             Check again
@@ -437,7 +450,11 @@ export default function InsightsPanel({ onEditEvent }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-6 pb-5 pt-3 app-scroll">
         {loading ? (
           <LoadingState />
-        ) : error ? (
+        ) : isEmpty ? (
+          <p className="pb-4 text-sm leading-relaxed text-text-default">
+            Add a few events first. Then Timeliner can look for gaps, missing events and dates that don’t add up.
+          </p>
+        ) : failed ? (
           <div role="alert" className="pb-1">
             <p className="text-sm leading-relaxed text-text-default">
               {/[.!?]$/.test(error) ? error : `${error}.`} Nothing on your timeline has changed.
@@ -454,6 +471,7 @@ export default function InsightsPanel({ onEditEvent }) {
           </div>
         ) : visibleInsights.length > 0 ? (
           <div className="space-y-3">
+            {recheckFailed}
             <InsightStrip events={events} insights={visibleInsights} />
             {chips.length > 2 && (
               <fieldset className="flex flex-wrap gap-1.5">
@@ -494,6 +512,8 @@ export default function InsightsPanel({ onEditEvent }) {
             </ul>
           </div>
         ) : data ? (
+          <>
+          {recheckFailed}
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <CheckCircle2 size={24} className="mb-3 text-success" aria-hidden="true" />
             <p className="text-sm text-text-default">
@@ -502,10 +522,11 @@ export default function InsightsPanel({ onEditEvent }) {
                 : 'No gaps, missing events or inconsistencies stood out.'}
             </p>
           </div>
+          </>
         ) : null}
       </div>
 
-      {!loading && !error && visibleInsights.length > 0 && (
+      {!loading && !isEmpty && visibleInsights.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-gray-200 bg-surface-raised px-5 sm:px-6 py-3 text-xs text-text-default">
           <span className="min-w-0 flex-1">Suggestions are a best guess. Check the dates before adding.</span>
           {withSuggestions.length > 1 && (
