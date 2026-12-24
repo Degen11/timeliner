@@ -6,7 +6,9 @@ const staggerItem = (delay) => ({
   animate: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE_OUT, delay } },
 })
 
-export default function EmptyState({ icon: Icon, title, description, children, hint }) {
+export default function EmptyState({ icon: Icon, title, description, children, hint, headingLevel = 3 }) {
+  // 1 when this is the whole page rather than part of one
+  const Heading = headingLevel === 1 ? motion.h1 : motion.h3
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       {Icon && (
@@ -19,12 +21,12 @@ export default function EmptyState({ icon: Icon, title, description, children, h
           <Icon size={20} aria-hidden="true" />
         </motion.div>
       )}
-      <motion.h3
+      <Heading
         className="mb-1.5 font-display text-3xl font-medium text-text-strong text-balance"
         {...staggerItem(0.08)}
       >
         {title}
-      </motion.h3>
+      </Heading>
       {description && (
         <motion.p
           className="max-w-sm text-sm leading-relaxed text-text-default text-pretty"

@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prerender.mjs",
+    "check:crawl": "node scripts/crawlCheck.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Link2Off, List, GripHorizontal, LayoutGrid, MapPin, GitBranch, Clock, Copy, Sun, Moon } from 'lucide-react'
 import LZString from 'lz-string'
 import { pluralize } from '@/utils/ui'
-import { VIEWS, applyDarkMode } from '@/utils/constants'
+import { VIEWS, SITE_URL, applyDarkMode } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
 import TimelineViewRenderer from '@/components/timeline/TimelineViewRenderer'
@@ -41,8 +41,8 @@ export default function SharedViewPage() {
     description: events
       ? `View "${sharedTitle}" — a timeline with ${events.length} event${events.length !== 1 ? 's' : ''}, created with Timeliner.`
       : undefined,
-    canonical: shareId ? `https://timeliner.app/share/${shareId}` : undefined,
-    ogImage: shareId ? `https://timeliner.app/og/${encodeURIComponent(shareId)}` : undefined,
+    canonical: shareId ? `${SITE_URL}/share/${shareId}` : undefined,
+    ogImage: shareId ? `${SITE_URL}/og/${encodeURIComponent(shareId)}` : undefined,
     // Shared timelines are user content, not site pages — keep them out of search
     // (matches the noindex on the crawler HTML served by api/share.js).
     noindex: true,
@@ -121,7 +121,7 @@ export default function SharedViewPage() {
     }
     const { title, description } = errorMessages[error] || errorMessages.invalid
     return (
-      <EmptyState icon={Link2Off} title={title} description={description}>
+      <EmptyState headingLevel={1} icon={Link2Off} title={title} description={description}>
         <Button asChild>
           <Link to="/">Start your own timeline</Link>
         </Button>
@@ -131,7 +131,7 @@ export default function SharedViewPage() {
 
   if (!events) {
     return (
-      <div className="flex items-center justify-center py-16">
+      <div role="status" aria-label="Loading timeline" className="flex items-center justify-center py-16">
         <span className="animate-spin h-6 w-6 border-2 border-gray-300 border-t-primary rounded-full" />
       </div>
     )
@@ -140,6 +140,7 @@ export default function SharedViewPage() {
   if (events.length === 0) {
     return (
       <EmptyState
+        headingLevel={1}
         icon={Clock}
         title="This timeline is empty"
         description="The shared timeline doesn't contain any events."
