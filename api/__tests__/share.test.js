@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 
 // Set env vars before any imports so supabase client initialises with them
 const { mockSupabase } = vi.hoisted(() => {
@@ -269,5 +270,67 @@ describe('share.js handler', () => {
     await handler(makeReq('GET', { query: { id: 'abc123', _r: '1' }, headers: { 'user-agent': 'Mozilla/5.0' } }), res)
     expect(res.statusCode).toBe(302)
     expect(res.headers['location']).toMatch(/\/s\?id=abc123/)
+  })
+
+  // ── Assistants reading a link someone gave them ────────
+
+  const share = (events, meta = { title: 'My Timeline', eventCount: events.length }) => ({
+    data: { id: 'abc123', data: { events }, meta, expires_at: new Date(Date.now() + 86_400_000).toISOString() },
+    error: null,
+  })
+  const get = (userAgent, query = {}) =>
+    handler(makeReq('GET', { query: { id: 'abc123', _r: '1', ...query }, headers: { 'user-agent': userAgent } }), res)
+
+  it('GET gives assistants the events as HTML, in date order, without a redirect', async () => {
+    mockSupabase.single.mockResolvedValueOnce(share([
+      { title: 'Undated' },
+      { title: 'Later', dateStart: '1990', people: ['Ann', 'Bo'], location: 'Paris', description: 'A <b>note</b>' },
+      { title: 'Rome', dateStart: '-0044' },
+    ]))
+    await get('Mozilla/5.0 (compatible; Claude-User/1.0)')
+    expect(res.statusCode).toBe(200)
+    expect([...res.body.matchAll(/<h2>(.*?)<\/h2>/g)].map((m) => m[1])).toEqual(['Rome', 'Later', 'Undated'])
+    expect(res.body).toContain('People: Ann, Bo')
+    expect(res.body).toContain('Place: Paris')
+    expect(res.body).toContain('A &lt;b&gt;note&lt;/b&gt;')
+    expect(res.body).not.toContain('http-equiv="refresh"')
+    expect(res.body).toContain('noindex')
+  })
+
+  it('GET keeps photo names, source text and flags out of the HTML', async () => {
+    mockSupabase.single.mockResolvedValueOnce(share([
+      { title: 'Trip', dateStart: '1990', photos: ['secret.jpg'], dateRaw: 'raw words', flagReason: 'unsure' },
+    ]))
+    await get('ChatGPT-User/1.0')
+    expect(res.body).toContain('Trip')
+    expect(res.body).not.toMatch(/secret\.jpg|raw words|unsure/)
+  })
+
+  it('GET shows link previews the title but not the events', async () => {
+    mockSupabase.single.mockResolvedValueOnce(share([{ title: 'Private detail', dateStart: '1990' }]))
+    await get('Twitterbot/1.0')
+    expect(res.body).toContain('My Timeline')
+    expect(res.body).not.toContain('Private detail')
+  })
+
+  it.each(['GPTBot/1.2', 'ClaudeBot/1.0', 'CCBot/2.0'])('GET gives training crawler %s no content', async (ua) => {
+    await get(ua)
+    expect(res.statusCode).toBe(302)
+    expect(mockSupabase.from).not.toHaveBeenCalled()
+  })
+
+  it('GET marks every response noindex, errors included', async () => {
+    await get('Googlebot/2.1')
+    expect(res.statusCode).toBe(404)
+    expect(res.headers['x-robots-tag']).toBe('noindex')
+  })
+
+  // A name only vercel.json knows would be sent back to /s, in a loop
+  const { rewrites } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'))
+  const crawlers = rewrites.find((r) => r.source === '/s' && r.has).has.find((h) => h.key === 'user-agent')
+  it.each(/\(\?:(.*)\)/.exec(crawlers.value)[1].split('|'))('answers %s when /s?id= is rewritten here', async (ua) => {
+    mockSupabase.single.mockResolvedValueOnce(share(SAMPLE_EVENTS))
+    await get(`Mozilla/5.0 (compatible; ${ua}/1.0)`)
+    expect(res.statusCode).toBe(200)
   })
 })

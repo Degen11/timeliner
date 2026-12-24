@@ -2,16 +2,31 @@
   "functions": {
     "api/og.js": { "includeFiles": "api/_fonts/**" }
   },
+  "trailingSlash": false,
   "redirects": [
+    { "source": "/timeline", "destination": "/", "permanent": true },
     { "source": "/privacy.html", "destination": "/privacy", "permanent": true }
   ],
   "rewrites": [
     { "source": "/share/:id", "destination": "/api/share?id=:id&_r=1" },
     { "source": "/og/:id", "destination": "/api/og?id=:id" },
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/s",
+      "has": [
+        { "type": "query", "key": "id" },
+        { "type": "header", "key": "user-agent", "value": ".*(?:facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Discordbot|Googlebot|bingbot|ChatGPT-User|Claude-User|Perplexity-User|MistralAI-User|DuckAssistBot|meta-externalfetcher|Google-NotebookLM).*" }
+      ],
+      "destination": "/api/share?_r=1"
+    },
+    { "source": "/s", "destination": "/s.html" },
+    { "source": "/favicon.ico", "destination": "/favicon-32x32.png" }
   ],
   "headers": [
+    {
+      "source": "/(s|s\\.html|404\\.html)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [

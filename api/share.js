@@ -18,6 +18,14 @@ const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabase
 const CRAWLER_UA_RE =
   /facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Discordbot|Googlebot|bingbot|Embedly|Quora Link Preview|Showyoubot|outbrain|pinterest|vkShare|W3C_Validator/i
 
+// Assistants fetching a link because a person handed it to them. They don't run
+// the app's JavaScript, so they get the events themselves as plain HTML: the same
+// data the link shows anyone. Training and indexing crawlers are left out on
+// purpose (robots.txt keeps them away from shares). vercel.json lists names from
+// both patterns, so /s?id= links work too; a test keeps them in step.
+const READER_UA_RE =
+  /ChatGPT-User|Claude-User|Perplexity-User|MistralAI-User|DuckAssistBot|meta-externalfetcher|Google-NotebookLM/i
+
 const RATE_LIMIT_MAX_REQUESTS = 20
 const RATE_LIMIT_DAILY_MAX = 500
 const MAX_SHARE_SIZE = 500_000
@@ -64,16 +72,60 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;')
 }
 
-function buildOGHtml(meta, shareId, origin) {
+function formatEventDate(event) {
+  const range = [event.dateStart, event.dateEnd].filter(Boolean).join(' to ')
+  if (!range) return 'No date'
+  if (event.datePrecision === 'approximate') return `About ${range}`
+  if (event.datePrecision === 'decade') return `${range} (decade)`
+  return range
+}
+
+function buildEventHtml(event) {
+  const list = (value) => (Array.isArray(value) ? value.filter(Boolean).join(', ') : '')
+  const details = [
+    ['Date', formatEventDate(event)],
+    ['People', list(event.people)],
+    ['Place', event.location],
+    ['Tags', list(event.tags)],
+  ].filter(([, value]) => value)
+  return `<li>
+      <h2>${escapeHtml(event.title)}</h2>
+      ${details.map(([label, value]) => `<p>${label}: ${escapeHtml(value)}</p>`).join('\n      ')}
+      ${event.description ? `<p>${escapeHtml(event.description)}</p>` : ''}
+    </li>`
+}
+
+/** The whole timeline as plain HTML, oldest first, undated events last. */
+function buildReaderBody(title, description, events, spaUrl) {
+  const year = (e) => parseInt(e.dateStart, 10)
+  const sorted = events
+    .filter((e) => e && e.title)
+    .sort((a, b) => {
+      if (!a.dateStart || !b.dateStart) return Number(!a.dateStart) - Number(!b.dateStart)
+      return year(a) - year(b) || String(a.dateStart).localeCompare(String(b.dateStart))
+    })
+  return `<main>
+    <h1>${title}</h1>
+    <p>${description}</p>
+    <p><a href="${spaUrl}">Open the interactive timeline</a></p>
+    <ol>
+    ${sorted.map(buildEventHtml).join('\n    ')}
+    </ol>
+  </main>`
+}
+
+/** Preview tags for link unfurlers; with `events`, a readable page for assistants. */
+function buildShareHtml(meta, shareId, origin, events = null) {
   const title = escapeHtml(meta?.title || 'Shared Timeline')
   const description = escapeHtml(
     meta?.description || `A timeline with ${meta?.eventCount || 0} events — created with Timeliner`
   )
-  const canonicalUrl = `${origin}/share/${shareId}`
-  const spaUrl = `${origin}/s?id=${shareId}`
+  const safeId = encodeURIComponent(shareId)
+  const canonicalUrl = `${origin}/share/${safeId}`
+  const spaUrl = `${origin}/s?id=${safeId}`
   // Per-share preview image rendered by api/og.js (served at /og/:id so it isn't
   // caught by robots.txt's Disallow: /api/). It falls back to the static site image.
-  const ogImage = `${origin}/og/${encodeURIComponent(shareId)}`
+  const ogImage = `${origin}/og/${safeId}`
 
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -113,10 +165,10 @@ function buildOGHtml(meta, shareId, origin) {
   <meta name="twitter:image" content="${ogImage}">
   <meta name="twitter:image:alt" content="${title}">
   <script type="application/ld+json">${jsonLd}</script>
-  <meta http-equiv="refresh" content="0;url=${spaUrl}">
+  ${events ? '' : `<meta http-equiv="refresh" content="0;url=${spaUrl}">`}
 </head>
 <body>
-  <p>Redirecting to <a href="${spaUrl}">${title}</a>...</p>
+  ${events ? buildReaderBody(title, description, events, spaUrl) : `<p>Redirecting to <a href="${spaUrl}">${title}</a>...</p>`}
 </body>
 </html>`
 }
@@ -132,7 +184,11 @@ async function handleGet(req, res) {
   // Detect crawlers for automatic OG HTML serving
   const ua = req.headers['user-agent'] || ''
   const isCrawler = CRAWLER_UA_RE.test(ua)
-  const wantsOg = og === '1' || isCrawler
+  const isReader = READER_UA_RE.test(ua)
+  const wantsOg = og === '1' || isCrawler || isReader
+
+  // Shares are people's own content: keep every form of them out of search
+  res.setHeader('X-Robots-Tag', 'noindex')
 
   // Request arrived via /share/:id rewrite (_r=1) from a normal browser — redirect to SPA
   if (_r === '1' && !wantsOg) {
@@ -168,7 +224,7 @@ async function handleGet(req, res) {
   if (wantsOg) {
     const origin = getTrustedOrigin(req)
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    return res.status(200).send(buildOGHtml(data.meta, id, origin))
+    return res.status(200).send(buildShareHtml(data.meta, id, origin, isReader ? data.data?.events || [] : null))
   }
 
   return res.status(200).json({

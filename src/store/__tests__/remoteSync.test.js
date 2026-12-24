@@ -79,11 +79,11 @@ describe('syncWithRetry', () => {
     expect(message).toMatch(/Sync failed/)
     expect(opts).toMatchObject({ variant: 'error', actionLabel: 'Try again' })
 
-    // Retry schedules a fresh debounced sync
+    // Try again pushes at once
     syncEventsRemote.mockResolvedValue()
     opts.onAction()
-    expect(statuses.at(-1)).toBe('pending')
-    await vi.advanceTimersByTimeAsync(REMOTE_SYNC_DEBOUNCE_MS)
+    expect(statuses.at(-1)).toBe('syncing')
+    await vi.advanceTimersByTimeAsync(0)
     expect(statuses.at(-1)).toBe('saved')
     expect(hasUnsyncedChanges('tl_1')).toBe(false)
   })
