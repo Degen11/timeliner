@@ -6,7 +6,7 @@ import { getClientIP, limitRequest, applySecurityHeaders } from './rateLimit.js'
 // ─── Per-share Open Graph image ──────────────────────────
 // GET /og/:id (rewritten to /api/og?id=:id in vercel.json — the public path
 // keeps it outside robots.txt's `Disallow: /api/`, which Twitterbot honors).
-// Renders a 1200x630 PNG in the type and dot colors of public/og-image.png, showing the
+// Renders a 1200x630 PNG in the colors and type of public/og-image.png, showing the
 // shared timeline's title, event count, date span and a few of its events.
 // Missing or expired shares redirect to the static site image.
 
@@ -20,7 +20,7 @@ const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabase
 
 const IMAGE_WIDTH = 1200
 const IMAGE_HEIGHT = 630
-const FALLBACK_IMAGE = '/og-image.png?v=6'
+const FALLBACK_IMAGE = '/og-image.png?v=7'
 const MAX_SHARE_ID_LENGTH = 20
 const MAX_CARD_EVENTS = 4
 const MAX_TITLE_LENGTH = 80
