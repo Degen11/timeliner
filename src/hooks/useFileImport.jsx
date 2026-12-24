@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import Papa from 'papaparse'
 import useTimelineStore from '@/store/useTimelineStore'
 import { normalizeCSVEvent, normalizeJSONEvents, normalizeICSEvents, normalizeMarkdownEvents } from '@/utils/importHelpers'
 import useImportWorker from '@/hooks/useImportWorker'
+import { TOAST_DURATION } from '@/utils/constants'
 import { pluralize } from '@/utils/ui'
 
 const WORKER_THRESHOLD = 50_000 // Use worker for files > 50KB
@@ -17,6 +18,8 @@ const KINDS = {
 // Every type at once, for a single "Choose a file" button
 export const FILE_ACCEPT = Object.values(KINDS).map((k) => k.accept).join(',')
 
+const UNREADABLE = 'Your browser couldn’t open that file. Check that it’s still there, then choose it again.'
+
 function kindOf(file) {
   const ext = file.name.split('.').pop().toLowerCase()
   return Object.keys(KINDS).find((kind) => KINDS[kind].extensions.includes(ext)) ?? null
@@ -28,15 +31,13 @@ function readCSV(file) {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
-        if (results.errors.length > 0) {
-          reject(new Error(`CSV parse error: ${results.errors[0].message}`))
-          return
-        }
+        // Papa also reports small things, like a row with a cell too many, that
+        // it read fine: only a file without a single event is a failure
         const events = results.data.map(normalizeCSVEvent).filter((e) => e.dateStart)
-        if (events.length === 0) reject(new Error('No events found in that CSV. It needs at least a dateStart column.'))
+        if (events.length === 0) reject(new Error('No events found in that spreadsheet. Its first row needs column names, with the dates under “dateStart”.'))
         else resolve(events)
       },
-      error: (err) => reject(new Error(`CSV error: ${err.message}`)),
+      error: () => reject(new Error(UNREADABLE)),
     })
   })
 }
@@ -49,7 +50,6 @@ function readCSV(file) {
  * `inputs` somewhere in the tree for its hidden file inputs.
  */
 export default function useFileImport() {
-  const [error, setError] = useState(null)
   const inputRefs = useRef({})
   const { parseInWorker } = useImportWorker()
   const appendEvents = useTimelineStore((s) => s.appendEvents)
@@ -61,7 +61,9 @@ export default function useFileImport() {
     if (kind === 'csv') return readCSV(file)
 
     const { label, parse } = KINDS[kind]
-    const content = await file.text()
+    const content = await file.text().catch((err) => {
+      throw new Error(UNREADABLE, { cause: err })
+    })
     let events = null
     if (content.length > WORKER_THRESHOLD) {
       // Falls back to the main thread when the worker can't run
@@ -71,7 +73,7 @@ export default function useFileImport() {
       try {
         events = parse(content)
       } catch (err) {
-        throw new Error(`${label} error: ${err.message}`, { cause: err })
+        throw new Error(`That isn’t a working ${label} file. It may be damaged or cut short.`, { cause: err })
       }
     }
     if (events.length === 0) throw new Error(`No events found in that ${label} file.`)
@@ -82,14 +84,18 @@ export default function useFileImport() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    setError(null)
     try {
       const events = await readFile(file, kind)
-      if (useTimelineStore.getState().events.length > 0) appendEvents(events)
-      else setEvents(events)
+      if (useTimelineStore.getState().events.length > 0) {
+        // Skipped duplicates get a toast of their own, with the right count
+        if (appendEvents(events).duplicatesSkipped > 0) return
+      } else {
+        setEvents(events)
+      }
       showToast(`Imported ${pluralize(events.length, 'event')} from ${KINDS[kind].label}`, { variant: 'success' })
     } catch (err) {
-      setError(err.message)
+      // A toast, because the menu this started from may be closed by now
+      showToast(err.message, { variant: 'error', duration: TOAST_DURATION.LONG })
     }
   }
 
@@ -106,5 +112,5 @@ export default function useFileImport() {
     />
   ))
 
-  return { error, setError, pick, inputs, readFile }
+  return { pick, inputs, readFile }
 }

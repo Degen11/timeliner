@@ -1,14 +1,13 @@
 import { useState, useEffect, useRef, useTransition } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
-import { Plus, Type, CheckSquare, Loader2, X, SlidersHorizontal } from 'lucide-react'
+import { CheckSquare, Loader2, X, SlidersHorizontal } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
-import { IS_FIRST_VISIT } from '@/lib/dataService'
+import { EXPECTS_TIMELINE, IS_FIRST_VISIT } from '@/lib/dataService'
 import { getFilteredEvents, getSortedEvents } from '@/store/selectors'
 import { VIEWS, MOTION_DURATION, EASE_OUT as EASE, prefersReducedMotion } from '@/utils/constants'
 import { printTimeline } from '@/utils/exportText'
 import { Button } from '@/components/ui/Button'
-import EmptyState from '@/components/shared/EmptyState'
 import { SidebarDrawer } from '@/components/layout/Sidebar'
 import TimelineViewRenderer from './TimelineViewRenderer'
 import TimelineModals from './TimelineModals'
@@ -17,6 +16,8 @@ import CommandPalette from '@/components/shared/CommandPalette'
 import AnimatedCount from '@/components/shared/AnimatedCount'
 import FilterEmptyState from './FilterEmptyState'
 import SortBar from './SortBar'
+import { EmptyTimeline, LoadError } from './TimelineStates'
+import { TimelineSkeleton } from './EditorSkeleton'
 import useKeyboardShortcutsTimeline from '@/hooks/useKeyboardShortcutsTimeline'
 import useFilterParams from '@/hooks/useFilterParams'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
@@ -136,13 +137,21 @@ export default function TimelinePage({ openImport = false }) {
   const [showImport, setShowImport] = useState(openImport)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [timelineActive, setTimelineActive] = useState(events.length > 0)
   const [editingEvent, setEditingEvent] = useState(null)
   const [isFirstLoad, setIsFirstLoad] = useState(true)
   const [isLoadingMore, startLoadMore] = useTransition()
   const loadMorePrevCount = useRef(null)
   const photoCount = Object.keys(photoMap).length
   const hasEvents = events.length > 0
+
+  // A timeline without events is still a timeline: only someone who has none
+  // at all sees the landing page
+  const loadError = useTimelineStore((s) => s._loadError)
+  const hasTimelines = useTimelineStore((s) => s.timelines.length > 0)
+  const showSkeleton = hydrating && !IS_FIRST_VISIT
+  const showLoadError = !hydrating && loadError
+  const timelineActive = !showSkeleton && !showLoadError && (hasEvents || (!hydrating && hasTimelines))
+  const showLanding = !showSkeleton && !showLoadError && !timelineActive
 
   const handleRenameTimeline = (name) => {
     // Read at call time: the import screens rename right after creating one
@@ -178,7 +187,7 @@ export default function TimelinePage({ openImport = false }) {
   // Shell integration (sidebar, toolbar, footer, scroll, mobile tabs)
   const { drawerOpen, setDrawerOpen } = useTimelineShell({
     timelineActive,
-    hasEvents,
+    booting: showSkeleton && EXPECTS_TIMELINE,
     photoCount,
     timelineName,
     onRenameTimeline: handleRenameTimeline,
@@ -187,19 +196,6 @@ export default function TimelinePage({ openImport = false }) {
     setPhotoLibOpen,
     setShowShortcuts,
   })
-
-  // Timeline active state tracking. This is a latched flag (also toggled
-  // manually elsewhere), gated on hydration, so it's synced via effect rather
-  // than derived during render.
-  useEffect(() => {
-    if (timelineActive && events.length === 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- latched flag synced to event count, gated on hydration
-      setTimelineActive(false)
-    }
-    if (!timelineActive && events.length > 0 && !hydrating) {
-      setTimelineActive(true)
-    }
-  }, [events.length, timelineActive, hydrating])
 
   // Map, Graph, and Horizontal are aggregate visualizations — paginating them
   // silently truncates the picture, so they get the full sorted set. Their own
@@ -228,14 +224,11 @@ export default function TimelinePage({ openImport = false }) {
   useFilterParams()
 
   useDocumentMeta({
-    title: timelineActive && hasEvents ? `${timelineName} — Timeliner` : undefined,
+    title: timelineActive ? `${timelineName} — Timeliner` : undefined,
   })
 
   const hasFilters =
     !!filters.search || filters.people.length > 0 || filters.tags.length > 0 || !!filters.dateFrom || !!filters.dateTo
-
-  const showSkeleton = hydrating && !IS_FIRST_VISIT
-  const showLanding = !showSkeleton && !timelineActive
 
   return (
     <>
@@ -251,34 +244,12 @@ export default function TimelinePage({ openImport = false }) {
             prerendered HTML (scripts/prerender.mjs). */}
         <AnimatePresence mode="wait" initial={false}>
         {showSkeleton ? (
-          <motion.div
-            key="skeleton"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: MOTION_DURATION.NORMAL, ease: EASE }}
-            className="space-y-5 py-4"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="skeleton h-5 w-28 rounded-lg" />
-              <div className="flex items-center gap-2">
-                <div className="skeleton h-8 w-48 rounded-xl" />
-                <div className="skeleton h-8 w-20 rounded-lg hidden sm:block" />
-              </div>
-            </div>
-            <div className="skeleton h-5 w-16 rounded" />
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-xl bg-surface border border-gray-200/60 p-5 space-y-3">
-                <div className="skeleton h-3 w-20 rounded" />
-                <div className="skeleton h-4 w-52 rounded" />
-                <div className="skeleton h-3 w-full rounded" style={{ maxWidth: '80%' }} />
-                <div className="flex gap-2">
-                  <div className="skeleton h-5 w-16 rounded-full" />
-                  <div className="skeleton h-5 w-14 rounded-full" />
-                </div>
-              </div>
-            ))}
+          // Leaves at once: fading placeholders out would only hold up the timeline
+          <motion.div key="skeleton" exit={{ opacity: 0, transition: { duration: 0 } }}>
+            <TimelineSkeleton />
           </motion.div>
+        ) : showLoadError ? (
+          <LoadError key="load-error" />
         ) : showLanding ? (
           <motion.div
             key="landing"
@@ -420,28 +391,13 @@ export default function TimelinePage({ openImport = false }) {
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION_DURATION.NORMAL, ease: EASE }}
           >
-            <EmptyState
-              icon={Plus}
-              title="No events yet"
-              description="Add events manually or import text to get started."
-            >
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-                <Button onClick={() => setAddEventOpen(true)} className="w-full sm:w-auto">
-                  <Plus size={16} />
-                  Add Event
-                </Button>
-                <Button variant="secondary" onClick={() => setShowImport('paste')} className="w-full sm:w-auto">
-                  <Type size={16} />
-                  Import Text
-                </Button>
-              </div>
-            </EmptyState>
+            <EmptyTimeline onAddEvent={() => setAddEventOpen(true)} onImportText={() => setShowImport('paste')} />
           </motion.div>
         )}
         </AnimatePresence>
       </div>
 
-      {timelineActive && hasEvents && (
+      {timelineActive && (
         <SidebarDrawer
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
@@ -457,33 +413,38 @@ export default function TimelinePage({ openImport = false }) {
         />
       )}
 
-      <EventDetailView events={events} sequence={sorted} onEdit={setEditingEvent} />
+      {/* Nothing may add to a timeline list that couldn't be read */}
+      {!showLoadError && (
+        <>
+          <EventDetailView events={events} sequence={sorted} onEdit={setEditingEvent} />
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        events={events}
-        onAddEvent={() => setAddEventOpen(true)}
-        onImportText={() => setShowImport('paste')}
-        onOpenPhotos={() => setPhotoLibOpen(true)}
-        onOpenInsights={() => setInsightsPanelOpen(true)}
-        onShowShortcuts={() => setShowShortcuts(true)}
-      />
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            events={events}
+            onAddEvent={() => setAddEventOpen(true)}
+            onImportText={() => setShowImport('paste')}
+            onOpenPhotos={() => setPhotoLibOpen(true)}
+            onOpenInsights={() => setInsightsPanelOpen(true)}
+            onShowShortcuts={() => setShowShortcuts(true)}
+          />
 
-      <TimelineModals
-        showImport={showImport}
-        setShowImport={setShowImport}
-        timelineName={timelineName}
-        onRenameTimeline={handleRenameTimeline}
-        addEventOpen={addEventOpen}
-        setAddEventOpen={setAddEventOpen}
-        photoLibOpen={photoLibOpen}
-        setPhotoLibOpen={setPhotoLibOpen}
-        editingEvent={editingEvent}
-        setEditingEvent={setEditingEvent}
-        showShortcuts={showShortcuts}
-        setShowShortcuts={setShowShortcuts}
-      />
+          <TimelineModals
+            showImport={showImport}
+            setShowImport={setShowImport}
+            timelineName={timelineName}
+            onRenameTimeline={handleRenameTimeline}
+            addEventOpen={addEventOpen}
+            setAddEventOpen={setAddEventOpen}
+            photoLibOpen={photoLibOpen}
+            setPhotoLibOpen={setPhotoLibOpen}
+            editingEvent={editingEvent}
+            setEditingEvent={setEditingEvent}
+            showShortcuts={showShortcuts}
+            setShowShortcuts={setShowShortcuts}
+          />
+        </>
+      )}
     </>
   )
 }

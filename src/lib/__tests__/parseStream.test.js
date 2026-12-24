@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { streamParse, runWithConcurrency, ParseRequestError } from '../parseStream'
+import { REQUEST_TIMEOUT_MS } from '@/utils/constants'
 
 function ndjsonResponse(lines, { splitAt = 7 } = {}) {
   const text = lines.map((l) => JSON.stringify(l)).join('\n') + '\n'
@@ -73,6 +74,34 @@ describe('streamParse', () => {
     const err = await streamParse({ text: 'x' }).catch((e) => e)
     expect(err.message).toMatch(/Rate limit/)
     expect(err.status).toBe(429)
+  })
+})
+
+describe('streamParse when things go wrong', () => {
+  it('stops waiting when nothing arrives for a while', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn((_url, { signal }) => new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+    })))
+    const result = streamParse({ text: 'x' }).catch((e) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS.STREAM_IDLE)
+    expect(await result).toMatchObject({ name: 'ParseRequestError', message: expect.stringMatching(/waited a while/) })
+    vi.useRealTimers()
+  })
+
+  it('turns the host’s own error pages into words', async () => {
+    const page = (status) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status, json: async () => JSON.parse('<html>') })))
+    page(504)
+    await expect(streamParse({ text: 'x' })).rejects.toThrow(/got no answer/)
+    page(413)
+    await expect(streamParse({ text: 'x' })).rejects.toThrow(/smaller pieces/)
+    page(500)
+    await expect(streamParse({ text: 'x' })).rejects.toThrow(/couldn’t get an answer/)
+  })
+
+  it('calls a reply that isn’t JSON garbled, not offline', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => JSON.parse('<html>') })))
+    await expect(streamParse({ text: 'x' })).rejects.toThrow(/garbled/)
   })
 })
 

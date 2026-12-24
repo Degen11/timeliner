@@ -60,8 +60,27 @@ export const TOAST_DURATION = {
   MEDIUM: 5000,
   LONG: 7000,
   SYNC_ERROR: 10000,
+  UNTIL_CLOSED: Infinity,
 }
 export const UNDO_WINDOW_MS = 6000
+// How long a request may take before it's dropped and the person hears about it
+export const REQUEST_TIMEOUT_MS = {
+  DEFAULT: 20000,
+  PLACES: 10000,
+  ANALYZE: 60000,
+  // Uploads and downloads of full-size photos
+  PHOTOS: 120000,
+  // Longest silence in a streamed reply, not its whole length
+  STREAM_IDLE: 90000,
+}
+export const LOCAL_LOAD_TIMEOUT_MS = 10000
+// OpenStreetMap's place search allows one request a second
+export const PLACE_SEARCH_GAP_MS = 1100
+export const CHUNK_RETRY_DELAY_MS = 600
+// Waits shorter than this show nothing, so quick ones don't flash
+export const BUSY_DELAY_MS = 200
+// After this long, a wait says it's taking longer than usual
+export const SLOW_WAIT_MS = 12000
 
 // ─── Import screens ─────────────────────────────────────────
 // Pause between the last event arriving and the check screen

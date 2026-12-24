@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { REQUEST_TIMEOUT_MS } from '@/utils/constants'
+import { fetchWithTimeout } from '@/utils/request'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -27,6 +29,12 @@ export const supabase =
   supabaseUrl && supabaseAnonKey
     ? createClient(supabaseUrl, supabaseAnonKey, {
         global: {
+          // A stalled request has to fail, or "Saving…" would never end
+          fetch: (url, init) =>
+            fetchWithTimeout(url, {
+              ...init,
+              timeoutMs: String(url).includes('/storage/') ? REQUEST_TIMEOUT_MS.PHOTOS : REQUEST_TIMEOUT_MS.DEFAULT,
+            }),
           headers: { 'x-device-id': getDeviceId() },
         },
       })

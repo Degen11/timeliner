@@ -283,7 +283,8 @@ export function createEventsSlice(set, get, { persist, sync }) {
             Promise.all(eventIds.map((id) => removeEventRemote(timelineId, id))).catch((err) => {
               console.error('[Timeliner] Remote delete failed:', err?.message)
               get()._setSaveStatus('error')
-              get().showToast('Remote delete failed — will retry on next sync', { variant: 'error', duration: TOAST_DURATION.MEDIUM })
+              // The next sync removes them too: syncEvents drops remote events that
+              // are gone here. Until then the status line says it isn't synced.
             })
           }
         }, UNDO_WINDOW_MS)

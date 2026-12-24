@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { MapPin, X, Loader2 } from 'lucide-react'
+import { REQUEST_TIMEOUT_MS } from '@/utils/constants'
+import { fetchWithTimeout, isOffline } from '@/utils/request'
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
 const DEBOUNCE_MS = 350
@@ -9,6 +11,11 @@ const MIN_QUERY_LENGTH = 3
 // Avoids redundant API calls when users retype or revisit the same query.
 const queryCache = new Map()
 const MAX_CACHE_SIZE = 50
+
+// Any place name can be saved, found or not
+const NO_MATCHES = 'No matches. You can keep it as you typed it.'
+const UNAVAILABLE = 'Place search isn’t answering. You can keep it as you typed it.'
+const OFFLINE = 'Place search needs a connection. You can keep it as you typed it.'
 
 /**
  * LocationInput — Autocomplete location input powered by OpenStreetMap Nominatim.
@@ -33,6 +40,8 @@ export default function LocationInput({
   const [query, setQuery] = useState(value)
   const [suggestions, setSuggestions] = useState([])
   const [loading, setLoading] = useState(false)
+  // Why there are no suggestions, shown where they would be
+  const [note, setNote] = useState(null)
   const [open, setOpen] = useState(false)
   const [activeIdx, setActiveIdx] = useState(-1)
   const debounceRef = useRef(null)
@@ -50,10 +59,20 @@ export default function LocationInput({
     }
   }, [value])
 
+  const show = (items) => {
+    setSuggestions(items)
+    setNote(items.length === 0 ? NO_MATCHES : null)
+    setOpen(true)
+    setActiveIdx(-1)
+  }
+
   const fetchSuggestions = async (q) => {
-    if (q.length < MIN_QUERY_LENGTH) {
+    // Whatever was being looked up is for older text now
+    abortRef.current?.abort()
+    setLoading(false)
+    setNote(null)
+    if (q.trim().length < MIN_QUERY_LENGTH) {
       setSuggestions([])
-      setLoading(false)
       return
     }
 
@@ -61,15 +80,10 @@ export default function LocationInput({
 
     // Return cached results immediately if available
     if (queryCache.has(cacheKey)) {
-      const cached = queryCache.get(cacheKey)
-      setSuggestions(cached)
-      setOpen(cached.length > 0)
-      setActiveIdx(-1)
+      show(queryCache.get(cacheKey))
       return
     }
 
-    // Abort previous request
-    abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
 
@@ -81,12 +95,15 @@ export default function LocationInput({
         addressdetails: '1',
         limit: '5',
       })
-      const res = await fetch(`${NOMINATIM_URL}?${params}`, {
+      const data = await fetchWithTimeout(`${NOMINATIM_URL}?${params}`, {
         signal: controller.signal,
         headers: { 'Accept-Language': 'en' },
+        timeoutMs: REQUEST_TIMEOUT_MS.PLACES,
+      }, (res) => {
+        if (!res.ok) throw new Error('Nominatim request failed')
+        return res.json()
       })
-      if (!res.ok) throw new Error('Nominatim request failed')
-      const data = await res.json()
+      if (controller.signal.aborted) return
       const items = data.map((item) => ({
         id: item.place_id,
         display: item.display_name,
@@ -102,17 +119,14 @@ export default function LocationInput({
         queryCache.delete(oldest)
       }
       queryCache.set(cacheKey, items)
-
-      setSuggestions(items)
-      setOpen(items.length > 0)
-      setActiveIdx(-1)
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        setSuggestions([])
-      }
-    } finally {
-      setLoading(false)
+      show(items)
+    } catch {
+      if (controller.signal.aborted) return
+      setSuggestions([])
+      setNote(isOffline() ? OFFLINE : UNAVAILABLE)
+      setOpen(true)
     }
+    setLoading(false)
   }
 
   const handleChange = (e) => {
@@ -162,6 +176,10 @@ export default function LocationInput({
   }
 
   const handleBlur = () => {
+    // Leaving the field: a late answer shouldn't open the list again
+    clearTimeout(debounceRef.current)
+    abortRef.current?.abort()
+    setLoading(false)
     // Delay to allow click on suggestion
     setTimeout(() => {
       setOpen(false)
@@ -174,6 +192,7 @@ export default function LocationInput({
   const handleClear = () => {
     setQuery('')
     onChange('')
+    setNote(null)
     setSuggestions([])
     setOpen(false)
     inputRef.current?.focus()
@@ -244,6 +263,16 @@ export default function LocationInput({
         )}
       </div>
 
+      {open && note && (
+        <p
+          role="status"
+          className={`absolute z-30 left-0 right-0 mt-1 rounded-lg border px-3 py-2 text-xs shadow-lg ${
+            dark ? 'bg-sidebar-surface border-sidebar-border text-sidebar-text' : 'bg-surface border-gray-200 text-text-default'
+          }`}
+        >
+          {note}
+        </p>
+      )}
       {open && suggestions.length > 0 && (
         <div
           className={`absolute z-30 left-0 right-0 mt-1 rounded-lg border shadow-lg py-1 max-h-48 overflow-y-auto ${

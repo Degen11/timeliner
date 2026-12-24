@@ -1,19 +1,28 @@
 import { VIEWS, SORT_OPTIONS, TOAST_DURATION, setCustomTagRegistry } from '@/utils/constants'
 import {
   loadLocalAsync,
+  IS_FIRST_VISIT,
   migrateToIndexedDB,
   clearPhotos,
   checkRemoteConnection,
   fetchRemoteData,
-  syncTimelineRemote,
-  syncEventsRemote,
   removeTimelineRemote,
   renameTimeline,
 } from '@/lib/dataService'
 import { resetHistory, switchHistory, historyFlags, adoptHistory } from './eventsSlice'
 import { revokeAllObjectUrls } from '@/lib/photoStore'
 import { clearRemotePhotoUrls } from '@/lib/photoSync'
-import { markUnsynced, clearUnsynced, hasUnsyncedChanges, forgetUnsynced } from '@/lib/syncState'
+import {
+  markUnsynced,
+  clearUnsynced,
+  hasUnsyncedChanges,
+  forgetUnsynced,
+  getDeletedTimelines,
+  markTimelineDeleted,
+  forgetDeletedTimeline,
+} from '@/lib/syncState'
+import { cancelSync, enqueueRemote, pushInBackground, pushUnsynced } from '../remoteSync'
+import { NO_INSIGHTS, cancelInsights } from './uiSlice'
 
 function generateTimelineId() {
   return 'tl_' + crypto.randomUUID().slice(0, 12)
@@ -23,9 +32,10 @@ const EMPTY_FILTERS = { search: '', people: [], tags: [], dateFrom: '', dateTo: 
 
 /**
  * Saves the currently active timeline's events/photos into the timelines array
- * and syncs to remote. Used before switching or creating timelines.
+ * and pushes it to remote in the background, so switching works at once on a
+ * slow or missing connection. Used before switching or creating timelines.
  */
-async function persistActiveTimeline(get, set) {
+function persistActiveTimeline(get, set) {
   const state = get()
   if (!state.activeTimelineId) return
   // Don't snapshot a half-loaded state over good data during initial hydration.
@@ -47,18 +57,23 @@ async function persistActiveTimeline(get, set) {
   )
   set({ timelines })
 
-  // Flag first so a failed push still leaves this copy winning on next start
-  const mark = markUnsynced(state.activeTimelineId)
-  await Promise.all([
-    syncTimelineRemote({
-      id: state.activeTimelineId,
-      name: timelines.find((t) => t.id === state.activeTimelineId)?.name,
-      sortOrder: state.sortOrder,
-      activeView: state.activeView,
-    }),
-    syncEventsRemote(state.activeTimelineId, state.events),
-  ])
-  clearUnsynced(state.activeTimelineId, mark)
+  // Flagged until the push lands, so a failed one leaves this copy winning on
+  // next start
+  pushInBackground({
+    id: state.activeTimelineId,
+    name: timelines.find((t) => t.id === state.activeTimelineId)?.name,
+    sortOrder: state.sortOrder,
+    activeView: state.activeView,
+    events: state.events,
+  })
+}
+
+/** Delete the remote copy. Until that works, the id is remembered so it stays gone. */
+function removeTimelineInBackground(id) {
+  enqueueRemote(id, () => removeTimelineRemote(id)).then(
+    () => forgetDeletedTimeline(id),
+    (err) => console.error('[Timeliner] Remote timeline delete failed:', err?.message)
+  )
 }
 
 export function createTimelinesSlice(set, get, { persist, sync }) {
@@ -68,6 +83,11 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
 
     // True while IndexedDB hydration is in progress
     _hydrating: true,
+    // The browser couldn't read the saved timelines
+    _loadError: false,
+    // The browser refused to store the latest changes
+    localSaveFailed: false,
+    _setLocalSaveFailed: (localSaveFailed) => set({ localSaveFailed }),
 
     // Remote sync status
     isSyncing: false,
@@ -79,13 +99,21 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
 
     hydrateLocalData: async () => {
       await migrateToIndexedDB()
-      const data = await loadLocalAsync()
+      let data
+      try {
+        data = await loadLocalAsync()
+      } catch (err) {
+        console.error('[Timeliner] Loading saved timelines failed:', err)
+        // Someone with nothing saved yet isn't missing anything
+        set({ _hydrating: false, _loadError: !IS_FIRST_VISIT && get().events.length === 0 })
+        return
+      }
       if (!data) {
-        set({ _hydrating: false })
+        set({ _hydrating: false, _loadError: false })
         return
       }
 
-      const updates = { _hydrating: false }
+      const updates = { _hydrating: false, _loadError: false }
       if (data.events?.length > 0 && get().events.length === 0) {
         updates.events = data.events
       }
@@ -102,9 +130,14 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       set(updates)
     },
 
+    /** After a failed load: carry on without the saved timelines. */
+    startWithoutSaved: () => set({ _loadError: false }),
+
     // ─── Hydrate from Supabase on startup ──────────────────
 
     hydrateFromRemote: async () => {
+      // Never let the remote copy replace saved timelines that couldn't be read
+      if (get()._loadError) return
       try {
         set({ isSyncing: true })
 
@@ -125,12 +158,19 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
           }
         }
 
-        const remoteTimelines = await fetchRemoteData()
+        // Deletes that never reached the cloud: finish them, and don't bring
+        // those timelines back below
+        const deletedIds = getDeletedTimelines()
+        deletedIds.forEach(removeTimelineInBackground)
+
+        const fetched = await fetchRemoteData()
+        const remoteTimelines = fetched?.filter((t) => !deletedIds.includes(t.id))
         if (!remoteTimelines || remoteTimelines.length === 0) {
           if (import.meta.env.DEV)
             console.log('[Timeliner] No remote timelines found (empty database)')
           set({ isSyncing: false })
           if (adopted) sync(get)
+          pushUnsynced(get)
           return
         }
         if (import.meta.env.DEV)
@@ -173,12 +213,10 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         const updates = { timelines: merged, isSyncing: false }
 
         const activeId = get().activeTimelineId
-        let pushActive = false
         if (activeId) {
           const active = merged.find((t) => t.id === activeId)
           if (hasUnsyncedChanges(activeId)) {
-            // Keep the live events and finish the sync that never happened
-            pushActive = true
+            // Keep the live events; pushUnsynced finishes the sync below
           } else if (active && remoteIds.has(activeId) && active.events.length > 0) {
             // An empty remote list is left alone: it's more likely a remote
             // that never got the events than a deliberate clear elsewhere
@@ -188,7 +226,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
 
         set(updates)
         persist({ ...get(), ...updates })
-        if (pushActive) sync(get)
+        pushUnsynced(get)
       } catch (err) {
         console.error('hydrateFromRemote error:', err)
         set({ isSyncing: false, syncError: err.message })
@@ -216,7 +254,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       // When importing external events (e.g. shared timeline), persist the
       // current timeline first so its data isn't lost.
       if (eventsOverride) {
-        await persistActiveTimeline(get, set)
+        persistActiveTimeline(get, set)
       }
 
       const state = get()
@@ -237,13 +275,14 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         activeTimelineId: id,
         events: structuredClone(eventsToSave),
         photoMap: eventsOverride ? {} : state.photoMap,
+        ...(eventsOverride && NO_INSIGHTS),
         canUndo: false,
         canRedo: false,
       })
       persist({ ...get(), timelines, activeTimelineId: id })
 
-      syncTimelineRemote({ id, name, sortOrder: state.sortOrder, activeView: state.activeView })
-      syncEventsRemote(id, eventsToSave)
+      if (eventsOverride) cancelInsights()
+      pushInBackground({ id, name, sortOrder: state.sortOrder, activeView: state.activeView, events: eventsToSave })
 
       return id
     },
@@ -254,11 +293,19 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       )
       set({ timelines })
       persist({ ...get(), timelines })
-      renameTimeline(id, name)
+      // Flagged until it lands: the remote copy would bring the old name back.
+      // Earlier unsynced edits keep their own flag.
+      const hadChanges = hasUnsyncedChanges(id)
+      const mark = markUnsynced(id)
+      enqueueRemote(id, () => renameTimeline(id, name)).then(
+        () => { if (!hadChanges) clearUnsynced(id, mark) },
+        (err) => console.error('[Timeliner] Remote rename failed:', err?.message)
+      )
     },
 
     loadTimeline: async (id) => {
-      await persistActiveTimeline(get, set)
+      if (id === get().activeTimelineId) return
+      persistActiveTimeline(get, set)
 
       const timeline = get().timelines.find((t) => t.id === id)
       if (!timeline) return
@@ -266,6 +313,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       revokeAllObjectUrls()
       clearRemotePhotoUrls()
       switchHistory(id)
+      cancelInsights()
       const events = structuredClone(timeline.events)
       const photoMap = { ...timeline.photoMap }
       set({
@@ -275,6 +323,8 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         // Restore undo/redo availability for this timeline's restored stacks
         // instead of hardcoding false (which left undo unreachable after a switch).
         ...historyFlags(),
+        ...NO_INSIGHTS,
+        saveStatus: 'idle',
         filters: EMPTY_FILTERS,
       })
       persist({ ...get(), events, activeTimelineId: id })
@@ -282,7 +332,11 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
 
     deleteTimeline: (id) => {
       const state = get()
-      const deleted = state.timelines.find((t) => t.id === id)
+      const wasActive = state.activeTimelineId === id
+      const saved = state.timelines.find((t) => t.id === id)
+      // The open timeline's entry in the list is only refreshed on a switch, so
+      // Undo has to bring back what was on screen
+      const deleted = saved && wasActive ? { ...saved, events: state.events, photoMap: state.photoMap } : saved
       const timelines = state.timelines.filter((t) => t.id !== id)
       const updates = { timelines }
       if (state.activeTimelineId === id) {
@@ -292,12 +346,17 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         updates.filters = EMPTY_FILTERS
         updates.canUndo = false
         updates.canRedo = false
+        updates.saveStatus = 'idle'
+        Object.assign(updates, NO_INSIGHTS)
+        cancelInsights()
       }
       resetHistory(id)
       forgetUnsynced(id)
+      cancelSync(id)
+      markTimelineDeleted(id)
       set(updates)
       persist({ ...get(), ...updates })
-      removeTimelineRemote(id)
+      removeTimelineInBackground(id)
       if (deleted) {
         get().showToast(`“${deleted.name}” deleted`, {
           duration: TOAST_DURATION.MEDIUM,
@@ -307,13 +366,16 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
             const restored = [...current, deleted]
             set({ timelines: restored })
             persist({ ...get(), timelines: restored })
-            syncTimelineRemote({
+            // The timeline is back, so neither this tab nor the next start may delete it
+            forgetDeletedTimeline(deleted.id)
+            pushInBackground({
               id: deleted.id,
               name: deleted.name,
               sortOrder: deleted.sortOrder || SORT_OPTIONS.DATE_ASC,
               activeView: deleted.activeView || VIEWS.VERTICAL,
+              events: deleted.events || [],
             })
-            if (deleted.events?.length) syncEventsRemote(deleted.id, deleted.events)
+            if (wasActive && !get().activeTimelineId) get().loadTimeline(deleted.id)
           },
         })
       }
@@ -351,7 +413,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
     },
 
     createNewTimeline: async (name) => {
-      await persistActiveTimeline(get, set)
+      persistActiveTimeline(get, set)
 
       const id = generateTimelineId()
       switchHistory(id)
@@ -371,11 +433,13 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         photoMap: {},
         canUndo: false,
         canRedo: false,
+        ...NO_INSIGHTS,
         filters: EMPTY_FILTERS,
       })
       persist({ ...get(), timelines, activeTimelineId: id, events: [] })
 
-      syncTimelineRemote({ id, name, sortOrder: SORT_OPTIONS.DATE_ASC, activeView: VIEWS.VERTICAL })
+      cancelInsights()
+      pushInBackground({ id, name, sortOrder: SORT_OPTIONS.DATE_ASC, activeView: VIEWS.VERTICAL, events: [] })
 
       return id
     },

@@ -1,9 +1,10 @@
-import { STORAGE_KEY } from '@/utils/constants'
+import { STORAGE_KEY, LOCAL_LOAD_TIMEOUT_MS } from '@/utils/constants'
 import { getAllPhotos, migrateFromLocalStorage, putPhoto, getPhoto } from './photoStore'
 import { listRemotePhotos, downloadPhoto, uploadPhoto } from './photoSync'
 import { getPhotoBlob } from './photoStore'
 import { saveData, loadData } from './dataStore'
 import { supabase } from './supabase'
+import { withTimeout } from '@/utils/request'
 
 // ─── Fields split between localStorage (lightweight) and IndexedDB (heavy) ──
 
@@ -53,17 +54,22 @@ export function loadLocal() {
 // Every save writes settings to localStorage, so none means a first visit: there's
 // nothing in IndexedDB worth waiting for. Those visitors get the landing page on
 // first paint instead of the hydration skeleton (it's the page's LCP element).
-export const IS_FIRST_VISIT = loadLocal() === null
+const initialSettings = loadLocal()
+export const IS_FIRST_VISIT = initialSettings === null
+// They had a timeline open last time, so the editor's frame can be drawn before
+// the data (or the editor's code) arrives and nothing jumps when it does
+export const EXPECTS_TIMELINE = Boolean(initialSettings?.activeTimelineId)
 
 /**
  * Load heavy data (events, timelines) from IndexedDB.
  * Falls back to localStorage data if IndexedDB is empty (migration case).
+ * Throws when IndexedDB can't be read or doesn't answer.
  */
 export async function loadLocalAsync() {
-  try {
-    const idbData = await loadData()
-    if (idbData) return idbData
+  const idbData = await withTimeout(loadData(), LOCAL_LOAD_TIMEOUT_MS)
+  if (idbData) return idbData
 
+  try {
     // Fallback: first run after migration, read from localStorage
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
@@ -81,6 +87,7 @@ export async function loadLocalAsync() {
  * Save state to both IndexedDB (heavy data) and localStorage (settings).
  * IndexedDB is the primary store; localStorage is a lightweight cache
  * for fast synchronous reads on startup.
+ * Resolves with { ok }: false when the timelines themselves couldn't be stored.
  */
 export function saveLocal(state, onError) {
   // 1. Save heavy data to IndexedDB (async, large quota)
@@ -92,12 +99,16 @@ export function saveLocal(state, onError) {
   for (const field of SETTINGS_FIELDS) {
     if (state[field] !== undefined) heavyData[field] = state[field]
   }
-  saveData(heavyData)
-    .then(requestPersistentStorage)
-    .catch((err) => {
-      if (import.meta.env.DEV)
-        console.warn('[DataService] IndexedDB save failed:', err?.message)
-    })
+  // Before the timelines have loaded (or when they couldn't be), an empty store
+  // means "not known yet". Writing it would wipe what's saved.
+  const notLoaded = (state._hydrating || state._loadError) && !state.events?.length
+  const saved = notLoaded
+    ? Promise.resolve({ ok: true })
+    : saveData(heavyData).then((result) => {
+        const ok = result?.ok !== false
+        if (ok) requestPersistentStorage()
+        return { ok }
+      })
 
   // 2. Save lightweight settings to localStorage (sync, fast reads)
   try {
@@ -114,6 +125,7 @@ export function saveLocal(state, onError) {
     // since we're only saving small settings now, but just in case)
     onError?.(err)
   }
+  return saved
 }
 
 /**
@@ -132,7 +144,7 @@ export async function migrateToIndexedDB() {
     if (!hasHeavyData) return
 
     // Check if IndexedDB already has data (already migrated)
-    const existing = await loadData()
+    const existing = await withTimeout(loadData(), LOCAL_LOAD_TIMEOUT_MS)
     if (existing?.events?.length > 0) {
       // Already migrated — just trim localStorage
       trimLocalStorage(data)
@@ -140,7 +152,9 @@ export async function migrateToIndexedDB() {
     }
 
     // Save heavy data to IndexedDB
-    await saveData(data)
+    const result = await saveData(data)
+    // Not stored: localStorage still has the only copy, so leave it alone
+    if (result?.ok === false) return
 
     // Trim localStorage to settings-only
     trimLocalStorage(data)

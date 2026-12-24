@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Check, MapPin, TriangleAlert, User } from 'lucide-react'
+import { Check, Loader2, MapPin, TriangleAlert, User } from 'lucide-react'
 import { formatEventDate, getISOYear, getReviewChoices, parseDatePhrase } from '@/utils/dateUtils'
 import { IMPORT_CHECK_PAGE, IMPORT_DATE_CHOICES_MAX, getEventColor } from '@/utils/constants'
 import { locateEvent } from '@/utils/sourceText'
@@ -161,8 +161,8 @@ function FoundEvent({ event, date, text, included, duplicateOf, onToggle, onPick
 }
 
 /** Second step: keep or drop each event, and settle the vague dates. */
-export default function CheckStage({ text, found, isIncluded, dates, onToggle, onPickDate, onBack, backLabel, onAdd, adding }) {
-  const { events, duplicates, notice } = found
+export default function CheckStage({ text, found, isIncluded, dates, onToggle, onPickDate, onBack, backLabel, onAdd, adding, onRetryMissing }) {
+  const { events, duplicates, notice, canRetry, retrying } = found
   const [limit, setLimit] = useState(IMPORT_CHECK_PAGE)
   const count = events.filter((e) => isIncluded(e.id)).length
   const hidden = events.length - limit
@@ -171,15 +171,21 @@ export default function CheckStage({ text, found, isIncluded, dates, onToggle, o
   return (
     <div className="rise-in flex flex-1 flex-col gap-3.5">
       {(notice || duplicateCount > 0) && (
-        <p role="status" className="flex items-start gap-2.5 rounded-[18px] bg-surface px-5 py-3.5 text-text-strong">
+        <div role="status" className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-[18px] bg-surface px-5 py-3.5 text-text-strong sm:flex-nowrap sm:items-center">
           <TriangleAlert size={20} className="mt-0.5 shrink-0 text-highlight" aria-hidden="true" />
-          <span>
+          <span className="min-w-0 flex-1">
             {notice}
             {notice && duplicateCount > 0 && ' '}
             {duplicateCount > 0 &&
               `${duplicateCount === 1 ? 'One event looks' : `${duplicateCount} events look`} like something you already have, so ${duplicateCount === 1 ? 'it starts' : 'they start'} unticked.`}
           </span>
-        </p>
+          {canRetry && (
+            <button type="button" onClick={onRetryMissing} disabled={retrying} className={`${SIDE_BUTTON} w-full shrink-0 disabled:cursor-default sm:w-auto`}>
+              {retrying ? <Loader2 size={18} className="mr-2 animate-spin" aria-hidden="true" /> : null}
+              {retrying ? 'Reading…' : 'Read the missing part'}
+            </button>
+          )}
+        </div>
       )}
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-3 sm:gap-3.5">
         {events.slice(0, limit).map((event) => (
@@ -213,10 +219,10 @@ export default function CheckStage({ text, found, isIncluded, dates, onToggle, o
             <button
               type="button"
               onClick={onAdd}
-              disabled={count === 0 || adding}
+              disabled={count === 0 || adding || retrying}
               className={`${MAIN_BUTTON} flex-1 px-3 disabled:cursor-default disabled:bg-gray-200 disabled:text-text-muted sm:flex-none sm:px-6`}
             >
-              {count ? `Add ${pluralize(count, 'event')}` : 'Pick at least one'}
+              {adding ? 'Adding…' : count ? `Add ${pluralize(count, 'event')}` : 'Pick at least one'}
             </button>
           </span>
         </div>

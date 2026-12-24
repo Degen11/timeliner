@@ -5,7 +5,7 @@ vi.mock('@/lib/dataService', () => ({
   syncEventsRemote: vi.fn(() => Promise.resolve()),
 }))
 
-import { syncWithRetry, debouncedSync, RETRY_DELAYS } from '../remoteSync'
+import { syncWithRetry, debouncedSync, enqueueRemote, RETRY_DELAYS } from '../remoteSync'
 import { syncEventsRemote, syncTimelineRemote } from '@/lib/dataService'
 import { hasUnsyncedChanges, markUnsynced } from '@/lib/syncState'
 import { REMOTE_SYNC_DEBOUNCE_MS } from '@/utils/constants'
@@ -77,13 +77,13 @@ describe('syncWithRetry', () => {
     expect(hasUnsyncedChanges('tl_1')).toBe(true)
     const [message, opts] = state.showToast.mock.calls[0]
     expect(message).toMatch(/Sync failed/)
-    expect(opts).toMatchObject({ variant: 'error', actionLabel: 'Retry' })
+    expect(opts).toMatchObject({ variant: 'error', actionLabel: 'Try again' })
 
-    // Retry schedules a fresh debounced sync
+    // Try again pushes at once
     syncEventsRemote.mockResolvedValue()
     opts.onAction()
-    expect(statuses.at(-1)).toBe('pending')
-    await vi.advanceTimersByTimeAsync(REMOTE_SYNC_DEBOUNCE_MS)
+    expect(statuses.at(-1)).toBe('syncing')
+    await vi.advanceTimersByTimeAsync(0)
     expect(statuses.at(-1)).toBe('saved')
     expect(hasUnsyncedChanges('tl_1')).toBe(false)
   })
@@ -114,5 +114,41 @@ describe('debouncedSync', () => {
     await vi.advanceTimersByTimeAsync(REMOTE_SYNC_DEBOUNCE_MS)
     expect(syncEventsRemote).toHaveBeenCalledTimes(1)
     expect(hasUnsyncedChanges('tl_1')).toBe(false)
+  })
+})
+
+describe('on a bad connection', () => {
+  it('runs the writes for one timeline in order, also after a failure', async () => {
+    const order = []
+    let finishFirst
+    enqueueRemote('tl_q', () => new Promise((_, reject) => { finishFirst = () => { order.push(1); reject(new Error('x')) } })).catch(() => {})
+    const second = enqueueRemote('tl_q', async () => { order.push(2) })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(order).toEqual([])
+    finishFirst()
+    await second
+    expect(order).toEqual([1, 2])
+  })
+
+  it('stops an older run’s retries once a newer sync has started', async () => {
+    const { get, state, statuses } = makeState()
+    syncEventsRemote.mockRejectedValueOnce(new Error('down'))
+    const older = syncWithRetry(get)
+    await vi.advanceTimersByTimeAsync(0)
+    state.events = [{ id: 'e2', title: 'Newer' }]
+    await syncWithRetry(get)
+    await vi.advanceTimersByTimeAsync(RETRY_DELAYS[0])
+    await older
+    expect(syncEventsRemote).toHaveBeenCalledTimes(2)
+    expect(syncEventsRemote).toHaveBeenLastCalledWith('tl_1', [{ id: 'e2', title: 'Newer' }])
+    expect(statuses.at(-1)).toBe('saved')
+    expect(state.showToast).not.toHaveBeenCalled()
+  })
+
+  it('doesn’t leave “Saving…” up when no timeline is open', async () => {
+    const { get, state, statuses } = makeState()
+    state.activeTimelineId = null
+    await syncWithRetry(get)
+    expect(statuses).toEqual(['idle'])
   })
 })

@@ -1,20 +1,14 @@
-import { Upload, Braces, Table, Calendar, FileText, X } from 'lucide-react'
+import { Upload, Braces, Table, Calendar, FileText } from 'lucide-react'
 import useFileImport from '@/hooks/useFileImport'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/DropdownMenu'
 
 export default function ImportMenu({ compact = false, inline = false }) {
-  const { error, setError, pick, inputs } = useFileImport()
+  const { pick, inputs } = useFileImport()
 
   // Inline mode: render import items for embedding in another DropdownMenu
   if (inline) {
     return (
       <>
-        {error && (
-          <div className="flex items-start gap-1.5 px-3 py-2 text-xs text-error">
-            <X size={12} className="mt-0.5 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
         <DropdownMenuItem onSelect={(e) => { e.preventDefault(); pick('csv') }}>
           <Table size={14} className="text-text-muted shrink-0" />
           <span className="flex-1">Spreadsheet</span>
@@ -41,7 +35,7 @@ export default function ImportMenu({ compact = false, inline = false }) {
   }
 
   return (
-    <DropdownMenu onOpenChange={(open) => { if (open) setError(null) }}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           className={
@@ -55,12 +49,6 @@ export default function ImportMenu({ compact = false, inline = false }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[220px]">
-        {error && (
-          <div className="flex items-start gap-1.5 px-3 py-2 text-xs text-error">
-            <X size={12} className="mt-0.5 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
         <DropdownMenuItem onSelect={() => pick('json')}>
           <Braces size={14} className="text-text-muted" />
           <span className="flex-1">Timeliner backup</span>
