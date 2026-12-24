@@ -114,16 +114,20 @@ export async function putPhoto(filename, dataUrl) {
 
 /**
  * Store multiple photos at once: { filename: dataUrl, ... }
- * Compresses each photo before storing. Returns { oversized: [...filenames] }.
+ * Compresses each photo before storing. Returns { ok, oversized, unreadable },
+ * the last two being filenames that weren't stored.
  */
 export async function putPhotos(entries) {
   const oversized = []
+  const unreadable = []
   const allowed = {}
 
   for (const [filename, dataUrl] of Object.entries(entries)) {
     const blob = dataUrl instanceof Blob ? dataUrl : await compressDataUrl(dataUrl)
 
-    if (blob.size > MAX_PHOTO_BYTES) {
+    if (!blob) {
+      unreadable.push(filename)
+    } else if (blob.size > MAX_PHOTO_BYTES) {
       console.warn(`[photoStore] "${filename}" exceeds ${MAX_PHOTO_BYTES / 1e6}MB limit — skipped`)
       oversized.push(filename)
     } else {
@@ -131,7 +135,7 @@ export async function putPhotos(entries) {
     }
   }
 
-  if (Object.keys(allowed).length === 0) return { ok: true, oversized }
+  if (Object.keys(allowed).length === 0) return { ok: true, oversized, unreadable }
 
   try {
     await db.transaction('rw', db.photos, () => {
@@ -139,10 +143,10 @@ export async function putPhotos(entries) {
         db.photos.put(blob, filename)
       }
     })
-    return { ok: true, oversized }
+    return { ok: true, oversized, unreadable }
   } catch (err) {
     console.error('[photoStore] putPhotos error:', err)
-    return { ok: false, oversized }
+    return { ok: false, oversized, unreadable }
   }
 }
 

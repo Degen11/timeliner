@@ -683,6 +683,15 @@ html {
   );
 }
 
+/* Placeholders keep their space from the start but only show once the wait is
+   long enough to notice (BUSY_DELAY_MS), so a quick load never flickers. */
+.skeleton-late {
+  animation: skeleton-late 0.2s ease-out 0.2s backwards;
+}
+@keyframes skeleton-late {
+  from { opacity: 0; }
+}
+
 /* ── Radix UI component animations ── */
 @keyframes radix-overlay-in {
   from { opacity: 0; }

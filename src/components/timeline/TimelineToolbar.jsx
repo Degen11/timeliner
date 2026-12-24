@@ -648,16 +648,17 @@ export default function ToolbarContent({
       : `${yearSpan.min}\u2013${yearSpan.max}`
     : null
 
-  const metaLine = (
-    <span className="flex items-center gap-1.5 text-xs text-text-muted min-w-0">
+  const metaLine = (canRetry) => (
+    <span className="flex max-w-full items-center gap-1.5 text-xs text-text-muted min-w-0">
       <span className="whitespace-nowrap">{eventCountLabel}</span>
       {yearSpanLabel && (
         <>
           <span aria-hidden="true">·</span>
-          <span className="whitespace-nowrap">{yearSpanLabel}</span>
+          {/* Gives way first, so a save problem always stays readable */}
+          <span className="min-w-0 truncate">{yearSpanLabel}</span>
         </>
       )}
-      <SaveStatus />
+      <SaveStatus canRetry={canRetry} />
     </span>
   )
 
@@ -680,7 +681,8 @@ export default function ToolbarContent({
                 </span>
                 <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
               </span>
-              {metaLine}
+              {/* Inside a button here, so no button of its own */}
+              {metaLine(false)}
             </button>
           </TimelineManager>
           <MoreMenu
@@ -773,7 +775,7 @@ export default function ToolbarContent({
                 </button>
               </Tooltip>
             )}
-            {metaLine}
+            {metaLine(true)}
           </div>
         </div>
 

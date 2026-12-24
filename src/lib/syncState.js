@@ -66,6 +66,38 @@ export function clearUnsynced(timelineId, mark) {
   write(map)
 }
 
+// ─── Deleted timelines ───────────────────────────────────
+// A timeline deleted while the cloud can't be reached would come back on the
+// next start, because remote-only timelines are added to the list. Its id waits
+// here until the remote copy is really gone.
+
+const DELETED_KEY = 'timeliner_deleted_timelines'
+
+export function getDeletedTimelines() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeDeleted(ids) {
+  try {
+    if (ids.length === 0) localStorage.removeItem(DELETED_KEY)
+    else localStorage.setItem(DELETED_KEY, JSON.stringify(ids))
+  } catch { /* localStorage unavailable, non-critical */ }
+}
+
+export function markTimelineDeleted(timelineId) {
+  writeDeleted([...new Set([...getDeletedTimelines(), timelineId])])
+}
+
+/** The remote copy is gone, or the delete was undone. */
+export function forgetDeletedTimeline(timelineId) {
+  writeDeleted(getDeletedTimelines().filter((id) => id !== timelineId))
+}
+
 /** Forget a timeline entirely (e.g. it was deleted). */
 export function forgetUnsynced(timelineId) {
   clearUnsynced(timelineId)

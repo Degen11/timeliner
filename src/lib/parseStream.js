@@ -3,6 +3,8 @@
 // so events reach the review list while Claude is still writing the rest.
 // A plain JSON reply (older deploys, or a proxy that buffers) is handled too.
 
+import { REQUEST_TIMEOUT_MS } from '@/utils/constants'
+
 export class ParseRequestError extends Error {
   constructor(message, { status = null, partial = false } = {}) {
     super(message)
@@ -13,21 +15,67 @@ export class ParseRequestError extends Error {
   }
 }
 
+const NO_ANSWER = 'Timeliner couldn’t get an answer. Please try again.'
+const TOO_SLOW = 'Timeliner waited a while and got no answer. Please try again.'
+const GARBLED = 'The answer came back garbled. Please try again.'
+const STATUS_MESSAGES = {
+  408: TOO_SLOW,
+  413: 'That’s too much text for one go. Try it in smaller pieces.',
+  504: TOO_SLOW,
+}
+
 async function readErrorMessage(res) {
   try {
     const data = await res.json()
     if (data?.error) return data.error
   } catch {
-    // Not JSON (e.g. an HTML error page)
+    // Not JSON (e.g. the host's own HTML error page)
   }
-  return `Parsing failed (${res.status})`
+  return STATUS_MESSAGES[res.status] || NO_ANSWER
 }
 
 /**
  * Parse one piece of text. Calls onEvent(event) for every event as it
- * arrives and resolves with { truncated, count }. Throws ParseRequestError.
+ * arrives and resolves with { truncated, count }. Throws ParseRequestError,
+ * also when nothing at all has arrived for REQUEST_TIMEOUT_MS.STREAM_IDLE.
  */
-export async function streamParse({ text, photoFilenames = [], signal, onEvent }) {
+export async function streamParse({ text, photoFilenames, signal, onEvent }) {
+  const controller = new AbortController()
+  let count = 0
+  let timer
+  let timedOut = false
+  const stillAlive = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, REQUEST_TIMEOUT_MS.STREAM_IDLE)
+  }
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  stillAlive()
+  try {
+    return await readReply({
+      text,
+      photoFilenames,
+      signal: controller.signal,
+      onData: stillAlive,
+      onEvent: (event) => {
+        count++
+        onEvent?.(event)
+      },
+    })
+  } catch (err) {
+    if (timedOut) throw new ParseRequestError(TOO_SLOW, { partial: count > 0 })
+    throw err
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+async function readReply({ text, photoFilenames = [], signal, onData, onEvent }) {
   const res = await fetch('/api/parse', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -47,7 +95,9 @@ export async function streamParse({ text, photoFilenames = [], signal, onEvent }
 
   const contentType = res.headers?.get?.('content-type') || ''
   if (!contentType.includes('ndjson') || !res.body?.getReader) {
-    const data = await res.json()
+    const data = await res.json().catch((err) => {
+      throw err instanceof SyntaxError ? new ParseRequestError(GARBLED) : err
+    })
     for (const event of data.events || []) deliver(event)
     return { truncated: Boolean(data.truncated), count }
   }
@@ -68,13 +118,14 @@ export async function streamParse({ text, photoFilenames = [], signal, onEvent }
     if (msg.type === 'event' && msg.event) deliver(msg.event)
     else if (msg.type === 'done') finished = { truncated: Boolean(msg.truncated), count }
     else if (msg.type === 'error') {
-      throw new ParseRequestError(msg.error || 'Parsing failed', { partial: count > 0 })
+      throw new ParseRequestError(msg.error || NO_ANSWER, { partial: count > 0 })
     }
   }
 
   for (;;) {
     const { value, done } = await reader.read()
     if (done) break
+    onData()
     pending += decoder.decode(value, { stream: true })
     let nl
     while ((nl = pending.indexOf('\n')) !== -1) {

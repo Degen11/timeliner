@@ -26,6 +26,8 @@ const MAX_META_TITLE_LENGTH = 200
 const MAX_META_DESCRIPTION_LENGTH = 500
 const ALLOWED_EXPIRY_DAYS = [30, 90, 365]
 const DEFAULT_EXPIRY_DAYS = 90
+// PostgREST's code for .single() finding nothing
+const NO_ROWS_CODE = 'PGRST116'
 const MS_PER_DAY = 86_400_000
 
 // ─── Helpers ─────────────────────────────────────────────
@@ -144,7 +146,13 @@ async function handleGet(req, res) {
     .eq('id', id)
     .single()
 
-  if (error || !data) {
+  // Only "no such row" means the share is gone. Anything else is the database
+  // having trouble, and the link still works once that clears.
+  if (error && error.code !== NO_ROWS_CODE) {
+    console.error('Share fetch error:', error)
+    return res.status(503).json({ error: 'This timeline couldn’t be loaded. Try again in a moment.' })
+  }
+  if (!data) {
     return res.status(404).json({ error: 'Share not found' })
   }
 
@@ -205,7 +213,7 @@ async function handlePost(req, res) {
 
   if (error) {
     console.error('Share insert error:', error)
-    return res.status(500).json({ error: 'Failed to create share' })
+    return res.status(500).json({ error: 'The link couldn’t be created. Try again in a moment.' })
   }
 
   const origin = getTrustedOrigin(req)

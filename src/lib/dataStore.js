@@ -19,15 +19,13 @@ export async function saveData(data) {
 }
 
 /**
- * Load timeline data from IndexedDB.
- * Returns null if no data stored yet.
+ * Load timeline data from IndexedDB. Returns null if nothing is stored yet and
+ * throws when the browser can't read it: "no data" and "couldn't look" must
+ * never be mixed up, or a read error would show someone an empty app.
  */
 export async function loadData() {
-  try {
-    const result = await db.state.get(DATA_KEY)
-    return result || null
-  } catch (err) {
-    console.error('[dataStore] loadData error:', err)
-    return null
-  }
+  // Dexie doesn't reopen by itself after a failed open
+  if (!db.isOpen()) await db.open()
+  const result = await db.state.get(DATA_KEY)
+  return result || null
 }

@@ -4,6 +4,7 @@ import { formatEventDate, getISOYear } from '@/utils/dateUtils'
 import { IMPORT_DONE_CARDS_MAX, SHARE_LINK_DAYS, getEventColor } from '@/utils/constants'
 import { getSortedEvents } from '@/store/selectors'
 import { createServerShare, encodeTimeline } from '@/utils/shareEncoder'
+import { isOffline } from '@/utils/request'
 import { locateEvent } from '@/utils/sourceText'
 import { MAIN_BUTTON, PANEL, SIDE_BUTTON } from './styles'
 
@@ -50,7 +51,7 @@ function ShareButton({ name }) {
     making: 'Making a link…',
     ready: 'Link ready, tap to copy',
     copied: 'Link copied',
-    failed: 'Couldn’t make a link',
+    failed: isOffline() ? 'You’re offline, no link yet. Try again' : 'That didn’t work. Try again',
   }[state]
   return (
     <button type="button" onClick={handleClick} disabled={state === 'making'} className={`${SIDE_BUTTON} w-full sm:w-auto sm:text-lg`}>

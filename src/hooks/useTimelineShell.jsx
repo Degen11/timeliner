@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { useToolbar, useHideFooter, useSidebar, useMobileTab } from '@/components/layout/shellContexts'
 import Sidebar from '@/components/layout/Sidebar'
 import ToolbarContent from '@/components/timeline/TimelineToolbar'
+import { SidebarSkeleton, ToolbarSkeleton } from '@/components/timeline/EditorSkeleton'
 
 // Module-level map to store scroll positions per timeline (session-only)
 const scrollPositions = new Map()
@@ -13,7 +14,7 @@ const scrollPositions = new Map()
  *
  * @param {Object} opts
  * @param {boolean} opts.timelineActive
- * @param {boolean} opts.hasEvents
+ * @param {boolean} opts.booting - a saved timeline is on its way: hold its place
  * @param {number} opts.photoCount
  * @param {string} opts.timelineName
  * @param {Function} opts.onRenameTimeline
@@ -25,7 +26,7 @@ const scrollPositions = new Map()
  */
 export default function useTimelineShell({
   timelineActive,
-  hasEvents,
+  booting,
   photoCount,
   timelineName,
   onRenameTimeline,
@@ -43,7 +44,7 @@ export default function useTimelineShell({
   useEffect(() => {
     if (!mobileTabCtx) return
     const { mobileTab, setMobileTab } = mobileTabCtx
-    if (!timelineActive || !hasEvents) return
+    if (!timelineActive) return
 
     if (mobileTab === 'add') {
       setAddEventOpen(true)
@@ -59,21 +60,22 @@ export default function useTimelineShell({
       setDrawerOpen(true)
       setMobileTab('timeline')
     }
-  }, [mobileTabCtx, timelineActive, hasEvents, setAddEventOpen, setShowImport, setPhotoLibOpen])
+  }, [mobileTabCtx, timelineActive, setAddEventOpen, setShowImport, setPhotoLibOpen])
 
   // Footer visibility
   const setHideFooter = useHideFooter()
-  useEffect(() => {
-    const shouldHide = timelineActive && hasEvents
-    setHideFooter?.(shouldHide)
+  // Layout effects throughout, so the page never paints a frame without its
+  // sidebar and toolbar and then jumps
+  useLayoutEffect(() => {
+    setHideFooter?.(timelineActive || booting)
     return () => setHideFooter?.(false)
-  }, [timelineActive, hasEvents, setHideFooter])
+  }, [timelineActive, booting, setHideFooter])
 
   // Sidebar content
   const setSidebar = useSidebar()
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!setSidebar) return
-    if (timelineActive && hasEvents) {
+    if (timelineActive) {
       setSidebar(
         <Sidebar
           photoCount={photoCount}
@@ -82,10 +84,10 @@ export default function useTimelineShell({
         />
       )
     } else {
-      setSidebar(null)
+      setSidebar(booting ? <SidebarSkeleton /> : null)
     }
     return () => setSidebar?.(null)
-  }, [timelineActive, hasEvents, photoCount, setSidebar, setPhotoLibOpen, setShowShortcuts])
+  }, [timelineActive, booting, photoCount, setSidebar, setPhotoLibOpen, setShowShortcuts])
 
   // Toolbar content — stable ref for rename callback to avoid effect churn
   const onRenameRef = useRef(onRenameTimeline)
@@ -94,9 +96,9 @@ export default function useTimelineShell({
   })
 
   const setToolbar = useToolbar()
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!setToolbar) return
-    if (timelineActive && hasEvents) {
+    if (timelineActive) {
       setToolbar(
         <ToolbarContent
           setAddEventOpen={setAddEventOpen}
@@ -110,12 +112,12 @@ export default function useTimelineShell({
         />
       )
     } else {
-      setToolbar(null)
+      setToolbar(booting ? <ToolbarSkeleton /> : null)
     }
     return () => setToolbar?.(null)
   }, [
     timelineActive,
-    hasEvents,
+    booting,
     timelineName,
     photoCount,
     setToolbar,

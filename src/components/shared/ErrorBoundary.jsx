@@ -1,7 +1,54 @@
 import { Component } from 'react'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import ErrorState from './ErrorState'
+import { ChunkLoadError, resetFailedChunks } from '@/utils/lazyChunk'
+import { isOffline } from '@/utils/request'
 
+/** What a crash looks like on screen. `what` names the part that broke. */
+export function CrashMessage({ error, what, onRetry }) {
+  const reload = (
+    <Button variant="secondary" onClick={() => window.location.reload()}>
+      Reload page
+    </Button>
+  )
+  if (error instanceof ChunkLoadError) {
+    const offline = isOffline()
+    return (
+      <ErrorState
+        offline={offline}
+        title={`${what || 'This page'} didn’t load`}
+        description={
+          offline
+            ? 'You’re offline. Reconnect and try again. Your timelines are safe on this device.'
+            : 'The connection dropped, or there’s a newer version of Timeliner. Try again, and reload the page if that doesn’t help. Your timelines are safe on this device.'
+        }
+        onRetry={onRetry}
+      >
+        {reload}
+      </ErrorState>
+    )
+  }
+  return (
+    <ErrorState
+      title={what ? `${what} ran into a problem` : 'Something went wrong'}
+      description={
+        what
+          ? 'Your timeline is safe. Try again, or pick another view.'
+          : 'Timeliner hit an unexpected problem. Your timelines and photos are safe on this device.'
+      }
+      detail={error?.message}
+      onRetry={onRetry}
+    >
+      {reload}
+    </ErrorState>
+  )
+}
+
+/**
+ * Catches a crash below it. `what` names the part that broke ("This view"); by
+ * default it's the whole app. Code that didn't download gets its own message,
+ * and Try again downloads it again.
+ */
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
@@ -17,44 +64,13 @@ export default class ErrorBoundary extends Component {
   }
 
   handleReset = () => {
+    resetFailedChunks()
     this.setState({ hasError: false, error: null })
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex flex-col items-center justify-center py-20 px-4 text-center" role="alert">
-          <div className="rounded-full bg-error/10 p-4 mb-4">
-            <AlertTriangle size={32} className="text-error" />
-          </div>
-          <h2 className="font-display text-[25px] font-medium text-text-strong mb-2">
-            Something went wrong
-          </h2>
-          <p className="text-sm text-text-muted mb-2 max-w-md">
-            The app hit an unexpected error while rendering. Your timelines and photos are safe —
-            everything is stored locally on this device.
-          </p>
-          {this.state.error?.message && (
-            <pre className="text-xs text-text-muted bg-surface-raised border border-gray-200 rounded-lg px-3 py-2 mb-6 max-w-md overflow-x-auto whitespace-pre-wrap text-left">
-              {this.state.error.message}
-            </pre>
-          )}
-          <div className="flex gap-3">
-            <Button onClick={this.handleReset}>
-              <RefreshCw size={14} />
-              Try Again
-            </Button>
-            <Button variant="secondary" onClick={() => window.location.reload()}>
-              Reload Page
-            </Button>
-          </div>
-          <p className="text-xs text-text-muted mt-4">
-            If this keeps happening, reload the page or switch to a different view.
-          </p>
-        </div>
-      )
-    }
+    if (!this.state.hasError) return this.props.children
 
-    return this.props.children
+    return <CrashMessage error={this.state.error} what={this.props.what} onRetry={this.handleReset} />
   }
 }

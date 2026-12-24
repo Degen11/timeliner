@@ -26,6 +26,7 @@ vi.mock('@/store/useTimelineStore', () => {
 })
 vi.mock('@/lib/photoSync', () => ({ getRemotePhotoUrl: vi.fn(() => Promise.resolve(null)) }))
 
+import { PARSE_CHUNK_SIZE } from '@/utils/constants'
 import ImportFlow from '../import/ImportFlow'
 
 const PARSED = [
@@ -203,5 +204,25 @@ describe('ImportFlow other endings', () => {
     fireEvent.click(await parseAndOpenReview())
     await screen.findByRole('heading', { name: 'Your timeline is ready' })
     expect(onRenameTimeline).not.toHaveBeenCalled()
+  })
+
+  it('goes back for the part that failed and keeps what was picked', async () => {
+    // Two chunks: the second one fails the first time
+    state.draftText = `In 1990 Ana moved to Lisbon. ${'a '.repeat(PARSE_CHUNK_SIZE / 2)}\n\nIn 1995 she started a bakery.`
+    let down = true
+    vi.stubGlobal('fetch', vi.fn(async (_url, { body }) => {
+      const isSecond = JSON.parse(body).text.includes('1995')
+      if (isSecond && down) return { ok: false, status: 502, json: async () => ({ error: 'No answer. Please try again.' }) }
+      return { ok: true, json: async () => ({ events: [PARSED[isSecond ? 1 : 0]], truncated: false }) }
+    }))
+    renderFlow()
+    press('Make my timeline')
+    await waitForConfirm('Add 1 event')
+    expect(screen.getByText(/1 part of your text couldn’t be read/)).toBeInTheDocument()
+
+    down = false
+    press('Read the missing part')
+    await waitForConfirm('Add 2 events')
+    expect(screen.queryByText(/couldn’t be read/)).not.toBeInTheDocument()
   })
 })

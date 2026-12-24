@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { MotionConfig } from 'framer-motion'
 import { Analytics } from '@vercel/analytics/react'
@@ -12,8 +12,10 @@ import useKeyboardShortcuts from '@/hooks/useKeyboardShortcuts'
 import useTimelineStore from '@/store/useTimelineStore'
 import { revokeAllObjectUrls } from '@/lib/photoStore'
 import { applyDarkMode } from '@/utils/constants'
+import { lazyChunk } from '@/utils/lazyChunk'
+import SharedSkeleton from '@/components/shared/SharedSkeleton'
 
-const SharedViewPage = lazy(() => import('@/components/shared/SharedViewPage'))
+const SharedViewPage = lazyChunk(() => import('@/components/shared/SharedViewPage'))
 
 function AppContent() {
   useKeyboardShortcuts()
@@ -54,7 +56,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/timeline" element={<Navigate to="/" replace />} />
-        <Route path="/s" element={<Suspense fallback={null}><SharedViewPage /></Suspense>} />
+        <Route path="/s" element={<ErrorBoundary><Suspense fallback={<SharedSkeleton />}><SharedViewPage /></Suspense></ErrorBoundary>} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

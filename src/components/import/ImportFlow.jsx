@@ -11,6 +11,7 @@ import { EASE_OUT, MOTION_DURATION, SAMPLE_TEXTS } from '@/utils/constants'
 import { pushModal, popModal } from '@/utils/modalStack'
 import { suggestTimelineName } from '@/utils/sourceText'
 import { pluralize } from '@/utils/ui'
+import { readImages, unreadPhotosMessage } from '@/utils/readImages'
 import PasteStage from './PasteStage'
 import ReadingStage from './ReadingStage'
 import CheckStage from './CheckStage'
@@ -101,7 +102,7 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
   const boxRef = useRef(null)
   const headingRef = useRef(null)
 
-  const { found, start: readText, stop, load, reset } = useTextImport()
+  const { found, start: readText, stop, load, reset, retryMissing } = useTextImport()
   const { readFile } = useFileImport()
   const text = useTimelineStore((s) => s.draftText)
   const setText = useTimelineStore((s) => s.setDraftText)
@@ -176,28 +177,18 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
 
   const addPhotos = async () => {
     if (photos.length === 0) return
-    const entries = {}
-    await Promise.all(
-      photos.map(
-        (photo) =>
-          new Promise((resolve) => {
-            const reader = new FileReader()
-            reader.onloadend = () => {
-              entries[photo.name] = reader.result
-              resolve()
-            }
-            reader.readAsDataURL(photo.file)
-          })
-      )
-    )
-    useTimelineStore.getState().addToPhotoMap(entries)
+    const { entries, failed } = await readImages(photos.map((p) => p.file))
+    const store = useTimelineStore.getState()
+    if (failed < photos.length) store.addToPhotoMap(entries)
+    if (failed > 0) store.showToast(unreadPhotosMessage(failed), { variant: 'error' })
+    return photos.length - failed
   }
 
   const submitText = async () => {
     if (!text.trim()) {
       if (photos.length > 0 && hasExisting) {
-        await addPhotos()
-        useTimelineStore.getState().showToast(`Added ${pluralize(photos.length, 'photo')} to your library`, { variant: 'success' })
+        const added = await addPhotos()
+        if (added > 0) useTimelineStore.getState().showToast(`Added ${pluralize(added, 'photo')} to your library`, { variant: 'success' })
         setPhotos([])
         close()
         return
@@ -247,6 +238,16 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
       .map((e) => (dates[e.id] ? { ...e, ...dates[e.id], flagged: false, flagReason: null } : e))
     if (chosen.length === 0 || adding) return
     setAdding(true)
+    try {
+      await commitEvents(chosen)
+    } catch (err) {
+      console.error('[Timeliner] Adding imported events failed:', err)
+      useTimelineStore.getState().showToast('Those events couldn’t be added. They’re still here, so try again.', { variant: 'error' })
+    }
+    setAdding(false)
+  }
+
+  const commitEvents = async (chosen) => {
     const isNew = !hasExisting || destination === 'new'
     const store = useTimelineStore.getState()
     let skipped = 0
@@ -261,7 +262,6 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
     setDone({ events: chosen, text: fromFile ? '' : text, added: chosen.length - skipped, skipped, isNew })
     if (!fromFile) setText('')
     setPhotos([])
-    setAdding(false)
     setStage('done')
     reset()
   }
@@ -292,6 +292,7 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
           backLabel={fromFile ? 'Pick another file' : 'Back to my text'}
           onAdd={addEvents}
           adding={adding}
+          onRetryMissing={retryMissing}
         />
       )
     }

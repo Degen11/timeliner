@@ -7,6 +7,8 @@ import AnimatedModal from '@/components/shared/AnimatedModal'
 import PhotoLightbox from '@/components/shared/PhotoLightbox'
 import { formatEventDate } from '@/utils/dateUtils'
 import { haptic } from '@/utils/haptics'
+import { readImages, unreadPhotosMessage } from '@/utils/readImages'
+import { pluralize } from '@/utils/ui'
 
 const TABS = [
   { key: 'all', label: 'All' },
@@ -39,27 +41,22 @@ export default function PhotoLibrary({ open, onClose }) {
   const dragCounter = useRef(0)
 
   // ─── Upload handler ─────────────────────────────────────
-  const processFiles = (files) => {
-    const images = Array.from(files).filter((f) => f.type.startsWith('image/'))
-    if (images.length === 0) return
-    const entries = {}
-    let loaded = 0
-    setUploadProgress({ loaded: 0, total: images.length })
-    images.forEach((file) => {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        entries[file.name] = reader.result
-        loaded++
-        setUploadProgress({ loaded, total: images.length })
-        if (loaded === images.length) {
-          addToPhotoMap(entries)
-          haptic('light')
-          showToast(`Added ${images.length} photo${images.length !== 1 ? 's' : ''}`)
-          setUploadProgress(null)
-        }
-      }
-      reader.readAsDataURL(file)
-    })
+  const processFiles = async (files) => {
+    const all = Array.from(files)
+    const images = all.filter((f) => f.type.startsWith('image/'))
+    if (images.length === 0) {
+      if (all.length > 0) showToast('Only image files work here.', { variant: 'error' })
+      return
+    }
+    const { entries, failed } = await readImages(images, setUploadProgress)
+    setUploadProgress(null)
+    const added = Object.keys(entries).length
+    if (added > 0) {
+      addToPhotoMap(entries)
+      haptic('light')
+      showToast(`Added ${pluralize(added, 'photo')}`, { variant: 'success' })
+    }
+    if (failed > 0) showToast(unreadPhotosMessage(failed), { variant: 'error' })
   }
 
   const handleUpload = (e) => {

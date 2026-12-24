@@ -1,60 +1,20 @@
-import { lazy, Suspense, Component } from 'react'
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { Suspense } from 'react'
 import { VIEWS } from '@/utils/constants'
 import VerticalView from './VerticalView'
 import HorizontalView from './HorizontalView'
 import GridView from './GridView'
+import ErrorBoundary from '@/components/shared/ErrorBoundary'
 import ViewSkeleton from '@/components/shared/ViewSkeleton'
+import { lazyChunk } from '@/utils/lazyChunk'
 
-const VerticalCinematic = lazy(() => import('./VerticalCinematic'))
-const VerticalMagazine = lazy(() => import('./VerticalMagazine'))
-const VerticalNarrative = lazy(() => import('./VerticalNarrative'))
-const HorizontalPanoramic = lazy(() => import('./HorizontalPanoramic'))
-const HorizontalFilmStrip = lazy(() => import('./HorizontalFilmStrip'))
-const HorizontalWave = lazy(() => import('./HorizontalWave'))
-const MapView = lazy(() => import('./MapView'))
-const GraphView = lazy(() => import('./GraphView'))
-
-class ViewErrorBoundary extends Component {
-  constructor(props) {
-    super(props)
-    this.state = { hasError: false, error: null }
-  }
-
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error }
-  }
-
-  componentDidCatch(error, errorInfo) {
-    console.error('View render error:', error, errorInfo)
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-          <div className="rounded-full bg-red-50 p-3 mb-3">
-            <AlertTriangle size={24} className="text-error" />
-          </div>
-          <h3 className="font-display text-[21px] font-medium text-text-strong mb-1">
-            View failed to render
-          </h3>
-          <p className="text-sm text-text-muted mb-4 max-w-sm">
-            {this.state.error?.message || 'Something went wrong rendering this view.'}
-          </p>
-          <button
-            onClick={() => this.setState({ hasError: false, error: null })}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary text-white px-4 py-2 text-sm font-medium hover:bg-primary-hover transition-colors cursor-pointer"
-          >
-            <RefreshCw size={14} />
-            Try Again
-          </button>
-        </div>
-      )
-    }
-    return this.props.children
-  }
-}
+const VerticalCinematic = lazyChunk(() => import('./VerticalCinematic'))
+const VerticalMagazine = lazyChunk(() => import('./VerticalMagazine'))
+const VerticalNarrative = lazyChunk(() => import('./VerticalNarrative'))
+const HorizontalPanoramic = lazyChunk(() => import('./HorizontalPanoramic'))
+const HorizontalFilmStrip = lazyChunk(() => import('./HorizontalFilmStrip'))
+const HorizontalWave = lazyChunk(() => import('./HorizontalWave'))
+const MapView = lazyChunk(() => import('./MapView'))
+const GraphView = lazyChunk(() => import('./GraphView'))
 
 function TimelineViewRenderer({
   activeView,
@@ -162,7 +122,7 @@ function TimelineViewRenderer({
     )
   }
 
-  return <ViewErrorBoundary key={boundaryKey}>{view}</ViewErrorBoundary>
+  return <ErrorBoundary key={boundaryKey} what="This view">{view}</ErrorBoundary>
 }
 
 export default TimelineViewRenderer

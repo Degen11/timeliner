@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ExternalLink, Link2Off, List, GripHorizontal, LayoutGrid, MapPin, GitBranch, Clock, Copy, Sun, Moon } from 'lucide-react'
-import LZString from 'lz-string'
 import { pluralize } from '@/utils/ui'
 import { VIEWS, applyDarkMode } from '@/utils/constants'
 import useTimelineStore from '@/store/useTimelineStore'
@@ -9,10 +8,12 @@ import useDocumentMeta from '@/hooks/useDocumentMeta'
 import TimelineViewRenderer from '@/components/timeline/TimelineViewRenderer'
 import EventDetailView from '@/components/timeline/EventDetailView'
 import EmptyState from './EmptyState'
+import ErrorState from './ErrorState'
+import SharedSkeleton from './SharedSkeleton'
 import { getYearSpan } from '@/store/selectors'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Button } from '@/components/ui/Button'
-import { parseLooseEvents } from '@/schemas/event'
+import { loadShare } from '@/utils/loadShare'
 
 const VIEW_OPTIONS = [
   { key: VIEWS.VERTICAL, label: 'Vertical', icon: List },
@@ -22,10 +23,23 @@ const VIEW_OPTIONS = [
   { key: VIEWS.GRAPH, label: 'Graph', icon: GitBranch },
 ]
 
+// The link may be fine: it's worth asking again
+const RETRYABLE = {
+  offline: { title: 'You\u2019re offline', description: 'Reconnect to the internet and try again. The link itself may be fine.' },
+  busy: { title: 'Too many tries at once', description: 'Wait a minute, then try again. The link itself is fine.' },
+  failed: { title: 'This timeline didn\u2019t load', description: 'The connection dropped or the server is having trouble. The link itself may be fine, so try again in a moment.' },
+}
+// Nothing here will bring these back
+const DEAD_LINK = {
+  expired: { title: 'This link has expired', description: 'Shared timelines are only kept for a set time. Ask the person who sent it to share it again.' },
+  'not-found': { title: 'This timeline isn\u2019t here', description: 'It may have been deleted. Ask the person who sent the link to share it again.' },
+  invalid: { title: 'This link doesn\u2019t work', description: 'Part of it may be missing. Check you copied the whole link, or ask the person who sent it for a new one.' },
+}
+
 export default function SharedViewPage() {
   const [events, setEvents] = useState(null)
   const [meta, setMeta] = useState(null)
-  const [error, setError] = useState(null) // null | 'invalid' | 'expired' | 'not-found'
+  const [error, setError] = useState(null) // null or a ShareError reason
   const [activeView, setActiveView] = useState(VIEWS.VERTICAL)
   const [copied, setCopied] = useState(false)
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'))
@@ -56,51 +70,26 @@ export default function SharedViewPage() {
     })
   }
 
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    async function loadShare() {
-      // Check for server-side share ID first
-      const shareId = searchParams.get('id')
-      if (shareId) {
-        try {
-          const res = await fetch(`/api/share?id=${encodeURIComponent(shareId)}`)
-          if (res.ok) {
-            const result = await res.json()
-            if (result && result.events) {
-              // Shared data is untrusted (anyone can create a share) — coerce it
-              // through the loose schema before rendering or copying it.
-              setEvents(parseLooseEvents(result.events))
-              setMeta(result.meta || {})
-              return
-            }
-          } else if (res.status === 410) {
-            setError('expired')
-            return
-          } else if (res.status === 404) {
-            setError('not-found')
-            return
-          }
-        } catch {
-          // fall through to hash-based
-        }
+    const controller = new AbortController()
+    loadShare({ id: shareId, hash: window.location.hash.slice(1) }, controller.signal).then(
+      (shared) => {
+        if (controller.signal.aborted) return
+        setEvents(shared.events)
+        setMeta(shared.meta)
+      },
+      (err) => {
+        if (!controller.signal.aborted) setError(err.reason || 'failed')
       }
+    )
+    return () => controller.abort()
+  }, [shareId, attempt])
 
-      // Fall back to hash-based LZ decoding
-      try {
-        const hash = window.location.hash.slice(1)
-        if (!hash) {
-          setError('invalid')
-          return
-        }
-        const json = LZString.decompressFromEncodedURIComponent(hash)
-        const data = JSON.parse(json)
-        setEvents(parseLooseEvents(data))
-      } catch {
-        setError('invalid')
-      }
-    }
-
-    loadShare()
-  }, [searchParams])
+  const retry = () => {
+    setError(null)
+    setAttempt((n) => n + 1)
+  }
 
   const handleCopyToTimelines = () => {
     if (!events || events.length === 0) return
@@ -109,17 +98,16 @@ export default function SharedViewPage() {
     // polluting or depending on the current working state.
     saveCurrentAsTimeline(name, events)
     setCopied(true)
-    showToast(`Copied ${events.length} events to "${name}"`)
+    showToast(`Copied ${pluralize(events.length, 'event')} to “${name}”`, { variant: 'success' })
     setTimeout(() => setCopied(false), 3000)
   }
 
+  if (RETRYABLE[error]) {
+    const { title, description } = RETRYABLE[error]
+    return <ErrorState title={title} description={description} offline={error === 'offline'} onRetry={retry} />
+  }
   if (error) {
-    const errorMessages = {
-      expired: { title: 'This link has expired', description: 'Shared timelines are only kept for a set time. Ask the person who sent it to share it again.' },
-      'not-found': { title: 'We can\u2019t find this timeline', description: 'It may have been deleted. Ask the person who sent the link to share it again.' },
-      invalid: { title: 'This link doesn\u2019t work', description: 'Part of it may be missing. Check you copied the whole link, or ask the person who sent it for a new one.' },
-    }
-    const { title, description } = errorMessages[error] || errorMessages.invalid
+    const { title, description } = DEAD_LINK[error]
     return (
       <EmptyState icon={Link2Off} title={title} description={description}>
         <Button asChild>
@@ -129,13 +117,7 @@ export default function SharedViewPage() {
     )
   }
 
-  if (!events) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <span className="animate-spin h-6 w-6 border-2 border-gray-300 border-t-primary rounded-full" />
-      </div>
-    )
-  }
+  if (!events) return <SharedSkeleton />
 
   if (events.length === 0) {
     return (
