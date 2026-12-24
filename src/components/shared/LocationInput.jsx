@@ -132,6 +132,8 @@ export default function LocationInput({
   const handleChange = (e) => {
     const val = e.target.value
     setQuery(val)
+    // Straight away, so saving the form never misses what was typed
+    onChange(val)
     clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => fetchSuggestions(val), DEBOUNCE_MS)
   }
@@ -148,7 +150,6 @@ export default function LocationInput({
     if (!open || suggestions.length === 0) {
       if (e.key === 'Enter') {
         e.preventDefault()
-        onChange(query)
         inputRef.current?.blur()
       }
       return
@@ -165,7 +166,6 @@ export default function LocationInput({
       if (activeIdx >= 0) {
         acceptSuggestion(suggestions[activeIdx])
       } else {
-        onChange(query)
         setOpen(false)
         inputRef.current?.blur()
       }
@@ -181,12 +181,7 @@ export default function LocationInput({
     abortRef.current?.abort()
     setLoading(false)
     // Delay to allow click on suggestion
-    setTimeout(() => {
-      setOpen(false)
-      if (query !== value) {
-        onChange(query)
-      }
-    }, 200)
+    setTimeout(() => setOpen(false), 200)
   }
 
   const handleClear = () => {

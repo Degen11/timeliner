@@ -26,6 +26,8 @@ export default function useEventForm(initialValues = null) {
   const addCustomTag = useTimelineStore((s) => s.addCustomTag)
 
   const [form, setForm] = useState(initialValues || EMPTY_FORM)
+  // { text, people }: the names the form was filled with
+  const [startingPeople, setStartingPeople] = useState(null)
   const [newTag, setNewTag] = useState('')
   const [errors, setErrors] = useState({})
 
@@ -81,7 +83,9 @@ export default function useEventForm(initialValues = null) {
     }
   }
 
-  const getPeople = () => parsePeopleString(form.people)
+  // Untouched names go back as they were: "King, Jr." would split at its comma
+  const getPeople = () =>
+    startingPeople?.text === form.people ? startingPeople.people : parsePeopleString(form.people)
 
   const setRecurrence = (recurrence) => {
     setForm((prev) => ({ ...prev, recurrence }))
@@ -98,7 +102,8 @@ export default function useEventForm(initialValues = null) {
     }))
   }
 
-  const resetForm = (values) => {
+  const resetForm = (values, people = null) => {
+    setStartingPeople(people && { text: values.people, people })
     setForm(values || EMPTY_FORM)
     setNewTag('')
     setErrors({})

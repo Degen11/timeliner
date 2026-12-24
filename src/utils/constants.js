@@ -544,6 +544,23 @@ export function isSafeLinkUrl(url) {
 }
 
 /**
+ * Turn a typed web address into one that opens: "example.com/a" gets its
+ * https://, since a scheme-less link would resolve inside this site. Returns
+ * null for anything that isn't a web address.
+ */
+export function normalizeLinkUrl(text) {
+  const typed = text.trim()
+  const url = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`
+  try {
+    const { hostname, username } = new URL(url)
+    const isHost = hostname.includes('.') || hostname === 'localhost'
+    return isHost && !username && !/\s/.test(typed) ? url : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Escape a string for safe HTML embedding.
  * Handles &, <, >, and " characters.
  */

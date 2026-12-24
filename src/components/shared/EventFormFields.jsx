@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Repeat, Link, FileText, Music, Plus, X, ExternalLink, Flag, Check, ChevronRight } from 'lucide-react'
 import { Textarea } from '@/components/ui/Input'
@@ -9,7 +9,7 @@ import WhenField from '@/components/shared/WhenField'
 import LocationInput from '@/components/shared/LocationInput'
 import TagPicker from '@/components/shared/TagPicker'
 import PeopleInput from '@/components/shared/PeopleInput'
-import { RECURRENCE_OPTIONS, isSafeLinkUrl } from '@/utils/constants'
+import { RECURRENCE_OPTIONS, isSafeLinkUrl, normalizeLinkUrl } from '@/utils/constants'
 
 /**
  * Animated error message for form fields.
@@ -71,19 +71,54 @@ export function DisclosureRow({ icon: Icon, label, summary, children, defaultOpe
   )
 }
 
+const NOT_A_LINK = 'That isn’t a web address. Try one like https://example.com.'
+
 const ATTACHMENT_ICONS = { link: Link, document: FileText, audio: Music }
 
 function AttachmentsEditor({ attachments, addAttachment, removeAttachment }) {
   const [attachUrl, setAttachUrl] = useState('')
   const [attachLabel, setAttachLabel] = useState('')
   const [attachType, setAttachType] = useState('link')
+  const [showError, setShowError] = useState(false)
+  const urlRef = useRef(null)
+  const errorId = useId()
+
+  const unreadable = attachUrl.trim() !== '' && !normalizeLinkUrl(attachUrl)
+  const error = showError && unreadable ? NOT_A_LINK : null
+
+  const handleUrl = (e) => {
+    const { value } = e.target
+    setAttachUrl(value)
+    setShowError(false)
+    // Holds the form back, so it can't save without a link that needs fixing
+    e.target.setCustomValidity(value.trim() && !normalizeLinkUrl(value) ? NOT_A_LINK : '')
+  }
 
   const handleAdd = () => {
-    const url = attachUrl.trim()
-    if (!url) return
+    if (!attachUrl.trim()) return
+    const url = normalizeLinkUrl(attachUrl)
+    if (!url) {
+      setShowError(true)
+      return
+    }
     addAttachment({ type: attachType, url, label: attachLabel.trim() || undefined })
     setAttachUrl('')
     setAttachLabel('')
+    urlRef.current?.setCustomValidity('')
+  }
+
+  // A link that's typed out counts, with or without a press on "Add"
+  const handleBlur = (e) => {
+    const to = e.relatedTarget
+    // Still in this row or its type menu, or the whole window lost focus
+    if (e.currentTarget.contains(to) || to?.closest('[role="listbox"]') || document.activeElement === e.target) return
+    handleAdd()
+  }
+
+  const addOnEnter = (e) => {
+    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    handleAdd()
   }
 
   const fieldCls =
@@ -123,7 +158,7 @@ function AttachmentsEditor({ attachments, addAttachment, removeAttachment }) {
           })}
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5" onBlur={handleBlur}>
         <Select value={attachType} onValueChange={setAttachType}>
           <SelectTrigger className="h-11 sm:h-9 w-auto shrink-0 bg-surface px-2.5 shadow-none" aria-label="Attachment type">
             <SelectValue />
@@ -135,23 +170,25 @@ function AttachmentsEditor({ attachments, addAttachment, removeAttachment }) {
           </SelectContent>
         </Select>
         <input
-          type="url"
+          ref={urlRef}
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
           value={attachUrl}
-          onChange={(e) => setAttachUrl(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              handleAdd()
-            }
-          }}
+          onChange={handleUrl}
+          onKeyDown={addOnEnter}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           placeholder="https://…"
           aria-label="Attachment URL"
-          className={`${fieldCls} flex-[2_1_10rem]`}
+          className={`${fieldCls} flex-[2_1_10rem] ${error ? 'border-error focus-visible:ring-error/20' : ''}`}
         />
         <input
           type="text"
           value={attachLabel}
           onChange={(e) => setAttachLabel(e.target.value)}
+          onKeyDown={addOnEnter}
           placeholder="Label (optional)"
           aria-label="Attachment label"
           className={`${fieldCls} flex-[1_1_7rem]`}
@@ -165,6 +202,7 @@ function AttachmentsEditor({ attachments, addAttachment, removeAttachment }) {
           Add
         </button>
       </div>
+      <FieldError message={error} id={errorId} />
     </div>
   )
 }

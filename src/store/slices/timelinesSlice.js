@@ -21,13 +21,11 @@ import {
   forgetDeletedTimeline,
 } from '@/lib/syncState'
 import { cancelSync, enqueueRemote, pushInBackground, pushUnsynced } from '../remoteSync'
-import { NO_INSIGHTS, cancelInsights } from './uiSlice'
+import { cancelInsights, freshTimelineUI } from './uiSlice'
 
 function generateTimelineId() {
   return 'tl_' + crypto.randomUUID().slice(0, 12)
 }
-
-const EMPTY_FILTERS = { search: '', people: [], tags: [], dateFrom: '', dateTo: '' }
 
 /**
  * Saves the currently active timeline's events into the timelines array
@@ -267,7 +265,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         timelines,
         activeTimelineId: id,
         events: structuredClone(eventsToSave),
-        ...(eventsOverride && NO_INSIGHTS),
+        ...(eventsOverride && freshTimelineUI()),
         canUndo: false,
         canRedo: false,
       })
@@ -311,9 +309,8 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         // Restore undo/redo availability for this timeline's restored stacks
         // instead of hardcoding false (which left undo unreachable after a switch).
         ...historyFlags(),
-        ...NO_INSIGHTS,
+        ...freshTimelineUI(),
         saveStatus: 'idle',
-        filters: EMPTY_FILTERS,
       })
       persist({ ...get(), events, activeTimelineId: id })
     },
@@ -330,11 +327,10 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
       if (state.activeTimelineId === id) {
         updates.activeTimelineId = null
         updates.events = []
-        updates.filters = EMPTY_FILTERS
         updates.canUndo = false
         updates.canRedo = false
         updates.saveStatus = 'idle'
-        Object.assign(updates, NO_INSIGHTS)
+        Object.assign(updates, freshTimelineUI())
         cancelInsights()
       }
       resetHistory(id)
@@ -417,8 +413,7 @@ export function createTimelinesSlice(set, get, { persist, sync }) {
         events: [],
         canUndo: false,
         canRedo: false,
-        ...NO_INSIGHTS,
-        filters: EMPTY_FILTERS,
+        ...freshTimelineUI(),
       })
       persist({ ...get(), timelines, activeTimelineId: id, events: [] })
 

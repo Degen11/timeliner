@@ -78,26 +78,29 @@ export default function SearchInput({
     saveHistory(updated)
   }
 
+  const flushDebounce = (val) => {
+    clearTimeout(debounceRef.current)
+    debounceRef.current = null
+    onChange(val)
+  }
+
   const handleChange = (e) => {
     const val = e.target.value
     setLocalValue(val)
     clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => onChange(val), SEARCH_DEBOUNCE_MS)
-  }
-
-  const flushDebounce = (val) => {
-    clearTimeout(debounceRef.current)
-    onChange(val)
+    debounceRef.current = setTimeout(() => flushDebounce(val), SEARCH_DEBOUNCE_MS)
   }
 
   const handleBlur = () => {
+    // Text still waiting goes in now, before whatever took the focus acts: a
+    // moment later it would undo a "Clear all" or land on another timeline
+    if (debounceRef.current) flushDebounce(localValue)
     // Delay to allow click on history item
     setTimeout(() => {
       if (containerRef.current && !containerRef.current.contains(document.activeElement)) {
         setFocused(false)
         if (localValue.trim()) {
           commitSearch(localValue)
-          flushDebounce(localValue)
         }
       }
     }, 150)

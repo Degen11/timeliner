@@ -330,7 +330,8 @@ export default function InsightsPanel({ onEditEvent }) {
   })
 
   const handleAdd = (insight, { quiet = false } = {}) => {
-    if (!insight.suggestedEvent) return null
+    // The row stays clickable while it slides away
+    if (!insight.suggestedEvent || useTimelineStore.getState().dismissedInsightIds.includes(insight.id)) return null
     const event = buildEvent(insight.suggestedEvent)
     addEvent(event)
     dismissInsight(insight.id)
@@ -370,6 +371,8 @@ export default function InsightsPanel({ onEditEvent }) {
     if (fix.datePrecision && fix.field !== 'location') {
       changes.datePrecision = fix.datePrecision
     }
+    // The text it was read from no longer says when it was
+    if (fix.field === 'dateStart') changes.dateRaw = fix.newValue
 
     updateEvent(target.id, changes)
     showToast(`Updated "${target.title}"`, { variant: 'success' })

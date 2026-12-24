@@ -1,3 +1,4 @@
+import { createEventScanner, isValidISODate } from './parse.js'
 import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './rateLimit.js'
 
 const RATE_LIMIT_MAX_REQUESTS = 5
@@ -116,7 +117,7 @@ function validateEvents(body) {
   }
   if (events.length > MAX_EVENTS) {
     return {
-      error: `Too many events. Maximum ${MAX_EVENTS} allowed (you sent ${events.length}).`,
+      error: `Timeliner can check up to ${MAX_EVENTS} events at once, and this timeline has ${events.length}.`,
       status: 400,
     }
   }
@@ -208,17 +209,74 @@ function extractJson(content) {
     const start = jsonStr.search(/[{[]/)
     const end = Math.max(jsonStr.lastIndexOf('}'), jsonStr.lastIndexOf(']'))
     if (start !== -1 && end > start) {
-      return JSON.parse(jsonStr.slice(start, end + 1))
+      try {
+        return JSON.parse(jsonStr.slice(start, end + 1))
+      } catch { /* cut short: see below */ }
     }
+    // Long answers can stop at max_tokens: keep the insights that are complete
+    const insights = createEventScanner().push(jsonStr)
+    if (insights.length > 0) return { insights }
     throw err
   }
 }
 
+const PRECISIONS = ['day', 'month', 'year', 'decade', 'approximate']
+const FIXABLE_FIELDS = ['dateStart', 'dateEnd', 'location']
+
+const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+const isoDate = (v) => (typeof v === 'string' && isValidISODate(v) ? v : null)
+const textList = (v) => (Array.isArray(v) ? v.map(text).filter(Boolean) : [])
+
+// The app writes suggestions and fixes straight into the timeline, so anything
+// the model made up that an event can't hold is dropped here
+function normalizeSuggestion(raw) {
+  const title = text(raw?.title)
+  const dateStart = isoDate(raw?.dateStart)
+  if (!title || !dateStart) return undefined
+  return {
+    title,
+    description: text(raw.description),
+    dateStart,
+    dateEnd: isoDate(raw.dateEnd),
+    datePrecision: PRECISIONS.includes(raw.datePrecision) ? raw.datePrecision : 'year',
+    people: textList(raw.people),
+    tags: textList(raw.tags),
+    location: text(raw.location),
+  }
+}
+
+function normalizeFix(raw) {
+  if (!text(raw?.eventTitle) || !FIXABLE_FIELDS.includes(raw.field)) return null
+  const isDate = raw.field !== 'location'
+  const newValue = isDate ? isoDate(raw.newValue) : text(raw.newValue)
+  // A place without a value opens the place picker; a date needs one
+  if (isDate && !newValue) return null
+  return {
+    eventTitle: raw.eventTitle,
+    field: raw.field,
+    oldValue: text(raw.oldValue),
+    newValue,
+    ...(isDate && PRECISIONS.includes(raw.datePrecision) && { datePrecision: raw.datePrecision }),
+  }
+}
+
 function normalizeInsights(parsed) {
-  return (parsed.insights || []).map((insight, i) => ({
-    ...insight,
-    id: `ins_${Date.now()}_${i}`,
-  }))
+  const raw = Array.isArray(parsed) ? parsed : parsed?.insights
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((insight) => text(insight?.title))
+    .map((insight, i) => {
+      const { suggestedEvent, suggestedFix, suggestedFixes, ...rest } = insight
+      const fixes = (Array.isArray(suggestedFixes) ? suggestedFixes : [suggestedFix]).map(normalizeFix).filter(Boolean)
+      return {
+        ...rest,
+        description: text(insight.description) ?? '',
+        relatedEventTitles: textList(insight.relatedEventTitles),
+        suggestedEvent: normalizeSuggestion(suggestedEvent),
+        ...(fixes.length > 0 && { suggestedFixes: fixes }),
+        id: `ins_${Date.now()}_${i}`,
+      }
+    })
 }
 
 // ─── Handler ─────────────────────────────────────────────

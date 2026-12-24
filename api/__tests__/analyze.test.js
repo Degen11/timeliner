@@ -75,7 +75,7 @@ describe('analyze.js handler', () => {
     const tooMany = Array.from({ length: 501 }, (_, i) => ({ title: `Event ${i}`, dateStart: `2000-01-0${i % 9 + 1}` }))
     await handler(makeReq('POST', { events: tooMany }), res)
     expect(res.statusCode).toBe(400)
-    expect(res.body.error).toMatch(/Too many events/)
+    expect(res.body.error).toMatch(/up to 500 events/)
   })
 
   it('returns 429 when rate limited', async () => {
@@ -211,6 +211,46 @@ describe('analyze.js handler', () => {
     expect(sentEvent.people).toHaveLength(10)
     expect(sentEvent.people.every((p) => p.length <= 100)).toBe(true)
     expect(calledBody.messages[0].content.length).toBeLessThan(5_000)
+  })
+
+  const answer = (text) =>
+    fetch.mockResolvedValue({ ok: true, json: async () => ({ content: [{ type: 'text', text }], usage: {} }) })
+
+  it('drops suggestions the timeline couldn’t hold', async () => {
+    answer(JSON.stringify({
+      insights: [
+        null,
+        { type: 'gap', description: 'no title' },
+        { type: 'gap', title: 'Bad dates', suggestedEvent: { title: 'X', dateStart: '1990-02-31' } },
+        { type: 'gap', title: 'Good', dateStart: '1990', suggestedEvent: { title: ' Y ', dateStart: '1990', dateEnd: 'later', datePrecision: 'century', people: ['Ada', 4], tags: 'x', location: 7 } },
+        {
+          type: 'inconsistency', title: 'Fixes', suggestedFixes: [
+            { eventTitle: 'Born', field: 'id', newValue: 'evt_1' },
+            { eventTitle: 'Born', field: 'dateStart', newValue: 'soon' },
+            { eventTitle: 'Born', field: 'dateStart', newValue: '1951-02', datePrecision: 'month' },
+            { eventTitle: 'Born', field: 'location' },
+          ],
+        },
+      ],
+    }))
+    await handler(makeReq('POST', { events: SAMPLE_EVENTS }), res)
+    const { insights } = res.body
+    expect(insights.map((i) => i.title)).toEqual(['Bad dates', 'Good', 'Fixes'])
+    expect(insights[0].suggestedEvent).toBeUndefined()
+    expect(insights[1].suggestedEvent).toEqual({
+      title: 'Y', description: null, dateStart: '1990', dateEnd: null, datePrecision: 'year', people: ['Ada'], tags: [], location: null,
+    })
+    expect(insights[2].suggestedFixes).toEqual([
+      { eventTitle: 'Born', field: 'dateStart', oldValue: null, newValue: '1951-02', datePrecision: 'month' },
+      { eventTitle: 'Born', field: 'location', oldValue: null, newValue: null },
+    ])
+  })
+
+  it('keeps the finished insights when the answer was cut short', async () => {
+    answer('{ "insights": [{ "type": "gap", "title": "Whole" }, { "type": "gap", "title": "Cut o')
+    await handler(makeReq('POST', { events: SAMPLE_EVENTS }), res)
+    expect(res.statusCode).toBe(200)
+    expect(res.body.insights.map((i) => i.title)).toEqual(['Whole'])
   })
 
   it('handles markdown-fenced JSON from Claude', async () => {

@@ -102,6 +102,15 @@ function pushUndo(events) {
  * (e.g. batch tag + batch delete + undo) each see the previous mutation's
  * result instead of all reading the same stale state.
  */
+// Selected events that were deleted, merged or undone away no longer count
+function pruneSelection(get, set) {
+  const selected = get().selectedEventIds
+  if (!selected?.length) return
+  const ids = new Set(get().events.map((e) => e.id))
+  const left = selected.filter((id) => ids.has(id))
+  if (left.length < selected.length) set({ selectedEventIds: left })
+}
+
 function drainQueue(get, set, { persist, sync }) {
   if (isCommitting || commitQueue.length === 0) return
   isCommitting = true
@@ -115,6 +124,7 @@ function drainQueue(get, set, { persist, sync }) {
     pushUndo(get().events)
     const events = transformer(get().events)
     set({ events, canUndo: true, canRedo: false })
+    pruneSelection(get, set)
     persist({ ...get(), events })
     sync(get)
   } finally {
@@ -611,6 +621,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
       const canUndo = undoStack.length > 0
       const canRedo = true
       set({ events: previous, canUndo, canRedo })
+      pruneSelection(get, set)
       keepRestored(get().activeTimelineId, previous)
       get()._keepLinkedPhotos?.()
       persist({ ...get(), events: previous })
@@ -627,6 +638,7 @@ export function createEventsSlice(set, get, { persist, sync }) {
       const canUndo = true
       const canRedo = redoStack.length > 0
       set({ events: next, canUndo, canRedo })
+      pruneSelection(get, set)
       keepRestored(get().activeTimelineId, next)
       get()._keepLinkedPhotos?.()
       persist({ ...get(), events: next })

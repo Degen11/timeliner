@@ -55,17 +55,29 @@ describe('useFilterParams', () => {
 
     renderHook(() => useFilterParams())
 
-    expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: '1950' }))
+    expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: '1950' }), { history: 'replace' })
   })
 
   it('nulls a URL param when its store filter is cleared', () => {
-    const setFilters = vi.fn()
-    // Store has no dateFrom but the URL still carries from=1950 → should be nulled out
-    mockState = { filters: { ...emptyStoreFilters }, setFilters }
+    mockState = { filters: { ...emptyStoreFilters, dateFrom: '1950' }, setFilters: vi.fn() }
     urlState = { ...emptyUrl, from: '1950' }
+    const { rerender } = renderHook(() => useFilterParams())
 
-    renderHook(() => useFilterParams())
-
+    mockState = { ...mockState, filters: { ...emptyStoreFilters } }
+    rerender()
     expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: null }))
+  })
+
+  it('follows the browser’s Back button instead of putting the filter back', () => {
+    const setFilters = vi.fn()
+    mockState = { filters: { ...emptyStoreFilters, search: 'boat' }, setFilters }
+    urlState = { ...emptyUrl, q: 'boat' }
+    const { rerender } = renderHook(() => useFilterParams())
+    setFilters.mockClear()
+
+    urlState = { ...emptyUrl }
+    rerender()
+    expect(setFilters).toHaveBeenCalledWith(emptyStoreFilters)
+    expect(setUrlFilters).not.toHaveBeenCalled()
   })
 })

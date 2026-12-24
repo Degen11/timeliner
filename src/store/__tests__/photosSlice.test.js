@@ -136,3 +136,37 @@ describe('relinkPhoto', () => {
     expect(store().events.map((e) => e.photos)).toEqual([[], []])
   })
 })
+
+describe('switching timelines', () => {
+  it('leaves nothing of the last one behind', async () => {
+    const filters = { search: '', people: [], tags: [], dateFrom: '', dateTo: '' }
+    const dirty = { selectedEventIds: ['a1'], detailEvent: ev('a1'), reviewMode: true, filters }
+    const clean = { selectedEventIds: [], detailEvent: null, reviewMode: false }
+    const check = (label) => {
+      expect(store(), label).toMatchObject(clean)
+      // A new object, so the page starts over even when no filter was set
+      expect(store().filters, label).not.toBe(filters)
+      useTimelineStore.setState(dirty)
+    }
+    useTimelineStore.setState(dirty)
+    await store().loadTimeline('tl_B')
+    check('open')
+    await store().createNewTimeline('New')
+    check('create')
+    await store().saveCurrentAsTimeline('Copy', [ev('x')])
+    check('copy')
+    store().deleteTimeline(store().activeTimelineId)
+    check('delete')
+  })
+
+  it('forgets selected events once they’re gone', () => {
+    useTimelineStore.setState({ selectedEventIds: ['a1', 'a2'] })
+    store().deleteEvent('a1')
+    expect(store().selectedEventIds).toEqual(['a2'])
+    store().undo()
+    store().addEvent(ev('a3'))
+    store().selectEvents(['a2', 'a3'])
+    store().undo()
+    expect(store().selectedEventIds).toEqual(['a2'])
+  })
+})
