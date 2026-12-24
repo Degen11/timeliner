@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@/utils/haptics', () => ({ haptic: vi.fn() }))
 vi.mock('@/lib/dataService', () => ({ removeEventRemote: vi.fn(() => Promise.resolve()) }))
@@ -437,6 +437,27 @@ describe('appendEvents', () => {
   })
 })
 
+describe('appendEvents, when nothing may go missing', () => {
+  beforeEach(() => {
+    resetHistory('tl_test')
+    resetHistory()
+  })
+
+  it('counts events skipped for their id', () => {
+    const { state } = makeStore([makeEvent({ id: 'dup' })])
+    expect(state.appendEvents([makeEvent({ id: 'dup' })])).toEqual({ added: 0, duplicatesSkipped: 1 })
+  })
+
+  it('adds every event the person ticked, under a new id when theirs is taken', () => {
+    const existing = makeEvent({ id: 'dup', title: 'Moved to New York City', dateStart: '1990-01-01' })
+    const { state } = makeStore([existing])
+    const result = state.appendEvents([{ ...existing }, { ...existing, id: 'other' }], { keepDuplicates: true })
+    expect(result).toEqual({ added: 2, duplicatesSkipped: 0 })
+    expect(state.events).toHaveLength(3)
+    expect(new Set(state.events.map((e) => e.id)).size).toBe(3)
+  })
+})
+
 // ─── batchAddTag / batchRemoveTag ─────────────────────────
 
 describe('batch tag operations', () => {
@@ -845,5 +866,35 @@ describe('moveEventDate (drag-to-redate)', () => {
     state.moveEventDate('b', 3)
     expect(state.events.map((e) => e.dateStart)).toEqual(['2001-02-03', null])
     expect(state.showToast).not.toHaveBeenCalled()
+  })
+})
+
+describe('deletes that were undone without the toast', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    resetHistory()
+    removeEventRemote.mockClear()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('Ctrl+Z keeps the event in the cloud', () => {
+    const event = makeEvent()
+    const { state } = makeStore([event])
+    state.deleteEvent(event.id)
+    state.undo()
+    expect(localStorage.getItem('timeliner_pending_deletes')).toBeNull()
+    vi.advanceTimersByTime(UNDO_WINDOW_MS)
+    expect(removeEventRemote).not.toHaveBeenCalled()
+  })
+
+  it('still deletes the ones that stay deleted', () => {
+    const [a, b] = [makeEvent(), makeEvent()]
+    const { state } = makeStore([a, b])
+    state.deleteEvent(a.id)
+    state.deleteEvent(b.id)
+    state.undo()
+    vi.advanceTimersByTime(UNDO_WINDOW_MS)
+    expect(removeEventRemote.mock.calls).toEqual([['tl_test', a.id]])
   })
 })

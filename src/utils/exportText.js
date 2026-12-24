@@ -33,7 +33,7 @@ function buildPrintHTML(events) {
     body += `<div class="year">${escapeHtml(String(year))}</div>`
     for (const e of evts) {
       body += '<div class="event">'
-      body += `<div class="event-date">${escapeHtml(e.dateRaw || e.dateStart || 'Unknown')}</div>`
+      body += `<div class="event-date">${escapeHtml(formatEventDate(e))}</div>`
       body += `<div class="event-title">${escapeHtml(e.title || '')}</div>`
       if (e.description) body += `<div class="event-desc">${escapeHtml(e.description)}</div>`
       if (e.flagged) body += `<div class="flagged">⚠ ${escapeHtml(e.flagReason || 'Flagged')}</div>`

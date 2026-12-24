@@ -23,12 +23,11 @@ export function enqueueRemote(timelineId, write) {
 }
 
 function pushTimeline({ id, name, sortOrder, activeView, events }) {
-  return enqueueRemote(id, () =>
-    Promise.all([
-      syncTimelineRemote({ id, name, sortOrder, activeView }),
-      syncEventsRemote(id, events),
-    ])
-  )
+  // The timeline goes first: its events can't be stored until it exists
+  return enqueueRemote(id, async () => {
+    await syncTimelineRemote({ id, name, sortOrder, activeView })
+    await syncEventsRemote(id, events)
+  })
 }
 
 /**
@@ -99,7 +98,7 @@ export async function syncWithRetry(get) {
 
   const tl = timelines.find((t) => t.id === activeTimelineId)
   const name = tl?.name || 'Untitled'
-  const mark = getUnsyncedMark(activeTimelineId) ?? undefined
+  const mark = getUnsyncedMark(activeTimelineId)
   const snapshot = structuredClone(events)
 
   for (let attempt = 0; attempt <= MAX_SYNC_RETRIES; attempt++) {

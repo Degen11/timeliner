@@ -50,6 +50,30 @@ function mapRowToEvent(row) {
 
 export { mapEventToRow, mapRowToEvent }
 
+// The API returns at most 1,000 rows per request by default and says nothing
+// about the rest, so anything that can grow is read page by page.
+const PAGE_SIZE = 1000
+// Ids travel in the URL, which has a length limit
+const DELETE_BATCH = 100
+
+/**
+ * Read every row of a query. `makeQuery` builds it with a stable order and an
+ * exact count; this adds the range. Returns { rows } or { error }, never part
+ * of the rows: a cut-off list would look like events had been deleted.
+ */
+async function fetchAllRows(makeQuery) {
+  const rows = []
+  for (;;) {
+    const { data, error, count } = await makeQuery().range(rows.length, rows.length + PAGE_SIZE - 1)
+    if (error) return { error }
+    const page = data || []
+    rows.push(...page)
+    // The count copes with projects whose limit is lower than PAGE_SIZE
+    const more = count == null ? page.length === PAGE_SIZE : rows.length < count
+    if (page.length === 0 || !more) return { rows }
+  }
+}
+
 // ─── Timelines ────────────────────────────────────────────
 
 async function fetchTimelines() {
@@ -135,25 +159,28 @@ export async function syncEvents(timelineId, events) {
   // Remove remote events that no longer exist locally, but only if they
   // were created before this sync started. This prevents deleting
   // events created by other devices during the sync window.
-  const { data: remoteEvents, error: fetchError } = await supabase
-    .from('events')
-    .select('id, created_at')
-    .eq('timeline_id', timelineId)
-    .lt('created_at', syncStartedAt)
+  const { rows: remoteEvents, error: fetchError } = await fetchAllRows(() =>
+    supabase
+      .from('events')
+      .select('id, created_at', { count: 'exact' })
+      .eq('timeline_id', timelineId)
+      .lt('created_at', syncStartedAt)
+      .order('id', { ascending: true })
+  )
 
   if (fetchError) {
     console.error('syncEvents fetch-for-delete error:', fetchError)
     throw new Error(`syncEvents fetch-for-delete: ${fetchError.message}`)
   }
 
-  const toDelete = (remoteEvents || []).map((r) => r.id).filter((id) => !localIds.has(id))
+  const toDelete = remoteEvents.map((r) => r.id).filter((id) => !localIds.has(id))
 
-  if (toDelete.length > 0) {
+  for (let i = 0; i < toDelete.length; i += DELETE_BATCH) {
     const { error: deleteError } = await supabase
       .from('events')
       .delete()
       .eq('timeline_id', timelineId)
-      .in('id', toDelete)
+      .in('id', toDelete.slice(i, i + DELETE_BATCH))
     if (deleteError) {
       console.error('syncEvents cleanup error:', deleteError)
       throw new Error(`syncEvents cleanup: ${deleteError.message}`)
@@ -203,13 +230,17 @@ export async function loadInitialData() {
   const timelines = await fetchTimelines()
   if (!timelines || timelines.length === 0) return null
 
-  // Single query for all events across all timelines (replaces N+1 loop)
+  // One query for all events across all timelines (replaces N+1 loop)
   const timelineIds = timelines.map((tl) => tl.id)
-  const { data: allEvents, error } = await supabase
-    .from('events')
-    .select('*')
-    .in('timeline_id', timelineIds)
-    .order('sort_index', { ascending: true })
+  const { rows: allEvents, error } = await fetchAllRows(() =>
+    supabase
+      .from('events')
+      .select('*', { count: 'exact' })
+      .in('timeline_id', timelineIds)
+      .order('timeline_id', { ascending: true })
+      .order('sort_index', { ascending: true })
+      .order('id', { ascending: true })
+  )
 
   if (error) {
     // Abort the whole remote load on a partial failure. Returning timelines
@@ -221,7 +252,7 @@ export async function loadInitialData() {
 
   // Group events by timeline_id
   const eventsByTimeline = new Map()
-  for (const row of allEvents || []) {
+  for (const row of allEvents) {
     const list = eventsByTimeline.get(row.timeline_id) || []
     list.push(mapRowToEvent(row))
     eventsByTimeline.set(row.timeline_id, list)
@@ -233,7 +264,6 @@ export async function loadInitialData() {
     sortOrder: tl.sort_order,
     activeView: tl.active_view,
     events: eventsByTimeline.get(tl.id) || [],
-    photoMap: {},
     createdAt: tl.created_at,
     updatedAt: tl.updated_at,
   }))

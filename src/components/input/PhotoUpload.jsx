@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { haptic } from '@/utils/haptics'
+import { uniquePhotoName } from '@/utils/readImages'
+import useTimelineStore from '@/store/useTimelineStore'
 
 export default function PhotoUpload({ photos, onPhotosChange }) {
   const [isDragging, setIsDragging] = useState(false)
@@ -15,12 +17,15 @@ export default function PhotoUpload({ photos, onPhotosChange }) {
   }, [])
 
   const handleFiles = (fileList) => {
+    const taken = new Set([...Object.keys(useTimelineStore.getState().photoMap), ...photos.map((p) => p.name)])
     const newPhotos = Array.from(fileList)
       .filter((f) => f.type.startsWith('image/'))
       .map((file) => {
         const objectUrl = URL.createObjectURL(file)
         objectUrlsRef.current.push(objectUrl)
-        return { file, name: file.name, objectUrl }
+        const name = uniquePhotoName(file.name, taken)
+        taken.add(name)
+        return { file, name, objectUrl }
       })
     if (newPhotos.length > 0) haptic('light')
     onPhotosChange([...photos, ...newPhotos])
@@ -73,7 +78,10 @@ export default function PhotoUpload({ photos, onPhotosChange }) {
               multiple
               accept="image/*"
               className="sr-only"
-              onChange={(e) => handleFiles(e.target.files)}
+              onChange={(e) => {
+                handleFiles(e.target.files)
+                e.target.value = '' // so the same photo can be picked again after removing it
+              }}
             />
           </label>
         </p>

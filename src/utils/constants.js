@@ -36,6 +36,8 @@ export const STORAGE_KEY = 'timeliner_data'
 export const MAX_TEXT_LENGTH = 200_000
 export const PARSE_CHUNK_SIZE = 40_000
 export const PARSE_CHUNK_CONCURRENCY = 2
+// Photo names one /api/parse request may carry (its MAX_PHOTO_FILENAMES)
+export const MAX_PARSE_PHOTOS = 100
 
 // Drag-to-redate on the horizontal views: pointer travel before a press
 // becomes a drag, so a click still opens the card
@@ -562,6 +564,23 @@ export function isSafeLinkUrl(url) {
     return protocol === 'https:' || protocol === 'http:'
   } catch {
     return false
+  }
+}
+
+/**
+ * Turn a typed web address into one that opens: "example.com/a" gets its
+ * https://, since a scheme-less link would resolve inside this site. Returns
+ * null for anything that isn't a web address.
+ */
+export function normalizeLinkUrl(text) {
+  const typed = text.trim()
+  const url = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`
+  try {
+    const { hostname, username } = new URL(url)
+    const isHost = hostname.includes('.') || hostname === 'localhost'
+    return isHost && !username && !/\s/.test(typed) ? url : null
+  } catch {
+    return null
   }
 }
 

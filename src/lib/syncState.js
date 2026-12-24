@@ -33,6 +33,7 @@ function write(map) {
 }
 
 let lastMark = 0
+const marksThisSession = new Map() // timelineId → its newest mark, synced or not
 
 /** Record an unsynced local change. Returns a marker for clearUnsynced. */
 export function markUnsynced(timelineId) {
@@ -41,8 +42,19 @@ export function markUnsynced(timelineId) {
   // markers and a sync that started between them can't clear the second one
   const mark = Math.max(Date.now(), lastMark + 1)
   lastMark = mark
+  marksThisSession.set(timelineId, mark)
   write({ ...read(), [timelineId]: mark })
   return mark
+}
+
+/** The newest marker given out so far, to compare against with changedSince. */
+export function currentMark() {
+  return lastMark
+}
+
+/** Whether a timeline changed here after `mark`, even if that has synced since. */
+export function changedSince(timelineId, mark) {
+  return (marksThisSession.get(timelineId) ?? 0) > mark
 }
 
 /** Current marker for a timeline, or null if it has no unsynced changes. */
@@ -56,7 +68,8 @@ export function hasUnsyncedChanges(timelineId) {
 
 /**
  * Clear the flag after a successful sync. Pass the marker read when the sync
- * started: if a newer edit was marked meanwhile, the flag stays.
+ * started: if a newer edit was marked meanwhile, the flag stays. Null means
+ * nothing was flagged then, so whatever is flagged now is newer.
  */
 export function clearUnsynced(timelineId, mark) {
   const map = read()

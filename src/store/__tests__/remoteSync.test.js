@@ -152,3 +152,24 @@ describe('on a bad connection', () => {
     expect(statuses).toEqual(['idle'])
   })
 })
+
+describe('order and markers', () => {
+  it('creates the timeline before its events, which can’t be stored without it', async () => {
+    const { get } = makeState()
+    let release
+    syncTimelineRemote.mockImplementation(() => new Promise((r) => { release = r }))
+    const done = syncWithRetry(get)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(syncEventsRemote).not.toHaveBeenCalled()
+    release()
+    await done
+    expect(syncEventsRemote).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves an edit made during a sync flagged, even if nothing was flagged when it began', async () => {
+    const { get } = makeState()
+    syncEventsRemote.mockImplementation(async () => { markUnsynced('tl_1') })
+    await syncWithRetry(get)
+    expect(hasUnsyncedChanges('tl_1')).toBe(true)
+  })
+})

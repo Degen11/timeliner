@@ -5,17 +5,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // table and operation.
 const calls = []
 let responses
-const respond = (table, op) => {
-  const queue = responses[`${table}.${op}`] || []
+const respond = (table, op, chain) => {
+  const queued = responses[`${table}.${op}`] || []
+  if (typeof queued === 'function') return queued(chain)
+  const queue = queued
   return queue.length > 0 ? queue.shift() : { data: [], error: null }
 }
 function builder(table) {
   const entry = { table, op: 'select', chain: [] }
   calls.push(entry)
   const b = {
-    then: (resolve, reject) => Promise.resolve(respond(table, entry.op)).then(resolve, reject),
+    then: (resolve, reject) => Promise.resolve(respond(table, entry.op, entry.chain)).then(resolve, reject),
   }
-  for (const m of ['select', 'upsert', 'delete', 'update', 'insert', 'eq', 'lt', 'in', 'order', 'limit']) {
+  for (const m of ['select', 'upsert', 'delete', 'update', 'insert', 'eq', 'lt', 'in', 'order', 'limit', 'range']) {
     b[m] = (...args) => {
       if (['upsert', 'delete', 'update', 'insert'].includes(m)) entry.op = m
       entry.chain.push([m, ...args])
@@ -136,5 +138,46 @@ describe('loadInitialData', () => {
   it('returns null when there are no remote timelines', async () => {
     responses['timelines.select'] = [{ data: [], error: null }]
     expect(await loadInitialData()).toBeNull()
+  })
+})
+
+// The API answers with at most 1,000 rows, whatever was asked for
+describe('more events than one response holds', () => {
+  const API_CAP = 1000
+  const capped = (rows) => (chain) => {
+    const range = chain.find(([m]) => m === 'range')
+    const from = range ? range[1] : 0
+    const to = range ? range[2] : Infinity
+    return { data: rows.slice(from, Math.min(to + 1, from + API_CAP)), error: null }
+  }
+  const timelineRow = { id: 'tl_1', name: 'One', sort_order: 'date-asc', active_view: 'vertical' }
+
+  it('loads every event, not just the first page', async () => {
+    const rows = Array.from({ length: 2300 }, (_, i) => mapEventToRow(ev(`e${i}`), 'tl_1', i))
+    responses['timelines.select'] = [{ data: [timelineRow], error: null }]
+    responses['events.select'] = capped(rows)
+    const [timeline] = await loadInitialData()
+    expect(timeline.events).toHaveLength(2300)
+    expect(timeline.events.at(-1).id).toBe('e2299')
+  })
+
+  it('returns null when a later page fails, never part of a timeline', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rows = Array.from({ length: 1500 }, (_, i) => mapEventToRow(ev(`e${i}`), 'tl_1', i))
+    responses['timelines.select'] = [{ data: [timelineRow], error: null }]
+    responses['events.select'] = (chain) => {
+      const from = chain.find(([m]) => m === 'range')?.[1] ?? 0
+      return from > 0 ? { data: null, error: { message: 'timeout' } } : capped(rows)(chain)
+    }
+    expect(await loadInitialData()).toBeNull()
+    errorSpy.mockRestore()
+  })
+
+  it('removes every event that’s gone here, in requests short enough to send', async () => {
+    responses['events.select'] = capped(Array.from({ length: 1500 }, (_, i) => ({ id: `gone${i}` })))
+    await syncEvents('tl_1', [ev('keep')])
+    const deletes = calls.filter((c) => c.op === 'delete').map((c) => c.chain.find(([m]) => m === 'in')[2])
+    expect(deletes.flat()).toHaveLength(1500)
+    expect(Math.max(...deletes.map((ids) => ids.length))).toBeLessThanOrEqual(200)
   })
 })

@@ -27,7 +27,9 @@ export default function EventFormShell({
 
   useHotkeys('mod+enter', (e) => {
     e.preventDefault()
-    formRef.current?.requestSubmit()
+    // Leaving the field first lets it hand over what's still being typed
+    document.activeElement?.blur()
+    setTimeout(() => formRef.current?.requestSubmit())
   }, { enabled: open, enableOnFormTags: true, enableOnContentEditable: true })
 
   return (

@@ -18,6 +18,16 @@ export const NO_INSIGHTS = {
   dismissedInsightIds: [],
 }
 
+/** What a timeline opens with: nothing picked, open or filtered from the last one. */
+export const freshTimelineUI = () => ({
+  ...NO_INSIGHTS,
+  selectedEventIds: [],
+  detailEvent: null,
+  reviewMode: false,
+  // A new object each time: the page goes back to its start when this changes
+  filters: { search: '', people: [], tags: [], dateFrom: '', dateTo: '' },
+})
+
 // The check in flight. An answer for a timeline that's no longer open is ignored.
 let insightsRequest = null
 

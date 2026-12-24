@@ -52,6 +52,7 @@ function TimelineRow({
             <input
               value={renameDraft}
               onChange={(e) => setRenameDraft(e.target.value)}
+              aria-label="Timeline name"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') onRename(tl.id)
                 if (e.key === 'Escape') onCancelRename()
@@ -65,12 +66,14 @@ function TimelineRow({
             />
             <button
               onClick={() => onRename(tl.id)}
+              aria-label="Save name"
               className="p-1 pointer-coarse:p-3 text-success cursor-pointer"
             >
               <Check size={12} />
             </button>
             <button
               onClick={onCancelRename}
+              aria-label="Cancel renaming"
               className={`p-1 pointer-coarse:p-3 cursor-pointer ${dark ? 'text-sidebar-muted' : 'text-text-muted'}`}
             >
               <X size={12} />
@@ -258,7 +261,8 @@ export default function TimelineManager({ dark = false, children }) {
           {timelines.map((tl, i) => (
             <TimelineRow
               key={tl.id}
-              tl={tl}
+              // The open timeline's own entry is only refreshed on a switch
+              tl={tl.id === activeTimelineId ? { ...tl, events } : tl}
               index={i}
               dark={dark}
               isActive={tl.id === activeTimelineId}

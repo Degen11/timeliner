@@ -224,22 +224,6 @@ export async function deletePhoto(filename) {
 }
 
 /**
- * Remove all photos (e.g. when clearing a timeline).
- */
-export async function clearAllPhotos() {
-  for (const url of objectUrlCache.values()) {
-    URL.revokeObjectURL(url)
-  }
-  objectUrlCache.clear()
-
-  try {
-    await db.photos.clear()
-  } catch (err) {
-    console.error('[photoStore] clearAllPhotos error:', err)
-  }
-}
-
-/**
  * Migrate photos from localStorage's photoMap into IndexedDB.
  */
 export async function migrateFromLocalStorage(storageKey) {

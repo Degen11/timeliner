@@ -91,13 +91,17 @@ export default function SharedViewPage() {
     setAttempt((n) => n + 1)
   }
 
-  const handleCopyToTimelines = () => {
-    if (!events || events.length === 0) return
+  const handleCopyToTimelines = async () => {
+    if (!events || events.length === 0 || copied) return
+    setCopied(true)
     const name = meta?.title || 'Imported Timeline'
     // Pass events directly so they're saved into the new timeline without
     // polluting or depending on the current working state.
-    saveCurrentAsTimeline(name, events)
-    setCopied(true)
+    if (!(await saveCurrentAsTimeline(name, events))) {
+      setCopied(false)
+      showToast('Your browser couldn’t open your saved timelines, so nothing was copied. Try again.', { variant: 'error' })
+      return
+    }
     showToast(`Copied ${pluralize(events.length, 'event')} to “${name}”`, { variant: 'success' })
     setTimeout(() => setCopied(false), 3000)
   }

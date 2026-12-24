@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { setCustomTagRegistry, LOCAL_SAVE_DEBOUNCE_MS, TOAST_DURATION } from '@/utils/constants'
 import { loadLocal, saveLocal, removeEventRemote } from '@/lib/dataService'
 import { debouncedSync, pushUnsynced } from './remoteSync'
+import { createTabSync } from './tabSync'
 import { createEventsSlice, flushPendingDeletes } from './slices/eventsSlice'
 import { createPhotosSlice } from './slices/photosSlice'
 import { createUISlice } from './slices/uiSlice'
@@ -26,7 +27,10 @@ function saveNow() {
   const state = unsavedState
   if (!state) return
   unsavedState = null
-  saveLocal(state).then(({ ok }) => reportLocalSave(ok))
+  saveLocal(state).then(({ ok }) => {
+    reportLocalSave(ok)
+    if (ok) tabSync.announce()
+  })
 }
 
 function debouncedSaveToStorage(state) {
@@ -140,5 +144,16 @@ const useTimelineStore = create((set, get) => {
 
 // Flush any pending remote deletes that survived a crash/tab close
 flushPendingDeletes(removeEventRemote)
+
+// ─── Other open tabs ──────────────────────────────────────
+
+const tabSync = createTabSync(useTimelineStore.getState, useTimelineStore.setState, {
+  hasPending: () => unsavedState !== null,
+  persist: debouncedSaveToStorage,
+})
+useTimelineStore.subscribe((state, before) => {
+  if (before._hydrating && !state._hydrating) tabSync.loaded()
+})
+if (import.meta.hot) import.meta.hot.dispose(() => tabSync.close())
 
 export default useTimelineStore

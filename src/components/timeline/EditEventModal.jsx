@@ -62,7 +62,7 @@ export default function EditEventModal({ event, onClose }) {
       tags: event.tags || [],
       recurrence: event.recurrence || null,
       attachments: event.attachments || [],
-    })
+    }, event.people || [])
     setPhotoUploaderOpen(false)
     setIsSubmitting(false)
     people.reset()

@@ -386,7 +386,7 @@ export async function downloadPDF(events) {
       y = cardTop + CP + 2
 
       // Date — quiet eyebrow (normal case, like the cards)
-      const dateStr = e.dateRaw || e.dateStart || 'Unknown'
+      const dateStr = formatEventDate(e)
       pdf.setFontSize(8.5)
       pdf.setFont('times', 'normal')
       pdf.setTextColor(...COL.subtle)

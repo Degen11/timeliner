@@ -1,5 +1,6 @@
 import LZString from 'lz-string'
 import { parseLooseEvents } from '@/schemas/event'
+import { withUniqueIds } from './importHelpers'
 import { fetchWithTimeout, isOffline } from './request'
 
 /** Why a shared timeline didn't open: 'invalid' | 'expired' | 'not-found' | 'offline' | 'busy' | 'failed'. */
@@ -21,7 +22,7 @@ async function loadFromServer(id, signal) {
       if (!res.ok) throw new ShareError(REASON_BY_STATUS[res.status] || 'failed')
       const result = await res.json()
       if (!Array.isArray(result?.events)) throw new ShareError('failed')
-      return { events: parseLooseEvents(result.events), meta: result.meta || {} }
+      return { events: withUniqueIds(parseLooseEvents(result.events)), meta: result.meta || {} }
     })
   } catch (err) {
     if (err instanceof ShareError || signal?.aborted) throw err
@@ -33,7 +34,7 @@ function loadFromHash(hash) {
   try {
     const data = JSON.parse(LZString.decompressFromEncodedURIComponent(hash))
     if (!data) throw new Error('empty')
-    return { events: parseLooseEvents(data), meta: {} }
+    return { events: withUniqueIds(parseLooseEvents(data)), meta: {} }
   } catch {
     throw new ShareError('invalid')
   }

@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { CheckSquare, Loader2, X, SlidersHorizontal } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { EXPECTS_TIMELINE, IS_FIRST_VISIT } from '@/lib/dataService'
-import { getFilteredEvents, getSortedEvents } from '@/store/selectors'
+import { getFilteredEvents, getSortedEvents, getTimelinePhotoNames } from '@/store/selectors'
 import { VIEWS, MOTION_DURATION, EASE_OUT as EASE, prefersReducedMotion } from '@/utils/constants'
 import { printTimeline } from '@/utils/exportText'
 import { Button } from '@/components/ui/Button'
@@ -110,7 +110,7 @@ export default function TimelinePage({ openImport = false }) {
   const filters = useTimelineStore((s) => s.filters)
   const setFilters = useTimelineStore((s) => s.setFilters)
   const clearFilters = useTimelineStore((s) => s.clearFilters)
-  const photoMap = useTimelineStore((s) => s.photoMap)
+  const photoCount = useTimelineStore((s) => getTimelinePhotoNames(s).length)
   const sortOrder = useTimelineStore((s) => s.sortOrder)
   const groupZoom = useTimelineStore((s) => s.groupZoom)
   // Derive the name string inside the selector so the page doesn't re-render on
@@ -141,7 +141,6 @@ export default function TimelinePage({ openImport = false }) {
   const [isFirstLoad, setIsFirstLoad] = useState(true)
   const [isLoadingMore, startLoadMore] = useTransition()
   const loadMorePrevCount = useRef(null)
-  const photoCount = Object.keys(photoMap).length
   const hasEvents = events.length > 0
 
   // A timeline without events is still a timeline: only someone who has none
