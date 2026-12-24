@@ -118,6 +118,21 @@ describe('og helpers', () => {
     }
     walk(tree)
   })
+
+  it('sets the box model and positioning on every box, not leaving them to Satori', () => {
+    const tree = buildShareImageTree({ title: 'T', eventCount: 1, span: '1990', cards: [{ lead: '1990', detail: 'May', title: 'x' }] })
+    const positions = []
+    const walk = (n) => {
+      if (!n || typeof n !== 'object' || n.type === 'img') return
+      expect(n.props.style.boxSizing).toBe('border-box')
+      positions.push(n.props.style.position)
+      const c = n.props.children
+      ;(Array.isArray(c) ? c : [c]).forEach(walk)
+    }
+    walk(tree)
+    expect(positions.filter((p) => p === 'absolute')).toHaveLength(1)
+    expect(positions.every((p) => p === 'relative' || p === 'absolute')).toBe(true)
+  })
 })
 
 describe('GET /api/og', () => {
