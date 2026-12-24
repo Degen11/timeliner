@@ -70,7 +70,7 @@ export default function WhenField({ id, value, onChange, error, errorId, statusI
           type="text"
           value={text}
           onChange={(e) => handleText(e.target.value)}
-          placeholder="e.g. June 1994, summer 1994, the 1990s"
+          placeholder="e.g. summer 1994, the 1990s"
           autoComplete="off"
           spellCheck={false}
           aria-required="true"
@@ -112,7 +112,7 @@ export default function WhenField({ id, value, onChange, error, errorId, statusI
               <button
                 type="button"
                 onClick={() => setExact(alternative.value)}
-                className="ml-auto text-[13px] text-text-default underline decoration-gray-300 underline-offset-[3px] hover:text-text-strong hover:decoration-text-strong cursor-pointer"
+                className="tap-pad ml-auto text-[13px] text-text-default underline decoration-gray-300 underline-offset-[3px] hover:text-text-strong hover:decoration-text-strong cursor-pointer"
               >
                 {alternative.label}
               </button>

@@ -14,7 +14,7 @@ function ColorDot({ tag }) {
 }
 
 const chipCls =
-  'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors duration-150 cursor-pointer'
+  'tap-pad [--tap-pad:3px] [--tap-pad-x:3px] inline-flex h-8 pointer-coarse:h-9 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors duration-150 cursor-pointer'
 
 /**
  * Tag selector for the event form: the event's tags as removable chips, a few
@@ -93,7 +93,7 @@ export default function TagPicker({
             Find or create tag
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="flex max-h-80 w-64 flex-col p-0">
+        <PopoverContent align="start" className="flex max-h-[min(20rem,var(--radix-popover-content-available-height))] w-64 flex-col p-0">
           <div className="shrink-0 border-b border-gray-200 p-2">
             <input
               value={newTag}
@@ -119,7 +119,7 @@ export default function TagPicker({
                   type="button"
                   onClick={() => onToggleTag(tag)}
                   aria-pressed={active}
-                  className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-sm text-text-default transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+                  className="flex w-full min-w-0 items-center gap-2 px-3 py-2 pointer-coarse:py-3 text-sm text-text-default transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
                 >
                   <span
                     className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${
@@ -141,7 +141,7 @@ export default function TagPicker({
               <button
                 type="button"
                 onClick={onAddCustomTag}
-                className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-text-strong transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+                className="flex w-full items-center gap-2 px-3 py-2 pointer-coarse:py-3 text-sm font-medium text-text-strong transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
               >
                 <Plus size={14} className="text-text-muted" aria-hidden="true" />
                 Create “{query}”

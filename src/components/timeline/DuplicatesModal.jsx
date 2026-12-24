@@ -141,7 +141,7 @@ export default function DuplicatesModal({ open, onClose, events }) {
       label="Find duplicate events"
       open={open}
       onClose={handleClose}
-      className="bg-surface rounded-xl shadow-2xl max-w-2xl w-full sm:mx-4 max-h-[85vh] flex flex-col overflow-hidden modal-surface"
+      className="bg-surface sm:rounded-xl shadow-2xl max-w-2xl w-full sm:mx-4 max-h-[92dvh] sm:max-h-[85vh] flex flex-col overflow-hidden modal-surface"
     >
       <div className="flex shrink-0 items-start justify-between gap-4 px-5 sm:px-6 pt-4 sm:pt-5 pb-4">
         <div className="min-w-0 space-y-1">

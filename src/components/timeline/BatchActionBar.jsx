@@ -237,7 +237,7 @@ export default function BatchActionBar() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 24 }}
       transition={SPRING.SNAPPY}
-      className="fixed bottom-20 sm:bottom-4 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[36rem] sm:max-w-[calc(100vw-2rem)] z-[1090] flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-surface shadow-[0_20px_44px_-18px_rgba(60,45,20,0.32),0_2px_6px_-2px_rgba(60,45,20,0.08)] dark:shadow-[0_20px_44px_-12px_rgba(0,0,0,0.7)]"
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] short:bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 left-2 right-2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[36rem] sm:max-w-[calc(100vw-2rem)] z-[1090] flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-surface shadow-[0_20px_44px_-18px_rgba(60,45,20,0.32),0_2px_6px_-2px_rgba(60,45,20,0.08)] dark:shadow-[0_20px_44px_-12px_rgba(0,0,0,0.7)]"
     >
       {/* What's selected */}
       <div className="flex items-center gap-3 border-b border-gray-100 py-2 pl-4 pr-2">

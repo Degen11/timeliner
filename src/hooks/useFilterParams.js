@@ -10,60 +10,74 @@ const filterParsers = {
   to: parseAsString.withDefault(''),
 }
 
-const nuqsOptions = { history: 'push', shallow: false }
-
-const keyOf = (filters) => JSON.stringify([filters.search, filters.people, filters.tags, filters.dateFrom, filters.dateTo])
-const NO_FILTERS_KEY = keyOf({ search: '', people: [], tags: [], dateFrom: '', dateTo: '' })
+// Replace, not push: the store drives the URL, so an entry per filter would only
+// put dead steps between the reader and the page they came from
+const nuqsOptions = { history: 'replace', shallow: false }
 
 /**
  * Bidirectional sync between URL search params and Zustand filter state.
  * - URL params → Zustand on mount (restores filters from shared URLs)
  * - Zustand → URL params on filter changes (keeps URL in sync)
- * - URL params → Zustand when the browser's Back or Forward moved the URL
  */
 export default function useFilterParams() {
   const [urlFilters, setUrlFilters] = useQueryStates(filterParsers, nuqsOptions)
   const filters = useTimelineStore((s) => s.filters)
   const setFilters = useTimelineStore((s) => s.setFilters)
-  // The filters both sides last agreed on, to tell which one moved
-  const agreed = useRef(null)
+  const initialized = useRef(false)
 
-  const fromUrl = {
-    search: urlFilters.q || '',
-    people: urlFilters.people || [],
-    tags: urlFilters.tags || [],
-    dateFrom: urlFilters.from || '',
-    dateTo: urlFilters.to || '',
-  }
-  const urlKey = keyOf(fromUrl)
-  const storeKey = keyOf(filters)
-
+  // On mount: if URL has filter params, push them into Zustand
   useEffect(() => {
-    const starting = agreed.current === null
-    if (urlKey === storeKey) {
-      agreed.current = storeKey
-      return
+    if (initialized.current) return
+    initialized.current = true
+
+    const hasUrlFilters =
+      urlFilters.q ||
+      urlFilters.people.length > 0 ||
+      urlFilters.tags.length > 0 ||
+      urlFilters.from ||
+      urlFilters.to
+    if (hasUrlFilters) {
+      setFilters({
+        search: urlFilters.q,
+        people: urlFilters.people,
+        tags: urlFilters.tags,
+        dateFrom: urlFilters.from,
+        dateTo: urlFilters.to,
+      })
     }
-    // On start, filters in the link win over the remembered ones
-    const urlMoved = starting ? urlKey !== NO_FILTERS_KEY : agreed.current === storeKey
-    if (urlMoved) {
-      agreed.current = urlKey
-      const [search, people, tags, dateFrom, dateTo] = JSON.parse(urlKey)
-      setFilters({ search, people, tags, dateFrom, dateTo })
-      return
+  }, [urlFilters, setFilters])
+
+  // Zustand → URL: when store filters change, update URL params
+  useEffect(() => {
+    if (!initialized.current) return
+
+    const urlQ = urlFilters.q || ''
+    const urlPeople = urlFilters.people || []
+    const urlTags = urlFilters.tags || []
+    const urlFrom = urlFilters.from || ''
+    const urlTo = urlFilters.to || ''
+
+    const storeSearch = filters.search || ''
+    const storePeople = filters.people || []
+    const storeTags = filters.tags || []
+    const storeFrom = filters.dateFrom || ''
+    const storeTo = filters.dateTo || ''
+
+    // Only update URL if Zustand state differs from current URL state
+    if (
+      storeSearch !== urlQ ||
+      storePeople.join(',') !== urlPeople.join(',') ||
+      storeTags.join(',') !== urlTags.join(',') ||
+      storeFrom !== urlFrom ||
+      storeTo !== urlTo
+    ) {
+      setUrlFilters({
+        q: storeSearch || null,
+        people: storePeople.length > 0 ? storePeople : null,
+        tags: storeTags.length > 0 ? storeTags : null,
+        from: storeFrom || null,
+        to: storeTo || null,
+      })
     }
-    agreed.current = storeKey
-    const [search, people, tags, dateFrom, dateTo] = JSON.parse(storeKey)
-    setUrlFilters(
-      {
-        q: search || null,
-        people: people.length > 0 ? people : null,
-        tags: tags.length > 0 ? tags : null,
-        from: dateFrom || null,
-        to: dateTo || null,
-      },
-      // Remembered filters aren't a step to go back over
-      ...(starting ? [{ history: 'replace' }] : [])
-    )
-  }, [urlKey, storeKey, setFilters, setUrlFilters])
+  }, [filters.search, filters.people, filters.tags, filters.dateFrom, filters.dateTo, urlFilters, setUrlFilters])
 }

@@ -199,6 +199,30 @@ export const CAN_HOVER = typeof window === 'undefined' || !window.matchMedia
 // Horizontal swipe distance (px) that commits a card swipe action on touch
 export const SWIPE_ACTION_PX = 96
 
+// Calendar popover: distance from its field and from the screen edge, and the
+// room it needs (larger day cells on touch)
+export const CALENDAR_GAP = 6
+export const CALENDAR_SCREEN_MARGIN = 8
+export const CALENDAR_SIZE = { width: 280, height: 340 }
+export const CALENDAR_SIZE_TOUCH = { width: 320, height: 410 }
+
+// Gap kept beside an opened card on the horizontal timeline
+export const SELECTED_CARD_MARGIN = 8
+
+// Vertical room the photo-less Panoramic and Wave timelines need on a phone
+export const PHONE_AXIS_Y = 245
+export const PHONE_WAVE_AMPLITUDE = 60
+
+// Connections graph: below this width names shorten to fit beside each other
+export const GRAPH_NARROW_WIDTH = 520
+export const GRAPH_NARROW_LABEL_CHARS = 16
+export const GRAPH_ZOOM_MIN = 0.3
+export const GRAPH_ZOOM_MAX = 4
+
+// Photo viewer: how far (px) or how fast (px/s) a swipe has to go to count
+export const LIGHTBOX_SWIPE_PX = 80
+export const LIGHTBOX_SWIPE_VELOCITY = 500
+
 /** Whether the user prefers reduced motion — check at call time, JS smooth-scroll ignores the CSS media query */
 export function prefersReducedMotion() {
   return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches

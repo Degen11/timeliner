@@ -25,6 +25,8 @@ function TimelineViewRenderer({
   verticalCompact,
   selectedEventIds,
   onToggleSelect,
+  // Touch select mode: a tap on a card picks it instead of opening it
+  selecting = false,
   onEditEvent,
   searchQuery = '',
   // false for read-only pages (the shared-link view): no editing or selection
@@ -65,6 +67,7 @@ function TimelineViewRenderer({
             groupZoom={groupZoom}
             selectedEventIds={selectedEventIds}
             onToggleSelect={onToggleSelect}
+            selecting={selecting}
             onEditEvent={onEditEvent}
             searchQuery={searchQuery}
           />
@@ -104,6 +107,7 @@ function TimelineViewRenderer({
         groupZoom={groupZoom}
         selectedEventIds={selectedEventIds}
         onToggleSelect={onToggleSelect}
+        selecting={selecting}
         onEditEvent={onEditEvent}
         searchQuery={searchQuery}
       />

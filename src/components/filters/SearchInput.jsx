@@ -149,7 +149,11 @@ export default function SearchInput({
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         aria-label="Search events"
-        className={`w-full rounded-[10px] border pl-9 pr-9 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:ring-2 focus:ring-secondary/15 focus:outline-none transition-colors duration-150 ${INPUT_VARIANTS[variant]}`}
+        enterKeyHint="search"
+        autoCapitalize="none"
+        autoCorrect="off"
+        autoComplete="off"
+        className={`w-full rounded-[10px] border pl-9 pr-11 lg:pr-9 text-base sm:text-sm text-text-strong placeholder:text-text-muted focus:ring-2 focus:ring-secondary/15 focus:outline-none transition-colors duration-150 ${INPUT_VARIANTS[variant]}`}
       />
       {shortcutHint && !localValue && !focused && (
         <kbd
@@ -162,7 +166,7 @@ export default function SearchInput({
       {localValue && (
         <button
           onClick={() => { setLocalValue(''); flushDebounce('') }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted hover:text-text-default transition-colors cursor-pointer"
+          className="absolute inset-y-0 right-0 flex w-11 lg:w-9 items-center justify-center rounded text-text-muted hover:text-text-default transition-colors cursor-pointer"
           aria-label="Clear search"
         >
           <X size={14} />
@@ -183,7 +187,7 @@ export default function SearchInput({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => selectHistoryItem(term)}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer transition-colors duration-150 text-text-default hover:bg-surface-raised"
+              className="w-full flex items-center gap-2 px-3 py-1.5 pointer-coarse:py-3 text-sm cursor-pointer transition-colors duration-150 text-text-default hover:bg-surface-raised"
             >
               <Clock size={12} className="text-text-muted" />
               <span className="flex-1 text-left truncate">{term}</span>
@@ -192,7 +196,7 @@ export default function SearchInput({
                 tabIndex={0}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => removeHistoryItem(term, e)}
-                className="rounded p-0.5 transition-colors text-text-muted hover:text-text-default"
+                className="tap-pad rounded p-0.5 transition-colors text-text-muted hover:text-text-default"
                 aria-label={`Remove "${term}" from history`}
               >
                 <X size={12} />

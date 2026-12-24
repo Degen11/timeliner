@@ -66,8 +66,11 @@ function Keys({ keys, trailing }) {
   )
 }
 
+// A phone has no keyboard to press these on
+const KEYBOARD_ONLY = 'max-sm:pointer-coarse:hidden'
+
 const linkCls =
-  '-mx-2.5 flex h-10 w-[calc(100%+1.25rem)] items-center justify-between rounded-lg px-2.5 text-sm text-text-strong transition-colors duration-150 hover:bg-surface cursor-pointer'
+  '-mx-2.5 flex h-11 sm:h-10 w-[calc(100%+1.25rem)] items-center justify-between rounded-lg px-2.5 text-sm text-text-strong transition-colors duration-150 hover:bg-surface cursor-pointer'
 
 export default function ShortcutsModal({ open, onClose, onImportText }) {
   const [query, setQuery] = useState('')
@@ -102,8 +105,8 @@ export default function ShortcutsModal({ open, onClose, onImportText }) {
       className="bg-surface sm:rounded-2xl shadow-2xl max-w-4xl w-full sm:mx-4 max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden modal-surface"
     >
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 pl-5 sm:pl-7 pr-3 py-3 sm:py-4">
-        <h2 className="flex-1 font-display text-3xl font-medium text-text-strong">Help &amp; shortcuts</h2>
-        <label className="order-3 flex h-10 sm:h-9 w-full items-center gap-2 rounded-[9px] bg-soft-accent px-2.5 text-text-muted focus-within:ring-2 focus-within:ring-secondary/15 sm:order-none sm:w-60 dark:bg-surface-raised">
+        <h2 className="flex-1 font-display text-3xl font-medium text-text-strong">Help<span className={KEYBOARD_ONLY}> &amp; shortcuts</span></h2>
+        <label className={`order-3 flex ${KEYBOARD_ONLY} h-10 sm:h-9 w-full items-center gap-2 rounded-[9px] bg-soft-accent px-2.5 text-text-muted focus-within:ring-2 focus-within:ring-secondary/15 sm:order-none sm:w-60 dark:bg-surface-raised`}>
           <Search size={14} aria-hidden="true" />
           <input
             value={query}
@@ -119,7 +122,7 @@ export default function ShortcutsModal({ open, onClose, onImportText }) {
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto app-scroll md:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="px-5 sm:px-7 py-5">
+        <div className={`px-5 sm:px-7 py-5 ${KEYBOARD_ONLY}`}>
           {groups.length === 0 ? (
             <p className="py-6 text-sm text-text-default">No shortcuts match &ldquo;{query}&rdquo;</p>
           ) : (

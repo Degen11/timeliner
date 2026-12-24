@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { GitBranch, ZoomIn, ZoomOut, Maximize2, X } from 'lucide-react'
-import { getTagPalette, GRAPH_MAX_PEOPLE, MOTION_DURATION, EASE_OUT } from '@/utils/constants'
+import { getTagPalette, GRAPH_MAX_PEOPLE, GRAPH_NARROW_WIDTH, GRAPH_NARROW_LABEL_CHARS, GRAPH_ZOOM_MIN, GRAPH_ZOOM_MAX, MOTION_DURATION, EASE_OUT } from '@/utils/constants'
 import { formatEventDate } from '@/utils/dateUtils'
 import useTimelineStore from '@/store/useTimelineStore'
 import { Tooltip } from '@/components/ui/Tooltip'
@@ -14,14 +14,15 @@ import EmptyState from '@/components/shared/EmptyState'
  * People are nodes; edges connect people who share events.
  * Edge weight = number of shared events. Pure SVG, circular layout.
  */
+const clampZoom = (scale) => Math.max(GRAPH_ZOOM_MIN, Math.min(GRAPH_ZOOM_MAX, scale))
+
 function ConnectionsWeb({ events }) {
   const containerRef = useRef(null)
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 })
   const [selectedNode, setSelectedNode] = useState(null)
   const [hoveredNode, setHoveredNode] = useState(null)
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 })
-  const isPanning = useRef(false)
-  const panStart = useRef({ x: 0, y: 0 })
+  const pointers = useRef(new Map()) // pointers held down on the graph, by id
   const [revealed, setRevealed] = useState(false)
 
   // Stagger nodes in on mount (fresh each time the view is switched to, since
@@ -36,11 +37,13 @@ function ConnectionsWeb({ events }) {
     if (!containerRef.current) return
     const obs = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
-      setDimensions({ width: Math.max(width, 400), height: Math.max(height, 300) })
+      setDimensions({ width, height: Math.max(height, 300) })
     })
     obs.observe(containerRef.current)
     return () => obs.disconnect()
   }, [])
+
+  const isNarrow = dimensions.width < GRAPH_NARROW_WIDTH
 
   // Build graph data
   const { nodes, edges, peopleEvents, totalPeople } = (() => {
@@ -90,6 +93,8 @@ function ConnectionsWeb({ events }) {
     const centerX = dimensions.width / 2
     const centerY = dimensions.height / 2
     const radius = Math.min(dimensions.width, dimensions.height) * 0.35
+    // A tall, narrow phone screen gets an oval, so names have room between rows
+    const radiusY = isNarrow ? dimensions.height * 0.35 : radius
     const count = peopleSet.size
 
     let i = 0
@@ -98,7 +103,7 @@ function ConnectionsWeb({ events }) {
       nodeList.push({
         id: name,
         x: centerX + radius * Math.cos(angle),
-        y: centerY + radius * Math.sin(angle),
+        y: centerY + radiusY * Math.sin(angle),
         count: data.count,
         primaryTag: [...data.tags][0] || 'general',
       })
@@ -130,7 +135,7 @@ function ConnectionsWeb({ events }) {
 
     const delta = e.deltaY > 0 ? -0.08 : 0.08
     setTransform((t) => {
-      const newScale = Math.max(0.3, Math.min(4, t.scale + delta))
+      const newScale = clampZoom(t.scale + delta)
       const ratio = newScale / t.scale
       // Zoom toward mouse position
       const newX = mouseX - (mouseX - t.x) * ratio
@@ -141,7 +146,7 @@ function ConnectionsWeb({ events }) {
 
   const handleZoom = (delta) => {
     setTransform((t) => {
-      const newScale = Math.max(0.3, Math.min(4, t.scale + delta))
+      const newScale = clampZoom(t.scale + delta)
       const ratio = newScale / t.scale
       // Zoom toward the actual center of the container (not a hardcoded point,
       // which drifted the graph off-center on non-default sizes).
@@ -157,23 +162,42 @@ function ConnectionsWeb({ events }) {
     setTransform({ x: 0, y: 0, scale: 1 })
   }
 
-  const handleMouseDown = (e) => {
-    if (e.target.closest('.graph-node') || e.target.closest('.graph-panel')) return
-    isPanning.current = true
-    panStart.current = { x: e.clientX - transform.x, y: e.clientY - transform.y }
+  // One pointer pans, two pinch
+  const handlePointerDown = (e) => {
+    if (e.target.closest('.graph-panel')) return
+    if (e.pointerType === 'mouse' && e.target.closest('.graph-node')) return
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
   }
 
-  const handleMouseMove = (e) => {
-    if (!isPanning.current) return
-    setTransform((t) => ({
-      ...t,
-      x: e.clientX - panStart.current.x,
-      y: e.clientY - panStart.current.y,
-    }))
+  const handlePointerMove = (e) => {
+    const held = pointers.current
+    const last = held.get(e.pointerId)
+    if (!last) return
+    const now = { x: e.clientX, y: e.clientY }
+    const other = [...held].find(([id]) => id !== e.pointerId)?.[1]
+    held.set(e.pointerId, now)
+    const dx = now.x - last.x
+    const dy = now.y - last.y
+
+    if (!other) {
+      setTransform((t) => ({ ...t, x: t.x + dx, y: t.y + dy }))
+      return
+    }
+    const spread = Math.hypot(last.x - other.x, last.y - other.y)
+    if (spread === 0) return
+    const factor = Math.hypot(now.x - other.x, now.y - other.y) / spread
+    const rect = containerRef.current.getBoundingClientRect()
+    const midX = (now.x + other.x) / 2 - rect.left
+    const midY = (now.y + other.y) / 2 - rect.top
+    setTransform((t) => {
+      const scale = clampZoom(t.scale * factor)
+      const ratio = scale / t.scale
+      return { x: midX - (midX - t.x) * ratio, y: midY - (midY - t.y) * ratio, scale }
+    })
   }
 
-  const handleMouseUp = () => {
-    isPanning.current = false
+  const handlePointerEnd = (e) => {
+    pointers.current.delete(e.pointerId)
   }
 
   // Active node = clicked (pinned) or hovered
@@ -229,7 +253,7 @@ function ConnectionsWeb({ events }) {
             type="button"
             onClick={() => handleZoom(0.15)}
             aria-label="Zoom in"
-            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 pointer-coarse:p-3 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
           >
             <ZoomIn size={16} />
           </button>
@@ -239,7 +263,7 @@ function ConnectionsWeb({ events }) {
             type="button"
             onClick={() => handleZoom(-0.15)}
             aria-label="Zoom out"
-            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 pointer-coarse:p-3 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
           >
             <ZoomOut size={16} />
           </button>
@@ -249,7 +273,7 @@ function ConnectionsWeb({ events }) {
             type="button"
             onClick={handleReset}
             aria-label="Reset view"
-            className="rounded-lg p-1.5 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
+            className="rounded-lg p-1.5 pointer-coarse:p-3 text-secondary hover:text-text-strong hover:bg-soft-accent transition-colors cursor-pointer"
           >
             <Maximize2 size={16} />
           </button>
@@ -275,17 +299,19 @@ function ConnectionsWeb({ events }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: MOTION_DURATION.SLOW, ease: EASE_OUT }}
-        className="relative rounded-xl border border-gray-200/60 bg-surface overflow-hidden select-none cursor-grab active:cursor-grabbing"
-        style={{ height: 500 }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
+        className="relative rounded-xl border border-gray-200/60 view-frame bg-surface overflow-hidden select-none cursor-grab active:cursor-grabbing"
+        // At rest a finger still scrolls the page up and down past the graph
+        style={{ touchAction: transform.scale === 1 ? 'pan-y' : 'none' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onPointerLeave={handlePointerEnd}
         onWheel={handleWheel}
       >
         <svg
           width={dimensions.width}
-          height={500}
+          height={dimensions.height}
           className="w-full h-full"
         >
           <g transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
@@ -420,7 +446,9 @@ function ConnectionsWeb({ events }) {
                     paintOrder="stroke"
                     fill="var(--color-text-strong)"
                   >
-                    {node.id}
+                    {isNarrow && !isActive && node.id.length > GRAPH_NARROW_LABEL_CHARS
+                      ? `${node.id.slice(0, GRAPH_NARROW_LABEL_CHARS).trimEnd()}…`
+                      : node.id}
                   </text>
                   <text
                     x={node.x}
@@ -459,7 +487,9 @@ function ConnectionsWeb({ events }) {
                     setSelectedNode(null)
                     setHoveredNode(null)
                   }}
-                  className="rounded-md p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+                  type="button"
+                  aria-label="Close"
+                  className="tap-pad rounded-md p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
                 >
                   <X size={14} />
                 </button>
@@ -469,7 +499,7 @@ function ConnectionsWeb({ events }) {
               {activeEvents.map((evt) => (
                 <div
                   key={evt.id}
-                  className="rounded-lg px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
+                  className="rounded-lg px-2.5 py-2 pointer-coarse:py-3 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
                   onClick={(e) => {
                     e.stopPropagation()
                     useTimelineStore.getState().openEventDetail(evt)

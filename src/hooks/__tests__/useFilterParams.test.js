@@ -55,7 +55,7 @@ describe('useFilterParams', () => {
 
     renderHook(() => useFilterParams())
 
-    expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: '1950' }), { history: 'replace' })
+    expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: '1950' }))
   })
 
   it('nulls a URL param when its store filter is cleared', () => {
@@ -68,7 +68,8 @@ describe('useFilterParams', () => {
     expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ from: null }))
   })
 
-  it('follows the browser’s Back button instead of putting the filter back', () => {
+  // On phones Back closes a sheet by stepping to an entry with the older URL
+  it('keeps a filter picked in a sheet when closing it steps back', () => {
     const setFilters = vi.fn()
     mockState = { filters: { ...emptyStoreFilters, search: 'boat' }, setFilters }
     urlState = { ...emptyUrl, q: 'boat' }
@@ -77,7 +78,7 @@ describe('useFilterParams', () => {
 
     urlState = { ...emptyUrl }
     rerender()
-    expect(setFilters).toHaveBeenCalledWith(emptyStoreFilters)
-    expect(setUrlFilters).not.toHaveBeenCalled()
+    expect(setFilters).not.toHaveBeenCalled()
+    expect(setUrlFilters).toHaveBeenCalledWith(expect.objectContaining({ q: 'boat' }))
   })
 })

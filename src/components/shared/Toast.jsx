@@ -4,6 +4,8 @@ export default function Toast() {
   return (
     <Toaster
       position="bottom-center"
+      // Clear of the tab bar and the home indicator
+      mobileOffset={{ bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))', left: 12, right: 12 }}
       toastOptions={{
         unstyled: true,
         classNames: {
@@ -13,8 +15,8 @@ export default function Toast() {
           warning: '!bg-amber-500 !text-white dark:!bg-amber-500',
           title: 'font-medium leading-snug',
           content: 'min-w-0 flex-1',
-          actionButton: '!bg-white/15 !text-white text-xs font-semibold rounded-lg h-8 px-3 hover:!bg-white/25 transition-colors cursor-pointer whitespace-nowrap',
-          closeButton: 'order-last flex h-7 w-7 shrink-0 items-center justify-center rounded-lg cursor-pointer hover:!bg-white/10 [&>svg]:h-4 [&>svg]:w-4 !bg-transparent !text-gray-300 hover:!text-white !border-0 !shadow-none',
+          actionButton: '!bg-white/15 !text-white text-xs font-semibold rounded-lg h-8 pointer-coarse:h-10 px-3 hover:!bg-white/25 transition-colors cursor-pointer whitespace-nowrap',
+          closeButton: 'order-last flex h-7 w-7 pointer-coarse:h-10 pointer-coarse:w-10 shrink-0 items-center justify-center rounded-lg cursor-pointer hover:!bg-white/10 [&>svg]:h-4 [&>svg]:w-4 !bg-transparent !text-gray-300 hover:!text-white !border-0 !shadow-none',
         },
       }}
       closeButton

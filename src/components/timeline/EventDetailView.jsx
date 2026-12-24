@@ -194,7 +194,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                   </span>
                 )}
               </p>
-              <h2 className="font-display text-[34px] sm:text-4xl font-medium leading-tight text-text-strong">{event.title}</h2>
+              <h2 className="font-display text-[34px] sm:text-4xl font-medium leading-tight wrap-anywhere text-text-strong">{event.title}</h2>
             </div>
 
             {event.flagged && (
@@ -208,24 +208,24 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                   )}
                 </span>
                 {inApp && (
-                  <button type="button" onClick={checkDate} className="h-8 sm:h-7 rounded-[7px] border border-flag/30 bg-surface px-2.5 text-xs font-semibold text-rose-700 hover:bg-flag-light dark:text-rose-300 transition-colors duration-150 cursor-pointer">
+                  <button type="button" onClick={checkDate} className="tap-pad h-8 sm:h-7 rounded-[7px] border border-flag/30 bg-surface px-2.5 text-xs font-semibold text-rose-700 hover:bg-flag-light dark:text-rose-300 transition-colors duration-150 cursor-pointer">
                     Check date
                   </button>
                 )}
               </div>
             )}
 
-            {event.description && <p className="text-base leading-relaxed text-text-strong/90">{event.description}</p>}
+            {event.description && <p className="text-base leading-relaxed wrap-anywhere text-text-strong/90">{event.description}</p>}
 
             {(event.location || event.people?.length > 0 || event.tags?.length > 0) && (
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-sm">
                 {event.location && (
                   <>
                     <dt className="text-xs font-semibold text-text-default">Where</dt>
-                    <dd className="flex flex-wrap items-center gap-x-2.5 text-text-strong">
-                      {event.location}
+                    <dd className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-text-strong">
+                      <span className="min-w-0 wrap-anywhere">{event.location}</span>
                       {inApp && (
-                        <button type="button" onClick={showOnMap} className="shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
+                        <button type="button" onClick={showOnMap} className="tap-pad shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
                           Show on map
                         </button>
                       )}
@@ -239,13 +239,13 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                       {event.people.map((person) => {
                         const content = (
                           <>
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-soft-accent text-[10px] font-semibold text-text-default dark:bg-surface-raised" aria-hidden="true">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-soft-accent text-[10px] font-semibold text-text-default dark:bg-surface-raised" aria-hidden="true">
                               {personInitials(person)}
                             </span>
-                            {person}
+                            <span className="truncate">{person}</span>
                           </>
                         )
-                        const cls = 'inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface pl-1 pr-2.5 text-[13px] text-text-strong'
+                        const cls = 'inline-flex min-w-0 max-w-full h-9 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface pl-1 pr-2.5 text-[13px] text-text-strong'
                         return inApp ? (
                           <button key={person} type="button" onClick={() => filterBy('people', person)} aria-label={`Filter timeline by ${person}`} className={`${cls} hover:bg-surface-raised cursor-pointer`}>
                             {content}
@@ -268,7 +268,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                             {tag}
                           </>
                         )
-                        const cls = 'inline-flex h-8 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-2.5 text-[13px] capitalize text-text-default'
+                        const cls = 'inline-flex min-w-0 max-w-full h-9 sm:h-7 items-center gap-1.5 rounded-full border border-gray-200 bg-surface px-2.5 text-[13px] capitalize text-text-default'
                         return inApp ? (
                           <button key={tag} type="button" onClick={() => filterBy('tags', tag)} aria-label={`Filter timeline by ${tag}`} className={`${cls} hover:bg-surface-raised cursor-pointer`}>
                             {content}
@@ -314,7 +314,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="text-xs font-semibold text-text-default">{sharedHeading}</h3>
                   {inApp && (
-                    <button type="button" onClick={() => filterBy('people', sharedPerson)} className="shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
+                    <button type="button" onClick={() => filterBy('people', sharedPerson)} className="tap-pad shrink-0 text-xs text-text-default underline underline-offset-2 hover:text-text-strong cursor-pointer">
                       See all {withPerson.length}
                     </button>
                   )}
@@ -324,7 +324,7 @@ export default function EventDetailView({ events = [], sequence, onEdit }) {
                     key={rel.id}
                     type="button"
                     onClick={() => go(rel)}
-                    className="-mx-2 flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
+                    className="-mx-2 flex w-full items-baseline gap-3 rounded-lg px-2 py-3 sm:py-1.5 text-left transition-colors duration-150 hover:bg-surface-raised cursor-pointer"
                   >
                     <span className="w-10 shrink-0 text-[13px] text-text-default">
                       {getISOYear(rel.dateStart, null) ?? formatEventDateShort(rel)}

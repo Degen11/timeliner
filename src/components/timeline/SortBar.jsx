@@ -21,7 +21,7 @@ export default function SortBar() {
     <Select value={sortOrder} onValueChange={setSortOrder}>
       <SelectTrigger
         aria-label={`Sort order: ${SORT_LABELS[sortOrder]}`}
-        className={`h-8 sm:h-7 w-auto gap-1.5 -mr-2 px-2 py-0 border-transparent bg-transparent shadow-none text-xs hover:bg-surface-raised [&>svg:last-child]:h-3 [&>svg:last-child]:w-3 ${
+        className={`tap-pad [--tap-pad:7px] h-8 sm:h-7 w-auto gap-1.5 -mr-2 px-2 py-0 border-transparent bg-transparent shadow-none text-xs hover:bg-surface-raised [&>svg:last-child]:h-3 [&>svg:last-child]:w-3 ${
           isNonDefault ? 'font-semibold text-text-strong' : 'text-text-default'
         }`}
       >

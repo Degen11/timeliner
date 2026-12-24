@@ -8,7 +8,8 @@ const EDGE_EPSILON = 2
 
 /**
  * Hook that provides drag-to-scroll behavior for a scrollable container.
- * Supports both mouse and touch (via pointer events). Returns props to
+ * Mouse and pen only: a finger scrolls the container natively, which stays
+ * smooth while the page is busy. Returns props to
  * spread on the scroll container and a `wasDragged()` check to distinguish
  * clicks from drags. Applies momentum/inertia on release for fluid feel.
  *
@@ -65,7 +66,7 @@ export default function useDragScroll({ shouldIgnore } = {}) {
   }
 
   const onPointerDown = (e) => {
-    if (shouldIgnore?.(e)) return
+    if (e.pointerType === 'touch' || shouldIgnore?.(e)) return
     const el = containerRef.current
     // React also passes on presses from menus rendered outside the container
     if (!el?.contains(e.target)) return
