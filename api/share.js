@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './rateLimit.js'
+import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './_rateLimit.js'
+import { YEAR_S, MISSING_CACHE_CONTROL, shareCacheControl, tagShare } from './_cache.js'
 
 // ─── Supabase client for server-side share storage ───────
 // Requires the service role key in production: shared_timelines has RLS with
@@ -175,6 +176,18 @@ function buildShareHtml(meta, shareId, origin, events = null) {
 
 // ─── Route handlers ──────────────────────────────────────
 
+/** Counts the request against its IP's limit; answers 429 and returns true when it's over. */
+async function isOverLimit(req, res) {
+  const rl = await limitRequest(`share:${getClientIP(req)}`, {
+    maxRequests: RATE_LIMIT_MAX_REQUESTS,
+    dailyMax: RATE_LIMIT_DAILY_MAX,
+  })
+  if (rl.allowed) return false
+  res.setHeader('Retry-After', rl.retryAfter)
+  res.status(429).json({ error: 'Rate limit exceeded' })
+  return true
+}
+
 async function handleGet(req, res) {
   const { id, og, _r } = req.query
   if (!id || typeof id !== 'string' || id.length > MAX_SHARE_ID_LENGTH) {
@@ -190,15 +203,25 @@ async function handleGet(req, res) {
   // Shares are people's own content: keep every form of them out of search
   res.setHeader('X-Robots-Tag', 'noindex')
 
-  // Request arrived via /share/:id rewrite (_r=1) from a normal browser — redirect to SPA
+  // The same address answers a browser, a link preview and an assistant differently,
+  // so the CDN has to keep their copies apart
+  res.setHeader('Vary', 'Origin, User-Agent')
+
+  // Arrived via the /share/:id rewrite (_r=1), but not from a crawler: send it to the
+  // app. vercel.json redirects browsers before they get here; this catches the rest.
   if (_r === '1' && !wantsOg) {
     res.setHeader('Location', `/s?id=${encodeURIComponent(id)}`)
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${YEAR_S}`)
     return res.status(302).end()
   }
 
+  if (await isOverLimit(req, res)) return
+
+  // Link previews only show the title, so don't load and parse up to 500KB of events
+  const needsEvents = !wantsOg || isReader
   const { data, error } = await supabase
     .from('shared_timelines')
-    .select('*')
+    .select(needsEvents ? 'data, meta, expires_at' : 'meta, expires_at')
     .eq('id', id)
     .single()
 
@@ -209,6 +232,7 @@ async function handleGet(req, res) {
     return res.status(503).json({ error: 'This timeline couldn’t be loaded. Try again in a moment.' })
   }
   if (!data) {
+    res.setHeader('Cache-Control', MISSING_CACHE_CONTROL)
     return res.status(404).json({ error: 'Share not found' })
   }
 
@@ -218,8 +242,12 @@ async function handleGet(req, res) {
     // that's never revisited after expiring may persist longer than its stated
     // expiry, but this keeps storage bounded for links people actually follow.
     await supabase.from('shared_timelines').delete().eq('id', id)
+    res.setHeader('Cache-Control', MISSING_CACHE_CONTROL)
     return res.status(410).json({ error: 'This share link has expired' })
   }
+
+  tagShare(res, id)
+  res.setHeader('Cache-Control', shareCacheControl(data.expires_at))
 
   if (wantsOg) {
     const origin = getTrustedOrigin(req)
@@ -234,6 +262,8 @@ async function handleGet(req, res) {
 }
 
 async function handlePost(req, res) {
+  if (await isOverLimit(req, res)) return
+
   const { events, meta, expiresInDays } = req.body || {}
 
   if (!events || !Array.isArray(events) || events.length === 0) {
@@ -288,14 +318,7 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Share service not configured' })
   }
 
-  const clientKey = `share:${getClientIP(req)}`
-  const rl = await limitRequest(clientKey, { maxRequests: RATE_LIMIT_MAX_REQUESTS, dailyMax: RATE_LIMIT_DAILY_MAX })
-  if (!rl.allowed) {
-    res.setHeader('Retry-After', rl.retryAfter)
-    return res.status(429).json({ error: 'Rate limit exceeded' })
-  }
-
-  if (req.method === 'GET') return handleGet(req, res)
+  if (req.method === 'GET' || req.method === 'HEAD') return handleGet(req, res)
   if (req.method === 'POST') return handlePost(req, res)
 
   return res.status(405).json({ error: 'Method not allowed' })

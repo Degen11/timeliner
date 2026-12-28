@@ -128,7 +128,7 @@ src/
 api/
   parse.js                  # POST /api/parse — Claude AI event extraction
   share.js                  # GET/POST /api/share — share link CRUD
-  rateLimit.js              # Shared rate limiting + security headers
+  _rateLimit.js             # Shared rate limiting + security headers
 ```
 
 ## Deployment

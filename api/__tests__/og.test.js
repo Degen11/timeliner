@@ -19,7 +19,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => mockSupabase),
 }))
 
-vi.mock('../rateLimit.js', () => ({
+vi.mock('../_rateLimit.js', () => ({
   getClientIP: vi.fn(() => '127.0.0.1'),
   limitRequest: vi.fn(() => ({ allowed: true, remaining: 59 })),
   applySecurityHeaders: vi.fn(),
@@ -34,7 +34,7 @@ vi.mock('@vercel/og', () => ({
 }))
 
 import handler, { describeDates, pickCardEvents, getDateSpan, buildShareImageTree } from '../og.js'
-import { limitRequest } from '../rateLimit.js'
+import { limitRequest } from '../_rateLimit.js'
 import { ImageResponse } from '@vercel/og'
 
 function makeReq(query = {}, method = 'GET') {
@@ -186,6 +186,41 @@ describe('GET /api/og', () => {
     expect(res.statusCode).toBe(302)
   })
 
+  it('caches the fallback for a missing share but not for a database failure', async () => {
+    const missing = makeRes()
+    await handler(makeReq({ id: 'gone' }), missing)
+    expect(missing.headers['cache-control']).toContain('s-maxage=86400')
+
+    mockSupabase.single.mockResolvedValue({ data: null, error: { code: '57014', message: 'statement timeout' } })
+    const failed = makeRes()
+    await handler(makeReq({ id: 'gone' }), failed)
+    expect(failed.statusCode).toBe(302)
+    expect(failed.headers['cache-control']).toBe('no-store')
+  })
+
+  it('draws an image once per instance, until the share expires', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-01') })
+    try {
+      mockSupabase.single.mockResolvedValue({
+        data: { data: { events: [{ title: 'A', dateStart: '1990' }] }, meta: { title: 'T' }, expires_at: '2026-01-31T00:00:00Z' },
+        error: null,
+      })
+      await handler(makeReq({ id: 'repeat' }), makeRes())
+      const again = makeRes()
+      await handler(makeReq({ id: 'repeat' }), again)
+      expect(again.statusCode).toBe(200)
+      expect(ImageResponse).toHaveBeenCalledTimes(1)
+      expect(mockSupabase.single).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(new Date('2026-02-01'))
+      const late = makeRes()
+      await handler(makeReq({ id: 'repeat' }), late)
+      expect(late.statusCode).toBe(302)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('renders a cacheable PNG with the share title and events', async () => {
     mockSupabase.single.mockResolvedValue({
       data: {
@@ -200,7 +235,7 @@ describe('GET /api/og', () => {
 
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toBe('image/png')
-    expect(res.headers['cache-control']).toContain('s-maxage')
+    expect(res.headers['cache-control']).toBe('public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400')
     expect(Buffer.isBuffer(res.body)).toBe(true)
 
     const { tree, options } = ImageResponse.mock.instances[0]

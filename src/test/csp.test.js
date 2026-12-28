@@ -24,7 +24,7 @@ describe('Content-Security-Policy', () => {
   })
 
   it('API responses carry no unsafe-inline script-src either', () => {
-    const src = readFileSync(new URL('../../api/rateLimit.js', import.meta.url), 'utf8')
+    const src = readFileSync(new URL('../../api/_rateLimit.js', import.meta.url), 'utf8')
     const apiCsp = src.match(/'Content-Security-Policy',\s*\n?\s*"([^"]+)"/)[1]
     expect(apiCsp).toMatch(/script-src 'self';/)
   })

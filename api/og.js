@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { createClient } from '@supabase/supabase-js'
 import { ImageResponse } from '@vercel/og'
-import { getClientIP, limitRequest, applySecurityHeaders } from './rateLimit.js'
+import { getClientIP, limitRequest, applySecurityHeaders } from './_rateLimit.js'
+import { DAY_S, YEAR_S, MISSING_CACHE_CONTROL, NO_STORE, shareCacheControl, tagShare } from './_cache.js'
 
 // ─── Per-share Open Graph image ──────────────────────────
 // GET /og/:id (rewritten to /api/og?id=:id in vercel.json — the public path
@@ -29,7 +30,11 @@ const MAX_EVENT_TITLE_LENGTH = 60 // a line's worth shows; the card adds the ell
 // so this is looser than the share endpoint's limit.
 const RATE_LIMIT_MAX_REQUESTS = 60
 const RATE_LIMIT_DAILY_MAX = 2000
-const CACHE_CONTROL = 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400'
+// PostgREST's code for .single() finding nothing
+const NO_ROWS_CODE = 'PGRST116'
+// Images kept per warm instance, for repeats the CDN can't match: another
+// region, or the same address with a tracking parameter added
+const RENDER_CACHE_MAX = 50
 // The landing page's look (tokens in src/index.css, dots in landing/data.js)
 const COLORS = {
   ink: '#1f1e1c',
@@ -286,10 +291,26 @@ export function buildShareImageTree({ title, eventCount, span, cards }) {
   )
 }
 
-function fallback(res) {
+function fallback(res, cacheControl) {
   res.setHeader('Location', FALLBACK_IMAGE)
-  res.setHeader('Cache-Control', 'public, max-age=3600')
+  res.setHeader('Cache-Control', cacheControl)
   return res.status(302).end()
+}
+
+const isExpired = (expiresAt) => Boolean(expiresAt) && new Date(expiresAt) < new Date()
+
+const renderCache = new Map() // share id → { png, expiresAt }
+
+function rememberRender(id, render) {
+  if (renderCache.size >= RENDER_CACHE_MAX) renderCache.delete(renderCache.keys().next().value)
+  renderCache.set(id, render)
+}
+
+function sendImage(res, id, { png, expiresAt }) {
+  tagShare(res, id)
+  res.setHeader('Content-Type', 'image/png')
+  res.setHeader('Cache-Control', shareCacheControl(expiresAt, { browser: DAY_S, cdn: YEAR_S }))
+  return res.status(200).send(png)
 }
 
 // ─── Main handler ────────────────────────────────────────
@@ -308,6 +329,9 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid share ID' })
   }
 
+  const rendered = renderCache.get(id)
+  if (rendered && !isExpired(rendered.expiresAt)) return sendImage(res, id, rendered)
+
   const rl = await limitRequest(`og:${getClientIP(req)}`, {
     maxRequests: RATE_LIMIT_MAX_REQUESTS,
     dailyMax: RATE_LIMIT_DAILY_MAX,
@@ -317,7 +341,7 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Rate limit exceeded' })
   }
 
-  if (!supabase) return fallback(res)
+  if (!supabase) return fallback(res, NO_STORE)
 
   const { data, error } = await supabase
     .from('shared_timelines')
@@ -325,8 +349,12 @@ export default async function handler(req, res) {
     .eq('id', id)
     .single()
 
-  if (error || !data) return fallback(res)
-  if (data.expires_at && new Date(data.expires_at) < new Date()) return fallback(res)
+  // Only a share that's really gone may be remembered; database trouble clears up
+  if (error && error.code !== NO_ROWS_CODE) {
+    console.error('OG share fetch error:', error)
+    return fallback(res, NO_STORE)
+  }
+  if (!data || isExpired(data.expires_at)) return fallback(res, MISSING_CACHE_CONTROL)
 
   const events = data.data?.events || []
   const cardEvents = pickCardEvents(events)
@@ -348,11 +376,11 @@ export default async function handler(req, res) {
       fonts: await loadFonts(),
     })
     const png = Buffer.from(await image.arrayBuffer())
-    res.setHeader('Content-Type', 'image/png')
-    res.setHeader('Cache-Control', CACHE_CONTROL)
-    return res.status(200).send(png)
+    const render = { png, expiresAt: data.expires_at }
+    rememberRender(id, render)
+    return sendImage(res, id, render)
   } catch (err) {
     console.error('OG image render error:', err)
-    return fallback(res)
+    return fallback(res, NO_STORE)
   }
 }

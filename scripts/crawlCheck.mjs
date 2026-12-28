@@ -19,15 +19,16 @@ const check = (ok, message) => {
   if (!ok) failures.push(message)
 }
 
-// Enough of Vercel's path syntax for this file: ":name" segments and regex groups
-const matches = (source, pathname) => new RegExp(`^${source.replace(/:\w+/g, '[^/]+')}$`).test(pathname)
+// Enough of Vercel's path syntax for this file: ":name" and ":name(regex)" segments, and regex groups
+const matches = (source, pathname) =>
+  new RegExp(`^${source.replace(/:\w+(\([^)]*\))?/g, (_, pattern) => pattern || '[^/]+')}$`).test(pathname)
 
 /** What Vercel would answer: { status, location, file, api, headers }. */
 function request(pathname) {
   if (config.trailingSlash === false && pathname !== '/' && pathname.endsWith('/')) {
     return { status: 308, location: pathname.replace(/\/+$/, '') }
   }
-  const redirect = config.redirects.find((r) => matches(r.source, pathname))
+  const redirect = config.redirects.find((r) => !r.has && matches(r.source, pathname))
   if (redirect) return { status: redirect.permanent ? 308 : 307, location: redirect.destination }
 
   const headers = {}
@@ -40,7 +41,7 @@ function request(pathname) {
   }
   const direct = serve(pathname)
   if (direct) return direct
-  // `has` rewrites need headers or a query, which this crawler doesn't send
+  // `has` rules need headers or a query, which this crawler doesn't send
   const rewrite = config.rewrites.find((r) => !r.has && matches(r.source, pathname))
   if (rewrite?.destination.startsWith('/api/')) return { status: 200, api: true, headers }
   return (rewrite && serve(rewrite.destination)) || serve('/404.html', 404) || { status: 404, headers }
@@ -122,7 +123,7 @@ for (const [, url] of readFileSync(path.join(dist, 'llms.txt'), 'utf8').matchAll
 }
 
 // ── Unknown paths are real 404s ──
-for (const pathname of ['/nope', '/a/b/c', '/.env', '/wp-login.php']) {
+for (const pathname of ['/nope', '/a/b/c', '/og/not%20an%20id', '/share/an-id-far-too-long-to-be-real', '/.env', '/wp-login.php']) {
   const { res, page } = readPage(pathname)
   check(res.status === 404, `${pathname} answers ${res.status}`)
   check(page?.robots.startsWith('noindex') && !page.canonical, `${pathname} should be noindex with no canonical`)

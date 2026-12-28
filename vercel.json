@@ -5,16 +5,25 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/timeline", "destination": "/", "permanent": true },
-    { "source": "/privacy.html", "destination": "/privacy", "permanent": true }
+    { "source": "/privacy.html", "destination": "/privacy", "permanent": true },
+    {
+      "source": "/share/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": "Mozilla/.*" }],
+      "missing": [
+        { "type": "header", "key": "user-agent", "value": ".*(?:facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Discordbot|Googlebot|bingbot|Embedly|Quora Link Preview|Showyoubot|outbrain|pinterest|vkShare|W3C_Validator|ChatGPT-User|Claude-User|Perplexity-User|MistralAI-User|DuckAssistBot|meta-externalfetcher|Google-NotebookLM).*" }
+      ],
+      "destination": "/s?id=:id",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/share/:id", "destination": "/api/share?id=:id&_r=1" },
-    { "source": "/og/:id", "destination": "/api/og?id=:id" },
+    { "source": "/share/:id([\\w-]{1,20})", "destination": "/api/share?id=:id&_r=1" },
+    { "source": "/og/:id([\\w-]{1,20})", "destination": "/api/og?id=:id" },
     { "source": "/privacy", "destination": "/privacy.html" },
     {
       "source": "/s",
       "has": [
-        { "type": "query", "key": "id" },
+        { "type": "query", "key": "id", "value": "[\\w-]{1,20}" },
         { "type": "header", "key": "user-agent", "value": ".*(?:facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|TelegramBot|Discordbot|Googlebot|bingbot|ChatGPT-User|Claude-User|Perplexity-User|MistralAI-User|DuckAssistBot|meta-externalfetcher|Google-NotebookLM).*" }
       ],
       "destination": "/api/share?_r=1"
@@ -23,37 +32,6 @@
     { "source": "/favicon.ico", "destination": "/favicon-32x32.png" }
   ],
   "headers": [
-    {
-      "source": "/(s|s\\.html|404\\.html)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-    },
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/favicon(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400"
-        }
-      ]
-    },
-    {
-      "source": "/(.*\\.png|.*\\.svg|.*\\.webp|.*\\.ico)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400"
-        }
-      ]
-    },
     {
       "source": "/((?!api/|og/).*)",
       "headers": [
@@ -80,6 +58,37 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(self)"
+        }
+      ]
+    },
+    {
+      "source": "/(s|share/.*|s\\.html|404\\.html)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/favicon(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*\\.png|.*\\.svg|.*\\.webp|.*\\.ico)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     }
