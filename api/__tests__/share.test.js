@@ -31,7 +31,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => mockSupabase),
 }))
 
-vi.mock('../rateLimit.js', () => ({
+vi.mock('../_rateLimit.js', () => ({
   getClientIP: vi.fn(() => '127.0.0.1'),
   limitRequest: vi.fn(() => ({ allowed: true, remaining: 19 })),
   applySecurityHeaders: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock('../rateLimit.js', () => ({
 }))
 
 import handler from '../share.js'
-import { limitRequest } from '../rateLimit.js'
+import { limitRequest } from '../_rateLimit.js'
 
 // ─── Helpers ─────────────────────────────────────────────
 
@@ -323,6 +323,60 @@ describe('share.js handler', () => {
     await get('Googlebot/2.1')
     expect(res.statusCode).toBe(404)
     expect(res.headers['x-robots-tag']).toBe('noindex')
+  })
+
+  // ── CDN caching ────────────────────────────────────────
+
+  it.each(['Twitterbot/1.0', 'Claude-User/1.0'])('GET lets the CDN keep the page for %s, apart from other user agents', async (ua) => {
+    const found = share(SAMPLE_EVENTS)
+    found.data.expires_at = new Date(Date.now() + 30 * 86_400_000).toISOString()
+    mockSupabase.single.mockResolvedValueOnce(found)
+    await get(ua)
+    expect(res.headers['cache-control']).toBe('public, max-age=0, s-maxage=86400, stale-while-revalidate=86400')
+    expect(res.headers.vary).toContain('User-Agent')
+    expect(res.headers['vercel-cache-tag']).toBe('share-abc123')
+  })
+
+  it('GET only loads the events for answers that show them', async () => {
+    mockSupabase.single.mockResolvedValue(share(SAMPLE_EVENTS))
+    await get('Twitterbot/1.0')
+    expect(mockSupabase.select).toHaveBeenLastCalledWith('meta, expires_at')
+    await get('Claude-User/1.0')
+    expect(mockSupabase.select).toHaveBeenLastCalledWith('data, meta, expires_at')
+  })
+
+  it('GET caches a missing share but not a database failure or a rate limit', async () => {
+    await get('Twitterbot/1.0')
+    expect(res.statusCode).toBe(404)
+    expect(res.headers['cache-control']).toContain('s-maxage=86400')
+
+    res = makeRes()
+    mockSupabase.single.mockResolvedValueOnce({ data: null, error: { code: '57014' } })
+    await get('Twitterbot/1.0')
+    expect(res.statusCode).toBe(503)
+    expect(res.headers['cache-control']).toBeUndefined()
+
+    res = makeRes()
+    limitRequest.mockReturnValue({ allowed: false, retryAfter: 30 })
+    await get('Twitterbot/1.0')
+    expect(res.statusCode).toBe(429)
+    expect(res.headers['cache-control']).toBeUndefined()
+  })
+
+  it('answers HEAD like GET', async () => {
+    mockSupabase.single.mockResolvedValueOnce(share(SAMPLE_EVENTS))
+    await handler({ ...makeReq('HEAD', { query: { id: 'abc123' } }) }, res)
+    expect(res.statusCode).toBe(200)
+  })
+
+  // A crawler name missing here would send that crawler to the app instead of its preview
+  it('vercel.json redirects browsers on /share/:id and leaves every crawler to this handler', () => {
+    const { redirects } = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'))
+    const redirect = redirects.find((r) => r.source === '/share/:id')
+    const listed = /\(\?:(.*)\)/.exec(redirect.missing[0].value)[1].split('|')
+    const source = readFileSync(new URL('../share.js', import.meta.url), 'utf8')
+    const names = [...source.matchAll(/_UA_RE =\s*\/(.*)\/i/g)].flatMap((m) => m[1].split('|'))
+    expect(listed.sort()).toEqual(names.sort())
   })
 
   // A name only vercel.json knows would be sent back to /s, in a loop

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { checkRateLimit, limitRequest, getClientIP, applyCorsHeaders } from '../rateLimit.js'
+import { checkRateLimit, limitRequest, getClientIP, applyCorsHeaders } from '../_rateLimit.js'
 
 // Each test uses a unique key so the module-level Map doesn't leak state.
 let keyCounter = 0

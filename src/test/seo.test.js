@@ -58,6 +58,19 @@ describe('robots.txt', () => {
 })
 
 describe('routing', () => {
+  // Vercel applies every matching rule in order, and the last one wins
+  it.each([
+    ['/assets/index-abc.js', 'public, max-age=31536000, immutable'],
+    ['/og-image.png', 'public, max-age=86400'],
+    ['/', 'public, max-age=0, must-revalidate'],
+    ['/sw.js', 'public, max-age=0, must-revalidate'],
+  ])('sends %s with Cache-Control: %s', (path, expected) => {
+    const values = vercel.headers
+      .filter(({ source }) => new RegExp(`^${source}$`).test(path))
+      .flatMap(({ headers }) => headers.filter((h) => h.key === 'Cache-Control').map((h) => h.value))
+    expect(values.at(-1)).toBe(expected)
+  })
+
   it('has no catch-all rewrite, so unknown paths get a real 404', () => {
     for (const { source } of vercel.rewrites) expect(new RegExp(`^${source}$`).test('/no-such-page')).toBe(false)
   })

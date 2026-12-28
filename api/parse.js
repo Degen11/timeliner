@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './rateLimit.js'
+import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './_rateLimit.js'
 
 // Local copy of the client's isValidISODate (api/ can't import from src/):
 // "YYYY", "YYYY-MM" or "YYYY-MM-DD" naming a real calendar date, so the model

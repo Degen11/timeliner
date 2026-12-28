@@ -54,7 +54,8 @@ api/                      # Vercel serverless functions
 ├── share.js              # POST create / GET fetch + crawler OG HTML — share links via Supabase
 ├── og.js                 # GET per-share 1200x630 OG image (@vercel/og, fonts in api/_fonts/),
 │                         #     served at /og/:id; missing/expired shares 302 to /og-image.png
-└── rateLimit.js          # Shared IP-based rate limiting (burst/daily)
+├── _cache.js             # CDN lifetimes for shares (never past expires_at) and purge tags
+└── _rateLimit.js         # Shared IP-based rate limiting (burst/daily)
 ```
 
 ### Routes
@@ -199,7 +200,7 @@ Tests live in `__tests__/` next to the code: schemas, selectors, eventsSlice/uiS
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | For sync | Supabase project (server code in `api/share.js` also falls back to non-prefixed `SUPABASE_URL` / `SUPABASE_ANON_KEY`) |
 | `SUPABASE_SERVICE_ROLE_KEY` | For sharing | Supabase admin key (server-side); required by `api/share.js` and `api/og.js` — `shared_timelines` has RLS with no policies, so the anon key can't read or insert shares |
 | `ALLOWED_ORIGIN` | Optional | CORS. Unset = same-origin (from Host); `*` = public (literal wildcard, never reflects caller Origin); or explicit origin |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Recommended in production | Shared rate-limit counters (`limitRequest` in `api/rateLimit.js`; `KV_REST_API_URL`/`KV_REST_API_TOKEN` from Vercel's Upstash integration also work). Without them the burst and daily limits are per warm serverless instance, which is weak spend control for the Claude endpoints |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Recommended in production | Shared rate-limit counters (`limitRequest` in `api/_rateLimit.js`; `KV_REST_API_URL`/`KV_REST_API_TOKEN` from Vercel's Upstash integration also work). Without them the burst and daily limits are per warm serverless instance, which is weak spend control for the Claude endpoints |
 | `PUBLIC_BASE_URL` | Optional | Trusted origin for share canonical/OG/redirect URLs. Falls back to `ALLOWED_ORIGIN` (if not `*`), then request Host — set in production |
 
 ## Git
@@ -287,11 +288,14 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 - Per-route `<head>` tags go through `useDocumentMeta({ title, description, canonical, ogImage, noindex })`; its defaults mirror the static tags in `index.html` — change both together. Pass `noindex: true` for user content and error pages; without a `canonical` of its own such a page carries none.
 - `scripts/prerender.mjs` renders `/` and `/privacy` in jsdom after `vite build`. Anything rendered on the landing page's first paint must work without IndexedDB/Supabase, and `TimelinePage`'s `AnimatePresence initial={false}` keeps first-paint content visible (no opacity-0 entrance) — don't remove it.
 - The FAQPage JSON-LD in `index.html` must match `LANDING_FAQ` in `components/landing/data.js` (a test compares them). New public routes go in `vercel.json` rewrites, `public/sitemap.xml`, `public/llms.txt` and the prerender `ROUTES`. Keep `llms.txt` true when features change.
-- Shared timelines are never indexable: `X-Robots-Tag: noindex` on `/s`, `/share/:id` and `/og/:id`, and `robots.txt` keeps AI training and indexing crawlers off them. Assistants fetching a link for a person (`READER_UA_RE` in `api/share.js`) get the events as plain HTML; link previews get the title only. Names added there go in the `/s` rewrite in `vercel.json` too.
+- Shared timelines are never indexable: `X-Robots-Tag: noindex` on `/s`, `/share/:id` and `/og/:id`, and `robots.txt` keeps AI training and indexing crawlers off them. Assistants fetching a link for a person (`READER_UA_RE` in `api/share.js`) get the events as plain HTML; link previews get the title only. Names added there go in the `/s` rewrite and the `/share/:id` redirect in `vercel.json` too.
 - `public/og-image.png` is generated from `scripts/og-image.html`, and `buildShareImageTree` in `api/og.js` draws shared timelines with the same colors, type and logo in its own layout (change those in both together); bump the `?v=` cache-buster in `index.html`, `useDocumentMeta.js` and `api/og.js` (`FALLBACK_IMAGE`) when it changes.
 
 ### API endpoints
-- Each endpoint is decomposed into focused helpers (validate → build prompt → call API → normalize) with a thin handler. All rate-limit through `await limitRequest(key, opts)` from `rateLimit.js` (Redis-backed when configured, in-memory otherwise; limits evaluated before counters increment, so rejected requests don't consume budget).
+- Helpers in `api/` start with an underscore. Vercel deploys any other file there as an endpoint of its own.
+- Repeat visits should be answered by the CDN, not a function. Shares and their images set `s-maxage` through `shareCacheControl` (`_cache.js`), which never outlives the share's expiry; missing and expired ones are cached for a day; errors never are. `api/share.js` answers by User-Agent, so it must keep `Vary: Origin, User-Agent`. Browsers opening `/share/:id` are redirected by `vercel.json` without running a function; its `missing` list holds every name in `CRAWLER_UA_RE` and `READER_UA_RE` (a test compares them).
+- In `vercel.json`, the last matching `headers` rule wins, so the catch-all comes first.
+- Each endpoint is decomposed into focused helpers (validate → build prompt → call API → normalize) with a thin handler. All rate-limit through `await limitRequest(key, opts)` from `_rateLimit.js` (Redis-backed when configured, in-memory otherwise; limits evaluated before counters increment, so rejected requests don't consume budget).
 - Distinct errors per failure mode: 400 validation, 429 rate limit (+`Retry-After`), 502 AI service/unparseable AI response, 500 unexpected — never one generic 500.
 
 ## Known issues

@@ -1,5 +1,5 @@
 import { createEventScanner, isValidISODate } from './parse.js'
-import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './rateLimit.js'
+import { getClientIP, limitRequest, applySecurityHeaders, applyCorsHeaders } from './_rateLimit.js'
 
 const RATE_LIMIT_MAX_REQUESTS = 5
 const DAILY_BUDGET_MAX = 50

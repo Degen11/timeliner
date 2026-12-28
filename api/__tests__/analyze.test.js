@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-vi.mock('../rateLimit.js', () => ({
+vi.mock('../_rateLimit.js', () => ({
   getClientIP: vi.fn(() => '127.0.0.1'),
   limitRequest: vi.fn(() => ({ allowed: true, remaining: 4 })),
   applySecurityHeaders: vi.fn(),
@@ -9,7 +9,7 @@ vi.mock('../rateLimit.js', () => ({
 }))
 
 import handler from '../analyze.js'
-import { limitRequest } from '../rateLimit.js'
+import { limitRequest } from '../_rateLimit.js'
 
 // ─── Helpers ─────────────────────────────────────────────
 
