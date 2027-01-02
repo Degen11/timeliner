@@ -52,7 +52,7 @@ export default function EventFormShell({
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-gray-200 bg-surface-raised px-5 sm:px-6 py-3">
           <div className="flex items-center gap-1 -ml-2.5">{footerStart}</div>
           <span className="flex-1" />
-          <span className="hidden sm:inline text-xs text-text-muted mr-1" aria-hidden="true">
+          <span className="hidden sm:inline pointer-coarse:hidden text-xs text-text-muted mr-1" aria-hidden="true">
             <kbd className="rounded-[5px] border border-gray-300 bg-surface px-1.5 font-sans">{isMac ? '⌘' : 'Ctrl'}</kbd>{' '}
             <kbd className="rounded-[5px] border border-gray-300 bg-surface px-1.5 font-sans">↵</kbd> to save
           </span>

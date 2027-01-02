@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Drawer } from 'vaul'
 import { Link } from 'react-router-dom'
@@ -18,12 +18,15 @@ import {
   Moon,
   Sun,
   Shield,
+  Smartphone,
 } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import { Tooltip } from '@/components/ui/Tooltip'
 // Lazy so the heavy export chunk (jsPDF/PapaParse/file-saver) stays off the
 // critical path — it loads only when the export modal is first opened.
 import LazyExportModal from './LazyExportModal'
+import InstallSheet from '@/components/shared/InstallSheet'
+import { canOfferInstall, promptInstall, subscribeInstall } from '@/lib/install'
 import SidebarContent from './SidebarContent'
 import Logo, { LogoIcon } from './Logo'
 import { SiGithub } from '@icons-pack/react-simple-icons'
@@ -115,7 +118,7 @@ function SidebarFooter({ collapsed = false, onShowShortcuts }) {
 const actionBtnClass =
   'flex items-center gap-2.5 w-full rounded-lg px-2.5 py-3 lg:py-2 text-sm text-text-default hover:bg-surface-raised active:bg-gray-200 dark:text-sidebar-text dark:hover:bg-sidebar-hover dark:active:bg-sidebar-active transition-colors duration-150 cursor-pointer'
 
-function SidebarActions({ photoCount, onPhotoLibOpen, onExportOpen }) {
+function SidebarActions({ photoCount, onPhotoLibOpen, onExportOpen, onInstall }) {
   return (
     <div className="px-2 py-1.5 space-y-0.5 border-t border-gray-100 dark:border-sidebar-border">
       <button type="button" onClick={onPhotoLibOpen} className={actionBtnClass}>
@@ -131,6 +134,12 @@ function SidebarActions({ photoCount, onPhotoLibOpen, onExportOpen }) {
         <Download size={15} className="text-text-muted dark:text-sidebar-muted" aria-hidden="true" />
         <span>Export &amp; share</span>
       </button>
+      {onInstall && (
+        <button type="button" onClick={onInstall} className={actionBtnClass}>
+          <Smartphone size={15} className="text-text-muted dark:text-sidebar-muted" aria-hidden="true" />
+          <span>Add to home screen</span>
+        </button>
+      )}
     </div>
   )
 }
@@ -352,7 +361,13 @@ export default function Sidebar({ photoCount, onPhotoLibOpen, onShowShortcuts })
 
 export function SidebarDrawer({ open, onClose, photoCount, onPhotoLibOpen, onShowShortcuts }) {
   const [exportModalOpen, setExportModalOpen] = useState(false)
+  const [installOpen, setInstallOpen] = useState(false)
+  const canInstall = useSyncExternalStore(subscribeInstall, canOfferInstall)
   useModalLayer(open, onClose)
+
+  const install = async () => {
+    if (!(await promptInstall())) setInstallOpen(true)
+  }
 
   return (
     <Drawer.Root direction="left" open={open} onOpenChange={(o) => !o && onClose()}>
@@ -383,10 +398,12 @@ export function SidebarDrawer({ open, onClose, photoCount, onPhotoLibOpen, onSho
               photoCount={photoCount}
               onPhotoLibOpen={onPhotoLibOpen}
               onExportOpen={() => setExportModalOpen(true)}
+              onInstall={canInstall ? install : undefined}
             />
           </div>
           <SidebarFooter onShowShortcuts={onShowShortcuts} />
           <LazyExportModal open={exportModalOpen} onClose={() => setExportModalOpen(false)} />
+          <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

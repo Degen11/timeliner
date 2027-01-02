@@ -4,6 +4,7 @@ import useTimelineStore from '@/store/useTimelineStore'
 import useDocumentMeta from '@/hooks/useDocumentMeta'
 import useDelayed from '@/hooks/useDelayed'
 import { IS_FIRST_VISIT } from '@/lib/dataService'
+import { LAUNCH_ACTION, takeShared } from '@/lib/launch'
 import ErrorBoundary from '@/components/shared/ErrorBoundary'
 import EditorSkeleton from '@/components/timeline/EditorSkeleton'
 import { BUSY_DELAY_MS } from '@/utils/constants'
@@ -91,19 +92,46 @@ function LandingPage({ onOpen }) {
   )
 }
 
+// Opened from a home-screen shortcut or another app's share menu
+function startingEditor() {
+  if (LAUNCH_ACTION === 'shared') return 'shared'
+  if (LAUNCH_ACTION === 'import') return 'paste'
+  if (IS_FIRST_VISIT) return false
+  return LAUNCH_ACTION === 'add' ? 'add' : 'timeline'
+}
+
+// One read per launch: taking what was shared also clears it
+let sharedOnce = null
+
 /** "/": the landing page for a first visit, the editor for everyone else. */
 export default function HomePage() {
   // false until the editor is wanted, then what it opens with
-  const [editor, setEditor] = useState(IS_FIRST_VISIT ? false : 'timeline')
+  const [editor, setEditor] = useState(startingEditor)
+  const [sharedFile, setSharedFile] = useState(null)
   const hasEvents = useTimelineStore((s) => s.events.length > 0)
 
+  const receiving = editor === 'shared'
+  useEffect(() => {
+    if (!receiving) return
+    let gone = false
+    sharedOnce ??= takeShared()
+    sharedOnce.then(({ text, file }) => {
+      if (gone) return
+      if (text) useTimelineStore.getState().setDraftText(text)
+      setSharedFile(file)
+      setEditor(file ? 'file' : 'paste')
+    })
+    return () => { gone = true }
+  }, [receiving])
+
+  if (receiving) return <EditorSkeleton />
   if (!editor && !hasEvents) {
     return <LandingPage onOpen={(tab) => startTransition(() => setEditor(tab))} />
   }
   return (
     <ErrorBoundary>
       <Suspense fallback={<EditorSkeleton />}>
-        <Editor openImport={editor === 'paste' || editor === 'file' ? editor : false} />
+        <Editor openImport={editor === 'paste' || editor === 'file' ? editor : false} openAdd={editor === 'add'} sharedFile={sharedFile} />
       </Suspense>
     </ErrorBoundary>
   )

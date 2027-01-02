@@ -16,6 +16,7 @@ Every event is shown for checking before it is saved, next to the words it came 
 - Views: vertical, horizontal, grid, map, and a graph of who was there and when.
 - Insights: points out long gaps, likely missing events and dates that don't add up.
 - Export: PDF, poster image, print, CSV, calendar (.ics), Markdown, plain text, and a JSON backup.
+- Installs on a phone's home screen from the browser, and on Android takes text and files shared from other apps.
 - Works offline after the first visit, except for extracting events from new text.
 - Price: free.
 

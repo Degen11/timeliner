@@ -4,6 +4,8 @@ import useTimelineStore from '@/store/useTimelineStore'
 import { useBareShell } from '@/components/layout/shellContexts'
 import { LogoIcon } from '@/components/layout/Logo'
 import { LANDING_INTRO_MS, applyThemeColor } from '@/utils/constants'
+import { isInstalledApp } from '@/utils/platform'
+import AppWelcome from './AppWelcome'
 import HeroDemo from './HeroDemo'
 import ViewsDemo from './ViewsDemo'
 import DatesTiles from './DatesTiles'
@@ -124,7 +126,13 @@ function Page({ elapsed, onReplay, onPaste, onUpload }) {
 }
 
 /** What first-time visitors see. `onPaste` and `onUpload` open the import screens. */
-export default function Landing({ onPaste, onUpload }) {
+export default function Landing(props) {
+  // Someone who put the app on their phone doesn't need telling what it is
+  const [inApp] = useState(isInstalledApp)
+  return inApp ? <AppWelcome {...props} /> : <LandingPage {...props} />
+}
+
+function LandingPage({ onPaste, onUpload }) {
   const [run, setRun] = useState(() => ({ id: 0, elapsed: introElapsed() }))
 
   // It brings its own header and footer

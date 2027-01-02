@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Link2, FileText, Table, Braces, CalendarDays, Printer, FileDown, ImageDown, Copy, Check, Loader2, TriangleAlert } from 'lucide-react'
+import { X, Link2, FileText, Table, Braces, CalendarDays, Printer, FileDown, Share, ImageDown, Copy, Check, Loader2, TriangleAlert } from 'lucide-react'
 import useTimelineStore from '@/store/useTimelineStore'
 import {
   exportJSON,
@@ -20,6 +20,7 @@ import { SPRING } from '@/utils/constants'
 import { getFilteredEvents } from '@/store/selectors'
 import { isOffline } from '@/utils/request'
 import { pluralize } from '@/utils/ui'
+import { isIOS, isStandalone, isTouchDevice } from '@/utils/platform'
 
 const EXPIRY_OPTIONS = [
   { days: 30, label: '30 days' },
@@ -131,6 +132,16 @@ function ShareSection({ events, showToast }) {
     else showToast('Your browser blocked copying. Select the link and copy it yourself.', { variant: 'error' })
   }
 
+  // Phones have a share menu of their own, with the person's contacts in it
+  const canSend = isTouchDevice() && Boolean(navigator.share)
+  const handleSend = async () => {
+    try {
+      await navigator.share({ title: timelineName, url: shareUrl })
+    } catch (err) {
+      if (err?.name !== 'AbortError') showToast('The share menu didn’t open. Copy the link instead.', { variant: 'error' })
+    }
+  }
+
   return (
     <section aria-labelledby="share-heading" className="space-y-3 rounded-2xl border border-gray-200 p-4">
       <div className="flex items-start gap-3">
@@ -198,6 +209,18 @@ function ShareSection({ events, showToast }) {
           </button>
         </div>
       )}
+      {shareUrl && canSend && (
+        <div className="sm:pl-12">
+          <button
+            type="button"
+            onClick={handleSend}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-highlight px-4 text-[13px] font-semibold text-ink active:bg-highlight-hover cursor-pointer sm:w-auto"
+          >
+            <Share size={14} aria-hidden="true" />
+            Send link
+          </button>
+        </div>
+      )}
       {shareUrl && packed && (
         <p className="text-[13px] text-text-default sm:pl-12">
           The server didn’t answer, so this long link holds the whole timeline itself. It works the same, but never expires.
@@ -256,8 +279,13 @@ export default function ExportModal({ open, onClose }) {
   const handleExport = async (key, fn, toastMsg) => {
     setExportingKey(key)
     try {
-      await fn()
-      showToast(toastMsg, { variant: 'success' })
+      const result = await fn()
+      if (result === 'cancelled') {
+        setExportingKey(null)
+        return
+      }
+      // After the share sheet, the person knows where it went
+      if (result !== 'shared') showToast(toastMsg, { variant: 'success' })
     } catch (err) {
       // Keep the modal open so the user can retry without reopening it
       console.error('[Timeliner] Export failed:', err)
@@ -270,15 +298,22 @@ export default function ExportModal({ open, onClose }) {
     onClose()
   }
 
+  // The home screen app on an iPhone can't open the print window, but its share
+  // sheet prints a PDF
+  const printFromSheet = isIOS() && isStandalone()
+
   const readItems = [
     { key: 'pdf', label: 'PDF', hint: 'Formatted pages', icon: FileDown, action: () => handleExport('pdf', () => downloadPDF(events), 'PDF saved to downloads') },
     { key: 'poster', label: 'Poster image', hint: 'One PNG to post or frame', icon: ImageDown, action: () => handleExport('poster', () => downloadPoster(events, timelineName), 'Poster saved to downloads') },
     {
       key: 'print',
       label: 'Print',
-      hint: `Opens the print dialog · ${navigator.platform?.includes('Mac') ? '⌘P' : 'Ctrl+P'}`,
+      hint: printFromSheet
+        ? 'Choose Print in the share menu'
+        : `Opens the print dialog${isTouchDevice() ? '' : ` · ${navigator.platform?.includes('Mac') ? '⌘P' : 'Ctrl+P'}`}`,
       icon: Printer,
       action: () => {
+        if (printFromSheet) return handleExport('print', () => downloadPDF(events), 'PDF saved to downloads')
         printTimeline(events, showToast)
         onClose()
       },
@@ -353,7 +388,7 @@ export default function ExportModal({ open, onClose }) {
                       key={item.key}
                       onClick={item.action}
                       disabled={!!exportingKey}
-                      className="underline underline-offset-2 hover:text-text-strong disabled:opacity-50 cursor-pointer"
+                      className="tap-pad underline underline-offset-2 hover:text-text-strong disabled:opacity-50 cursor-pointer"
                     >
                       {exportingKey === item.key ? 'Exporting…' : item.label}
                     </button>

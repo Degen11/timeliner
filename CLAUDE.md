@@ -265,6 +265,15 @@ Claude Code sessions on the web get a fresh clone per session — check `git con
 - Select mode: `selecting` on the grouped views passes `onSelect` to `EventCard`, where a tap anywhere picks the card.
 - Fixed popovers go through a clamp like `placeCalendar` so they stay on screen.
 
+### Installed app (PWA)
+- Everything phone-only is gated in `utils/platform.js`: `isTouchDevice()`, `isStandalone()`, `isInstalledApp()` (both), `isIOS()`. Desktop, installed or not, must keep behaving like the website.
+- `lib/serviceWorker.js` registers the worker (`registerType: 'prompt'`, `injectRegister: false`). Desktop takes a new version silently; touch devices get an "Update" toast, and returning to the app looks for a new version once per `UPDATE_CHECK_MS`.
+- `public/sw-extras.js` is imported into the generated worker. It answers the manifest's `share_target` POST on the device and leaves the content in the `shared-in` cache; `lib/launch.js` picks it up. `lib/launch.js` also reads `/?action=add|import|shared` and must stay the first import in `main.jsx`, before the router reads the address.
+- `lib/install.js` + `InstallSheet`: "Add to home screen" in the phone drawer. iOS gives the home screen app its own empty storage, so the sheet offers backups.
+- Installed phones see `AppWelcome` instead of the landing page; the prerender gate removes the baked-in landing page there.
+- Files go out through `saveFile` (`utils/saveFile.js`), never `saveAs`: iOS gets the share sheet. It resolves `'saved' | 'shared' | 'cancelled'`, and exporters return it.
+- Going to the app stores: `docs/native-app.md`.
+
 ### Styling, a11y, theming
 - Visible copy calls the product **Timeliner**: never "Claude", "our AI", "we" or API talk, in errors too. The privacy policy is the one place that names the AI provider.
 - No sparkle, wand or star icons anywhere: Insights uses `ScanSearch`.

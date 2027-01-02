@@ -11,12 +11,18 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Registration and updates live in src/lib/serviceWorker.js
+      registerType: 'prompt',
+      injectRegister: false,
       workbox: {
         // Fonts are left out of the precache: each family ships a woff2 per
         // unicode-range subset, and precaching would download every script's file
         // up front. They're cached on first use instead.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Only the browser's install dialog shows these, online
+        globIgnores: ['screenshots/**', 'og-image.png'],
+        clientsClaim: true,
+        importScripts: ['/sw-extras.js'],
         // Navigations fall back to the cached app, except the ones the server
         // answers itself: share links (a returning visitor would otherwise get the
         // app's 404 instead of the redirect), images, and files like /llms.txt.
@@ -33,6 +39,7 @@ export default defineConfig({
         ],
       },
       manifest: {
+        id: '/',
         name: 'Timeliner',
         short_name: 'Timeliner',
         description: 'Turn text into interactive timelines with AI.',
@@ -40,11 +47,42 @@ export default defineConfig({
         background_color: '#f2f6fd',
         display: 'standalone',
         start_url: '/',
+        categories: ['productivity', 'education'],
         icons: [
-          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
           { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          // Full-bleed, so Android can cut them to its own shape
+          { src: '/pwa-maskable-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        screenshots: [
+          { src: '/screenshots/timeline.png', label: 'Your timeline, year by year' },
+          { src: '/screenshots/event.png', label: 'Every event in detail' },
+          { src: '/screenshots/import.png', label: 'Paste text to start' },
+        ].map((shot) => ({ ...shot, sizes: '780x1688', type: 'image/png', form_factor: 'narrow' })),
+        // Handled by src/lib/launch.js
+        shortcuts: [
+          { name: 'Add event', url: '/?action=add' },
+          { name: 'Import text', url: '/?action=import' },
+        ].map((item) => ({ ...item, icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }] })),
+        // Answered by public/sw-extras.js
+        share_target: {
+          action: '/share-target',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+            files: [
+              {
+                name: 'file',
+                accept: ['text/plain', 'text/csv', 'text/calendar', 'text/markdown', 'application/json', '.txt', '.csv', '.ics', '.md', '.json'],
+              },
+            ],
+          },
+        },
       },
     }),
   ],

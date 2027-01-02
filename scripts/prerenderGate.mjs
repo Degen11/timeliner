@@ -19,8 +19,10 @@ export const PRERENDER_ROUTES = ['/', '/privacy']
 /** The script body (without <script> tags) for a prerendered route. */
 export function removalScriptBody(routePath) {
   const checkReturning = routePath === '/'
+  // On the home screen of a phone there's no landing page (src/components/landing/AppWelcome.jsx)
+  const installedApp = `if(navigator.standalone||matchMedia('(display-mode: standalone) and (pointer: coarse)').matches)keep=false;`
   return `(function(){var el=document.querySelector('[data-prerender-path]');if(!el)return;var keep=location.pathname===${JSON.stringify(routePath)};${
-    checkReturning ? `try{if(localStorage.getItem(${JSON.stringify(STORAGE_KEY)}))keep=false}catch(e){}` : ''
+    checkReturning ? `${installedApp}try{if(localStorage.getItem(${JSON.stringify(STORAGE_KEY)}))keep=false}catch(e){}` : ''
   }if(!keep)el.remove()})()`
 }
 
