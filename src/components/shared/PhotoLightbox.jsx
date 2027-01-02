@@ -30,7 +30,10 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
       if (e.key === 'ArrowRight' && hasMultiple) {
         setDirection(1)
         onIndexChange((index + 1) % total)
@@ -40,8 +43,10 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
         onIndexChange((index - 1 + total) % total)
       }
     }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    // Capture on window runs before any other listener, so Escape closes the photo
+    // and never reaches the modal, drawer or selection behind it
+    window.addEventListener('keydown', handleKey, true)
+    return () => window.removeEventListener('keydown', handleKey, true)
   }, [onClose, index, total, hasMultiple, onIndexChange])
 
   // Touch: swipe sideways for the next photo, down to close
@@ -67,7 +72,10 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
       // An open sheet turns touches off for the rest of the page; this sits on top
       className="pointer-events-auto fixed inset-0 flex touch-none items-center justify-center"
       style={{ zIndex }}
+      // React events bubble through the portal to the card that opened this, and a
+      // click there opens the event's details
       onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
     >
       {/* Backdrop — click to close */}
       <div className="absolute inset-0 bg-black/90" onClick={onClose} />
