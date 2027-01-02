@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
+import { createPortal } from 'react-dom'
 import EventCard from '@/components/timeline/EventCard'
+import AnimatedModal from '@/components/shared/AnimatedModal'
 import PhotoLightbox from '@/components/shared/PhotoLightbox'
 import { TooltipProvider } from '@/components/ui/Tooltip'
+import useIsMobile from '@/hooks/useIsMobile'
 import useTimelineStore from '@/store/useTimelineStore'
 
 vi.mock('@/lib/photoSync', () => ({ getRemotePhotoUrl: vi.fn(() => Promise.resolve(null)) }))
+vi.mock('@/hooks/useIsMobile', () => ({ default: vi.fn(() => false) }))
 vi.mock('@/hooks/useResolvedPhotos', () => ({
   useResolvedPhotos: (names) => (names || []).map((name) => ({ name, url: `blob:${name}` })),
 }))
@@ -59,9 +63,38 @@ describe('lightbox opened from an event card', () => {
   })
 })
 
-it('closes on Escape', () => {
-  const onClose = vi.fn()
-  render(<PhotoLightbox photos={[{ name: 'a.jpg', url: 'blob:a' }]} onIndexChange={() => {}} onClose={onClose} />)
-  fireEvent.keyDown(window, { key: 'Escape' })
-  expect(onClose).toHaveBeenCalled()
+// Desktop modals listen for Escape on window, phone drawers on document
+describe.each([['desktop modal', false], ['phone drawer', true]])('Escape in a lightbox over a %s', (_name, mobile) => {
+  const onCloseModal = vi.fn()
+  const onClosePhoto = vi.fn()
+
+  function Nested({ photoOpen }) {
+    return (
+      <AnimatedModal open onClose={onCloseModal} label="Details">
+        <button type="button">Edit</button>
+        {photoOpen && createPortal(
+          <PhotoLightbox photos={[{ name: 'a.jpg', url: 'blob:a' }]} onIndexChange={() => {}} onClose={onClosePhoto} />,
+          document.body
+        )}
+      </AnimatedModal>
+    )
+  }
+
+  beforeEach(() => {
+    onCloseModal.mockClear()
+    onClosePhoto.mockClear()
+    useIsMobile.mockReturnValue(mobile)
+  })
+
+  it('closes only the photo, then the view behind it', () => {
+    const { rerender } = render(<Nested photoOpen />)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClosePhoto).toHaveBeenCalledTimes(1)
+    expect(onCloseModal).not.toHaveBeenCalled()
+
+    rerender(<Nested photoOpen={false} />)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClosePhoto).toHaveBeenCalledTimes(1)
+    expect(onCloseModal).toHaveBeenCalledTimes(1)
+  })
 })
