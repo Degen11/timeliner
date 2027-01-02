@@ -67,7 +67,10 @@ export default function PhotoLightbox({ photos, initialIndex = 0, currentIndex, 
       // An open sheet turns touches off for the rest of the page; this sits on top
       className="pointer-events-auto fixed inset-0 flex touch-none items-center justify-center"
       style={{ zIndex }}
+      // React events bubble through the portal to the card that opened this, and a
+      // click there opens the event's details
       onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
     >
       {/* Backdrop — click to close */}
       <div className="absolute inset-0 bg-black/90" onClick={onClose} />
