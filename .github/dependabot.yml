@@ -8,13 +8,11 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore(deps)"
-    # Bundle all safe (patch + minor) bumps into a single weekly PR.
+    # Bundle all safe (patch + minor) bumps into a single weekly PR. CI merges it once
+    # it passes. Majors fall outside the group, so each gets its own PR, which
+    # waits for someone to merge it (see dependabot-auto-merge in ci.yml).
     groups:
       safe-updates:
         update-types:
           - "minor"
           - "patch"
-    # Never open PRs for major version bumps — reviewed manually via `npm outdated`.
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
