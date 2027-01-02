@@ -455,7 +455,7 @@ function EventCard({ event, compact = false, editable = false, swipeable = false
               {onSelect ? (
                 <div className="absolute right-3 top-3"><SelectMark checked={isSelected} /></div>
               ) : (
-              <div className="absolute right-3 top-3 flex items-center gap-0.5">
+              <div className="absolute right-3 top-3 flex items-center gap-0.5 sm:pointer-coarse:right-1 sm:pointer-coarse:top-0.5">
                 {/* Phones: one actions menu instead of stacked edit/copy icons */}
                 <div className="sm:hidden -mr-2 -mt-1.5" data-no-edit onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>

@@ -103,7 +103,7 @@ function ActiveFilterBar({ filters, setFilters, clearFilters, filteredCount, tot
   )
 }
 
-export default function TimelinePage({ openImport = false }) {
+export default function TimelinePage({ openImport = false, openAdd = false, sharedFile = null }) {
   const hydrating = useTimelineStore((s) => s._hydrating)
   const events = useTimelineStore((s) => s.events)
   const activeView = useTimelineStore((s) => s.activeView)
@@ -131,7 +131,7 @@ export default function TimelinePage({ openImport = false }) {
   const sorted = getSortedEvents(filtered, sortOrder)
 
   const [photoLibOpen, setPhotoLibOpen] = useState(false)
-  const [addEventOpen, setAddEventOpen] = useState(false)
+  const [addEventOpen, setAddEventOpen] = useState(openAdd)
   const [page, setPage] = useState(1)
   // false, or the tab the import screens open on: 'paste' | 'file'
   const [showImport, setShowImport] = useState(openImport)
@@ -424,6 +424,7 @@ export default function TimelinePage({ openImport = false }) {
           <TimelineModals
             showImport={showImport}
             setShowImport={setShowImport}
+            sharedFile={sharedFile}
             timelineName={timelineName}
             onRenameTimeline={handleRenameTimeline}
             addEventOpen={addEventOpen}

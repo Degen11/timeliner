@@ -859,6 +859,22 @@ textarea,
   overscroll-behavior-y: contain;
 }
 
+/* On a phone's home screen the app answers like one: pulling down at the top
+   doesn't reload it, and holding a button doesn't select its label. */
+@media (display-mode: standalone) and (pointer: coarse) {
+  html {
+    overscroll-behavior-y: none;
+  }
+  button,
+  nav,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
 /* Mobile bottom sheet styles */
 .bottom-sheet {
   border-radius: 1.25rem 1.25rem 0 0;

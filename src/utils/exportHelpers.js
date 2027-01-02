@@ -1,4 +1,4 @@
-import { saveAs } from 'file-saver'
+import { saveFile } from './saveFile'
 import Papa from 'papaparse'
 import { formatEventDate, groupByYear } from './dateUtils'
 import { SITE_URL, getTagPalette, getEventColor } from './constants'
@@ -24,7 +24,7 @@ export function exportPlainText(events) {
     }
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })
-  saveAs(blob, 'timeliner-export.txt')
+  return saveFile(blob, 'timeliner-export.txt')
 }
 
 export function exportMarkdown(events) {
@@ -42,14 +42,16 @@ export function exportMarkdown(events) {
     }
   }
   const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
-  saveAs(blob, 'timeliner-export.md')
+  return saveFile(blob, 'timeliner-export.md')
 }
 
-export function exportJSON(events) {
+/** `name` goes in the file name, to tell several backups apart. */
+export function exportJSON(events, name) {
+  const slug = name?.normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60)
   const blob = new Blob([JSON.stringify({ events }, null, 2)], {
     type: 'application/json',
   })
-  saveAs(blob, 'timeliner-export.json')
+  return saveFile(blob, slug ? `timeliner-${slug}.json` : 'timeliner-export.json')
 }
 
 export function exportCSV(events) {
@@ -83,7 +85,7 @@ export function exportCSV(events) {
 
   const csv = Papa.unparse(flat, { columns })
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  saveAs(blob, 'timeliner-export.csv')
+  return saveFile(blob, 'timeliner-export.csv')
 }
 
 // ─── ICS (iCal / Google Calendar) export ─────────────────
@@ -144,7 +146,7 @@ export function exportICS(events) {
 
   // RFC 5545 mandates CRLF line breaks.
   const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' })
-  saveAs(blob, 'timeliner-export.ics')
+  return saveFile(blob, 'timeliner-export.ics')
 }
 
 export async function downloadPDF(events) {
@@ -438,7 +440,7 @@ export async function downloadPDF(events) {
   const footerW = pdf.getTextWidth(footerText)
   pdf.text(footerText, (PAGE_W - footerW) / 2, PAGE_H - 8)
 
-  pdf.save('timeliner-export.pdf')
+  return saveFile(pdf.output('blob'), 'timeliner-export.pdf')
 }
 
 // \u2500\u2500\u2500 PNG poster export \u2014 chronicle-style shareable image \u2500\u2500
@@ -665,5 +667,5 @@ export async function downloadPoster(events, title = 'Timeline') {
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster render failed'))), 'image/png')
   })
-  saveAs(blob, 'timeline-poster.png')
+  return saveFile(blob, 'timeline-poster.png')
 }

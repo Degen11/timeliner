@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useHotkeys } from 'react-hotkeys-hook'
@@ -79,9 +79,10 @@ function Progress({ at }) {
  * Full-screen import: paste text or choose a file, check every event, name the
  * timeline. Nothing reaches the timeline before "Add N events" on the check
  * step. Stays mounted while closed, so closing it halfway through checking and
- * opening it again picks up where it was. `start` is the tab to open on.
+ * opening it again picks up where it was. `start` is the tab to open on;
+ * `sharedFile` is a file another app shared, opened right away.
  */
-export default function ImportFlow({ open, start = 'paste', onClose, timelineName, onRenameTimeline }) {
+export default function ImportFlow({ open, start = 'paste', sharedFile = null, onClose, timelineName, onRenameTimeline }) {
   const [stage, setStage] = useState(start)
   const [photos, setPhotos] = useState([])
   const [destination, setDestination] = useState('current')
@@ -219,6 +220,16 @@ export default function ImportFlow({ open, start = 'paste', onClose, timelineNam
     }
     setFileBusy(false)
   }
+
+  // Once the saved events are in, so repeats are noticed
+  const hydrating = useTimelineStore((s) => s._hydrating)
+  const openedShared = useRef(false)
+  const openShared = useEffectEvent(() => openFile(sharedFile))
+  useEffect(() => {
+    if (!sharedFile || hydrating || openedShared.current) return
+    openedShared.current = true
+    openShared()
+  }, [sharedFile, hydrating])
 
   const goBack = () => {
     stop()

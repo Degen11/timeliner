@@ -10,6 +10,7 @@ import InsightsPanel from './InsightsPanel'
 function TimelineModals({
   showImport,
   setShowImport,
+  sharedFile,
   timelineName,
   onRenameTimeline,
   addEventOpen,
@@ -30,6 +31,7 @@ function TimelineModals({
         open={Boolean(showImport)}
         start={showImport === 'file' ? 'file' : 'paste'}
         onClose={() => setShowImport(false)}
+        sharedFile={sharedFile}
         timelineName={timelineName}
         onRenameTimeline={onRenameTimeline}
       />

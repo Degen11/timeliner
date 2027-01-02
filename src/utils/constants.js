@@ -80,6 +80,8 @@ export const LOCAL_LOAD_TIMEOUT_MS = 10000
 export const PLACE_SEARCH_GAP_MS = 1100
 export const CHUNK_RETRY_DELAY_MS = 600
 // Waits shorter than this show nothing, so quick ones don't flash
+// How long an installed app stays in the background before it looks for a new version
+export const UPDATE_CHECK_MS = 60 * 60 * 1000
 export const BUSY_DELAY_MS = 200
 // After this long, a wait says it's taking longer than usual
 export const SLOW_WAIT_MS = 12000
