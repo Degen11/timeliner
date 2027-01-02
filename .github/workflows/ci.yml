@@ -54,10 +54,10 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # Safe (non-major) updates only. Majors are ignored in dependabot.yml,
-      # so this is a belt-and-suspenders guard (e.g. for security-update majors).
-      - name: Merge non-major updates
-        if: ${{ steps.meta.outputs.update-type != 'version-update:semver-major' }}
+      # Patch and minor updates only. Majors wait for a person, and so does
+      # anything whose update type the metadata step couldn't work out.
+      - name: Merge patch and minor updates
+        if: ${{ steps.meta.outputs.update-type == 'version-update:semver-minor' || steps.meta.outputs.update-type == 'version-update:semver-patch' }}
         run: gh pr merge --merge "${{ github.event.pull_request.html_url }}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
